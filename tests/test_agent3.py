@@ -63,3 +63,25 @@ def test_jira_ticket_is_drafted_with_a_realistic_id(settings):
     jira_action = next(a for a in plan.actions if a.type == "jira_ticket")
     assert jira_action.status == "drafted"
     assert jira_action.detail["ticket_id"].startswith("LAB-")
+
+
+# ---------------------------------------------------------------------------
+# Regression test for bug #9
+# ---------------------------------------------------------------------------
+
+
+def test_bug9_buzzer_action_is_labeled_arduino_buzzer(settings):
+    """Bug #9 regression: the buzzer ResponseAction must have type='arduino_buzzer',
+    not 'arduino_led' (copy-paste bug). Both LED and buzzer must be distinguishable."""
+    responder, _ = make_responder(settings)
+    incident = IncidentEvent(bench_id="B3", severity=Severity.CRITICAL)
+    report = make_report(incident.incident_id)
+
+    plan = responder.respond(incident, report)
+
+    action_types = [a.type for a in plan.actions]
+    assert "arduino_led" in action_types, "LED action must be present"
+    assert "arduino_buzzer" in action_types, "buzzer action must be labeled arduino_buzzer, not arduino_led"
+    # Must be exactly one of each -- not two arduino_led entries
+    assert action_types.count("arduino_led") == 1
+    assert action_types.count("arduino_buzzer") == 1

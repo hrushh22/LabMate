@@ -9,6 +9,7 @@ from reactive monitoring into predictive lab operations (PLAN.md,
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 
 from app.contracts import BenchHealth, RecoveryPlanStatus, RiskLevel, Severity, utcnow
@@ -18,6 +19,13 @@ _RECENT_WINDOW_SECONDS = 7 * 24 * 3600  # 7 days
 _PENALTY = {Severity.CRITICAL: 15.0, Severity.FAILURE: 8.0, Severity.WARNING: 5.0, Severity.INFO: 1.0}
 _UNRESOLVED_PENALTY = 10.0
 _REPEATED_ROOT_CAUSE_PENALTY = 5.0
+_NORMALIZE_RE = re.compile(r"[^a-z0-9 ]+")
+
+
+def _normalize_root_cause(text: str) -> str:
+    """Lowercase + strip punctuation so minor paraphrasing doesn't
+    prevent the repeated-root-cause penalty from firing."""
+    return _NORMALIZE_RE.sub("", text.lower()).strip()
 
 
 def _risk_level(score: float) -> RiskLevel:
@@ -61,11 +69,11 @@ class HealthScoreService:
             reasons.append(f"{unresolved} unresolved critical incident(s)")
 
         root_causes = [
-            report.root_cause
+            _normalize_root_cause(report.root_cause)
             for incident in recent
             if (report := self._store.get_root_cause_report(incident.incident_id)) is not None
         ]
-        repeated = [root_cause for root_cause, count in Counter(root_causes).items() if count >= 2]
+        repeated = [rc for rc, count in Counter(root_causes).items() if count >= 2]
         if repeated:
             score -= _REPEATED_ROOT_CAUSE_PENALTY * len(repeated)
             reasons.append(f"repeated root cause(s): {', '.join(repeated)}")

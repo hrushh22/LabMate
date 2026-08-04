@@ -30,8 +30,8 @@ from app.integrations.slack_client import SlackClient
 from app.rag.faiss_store import build_index
 from app.services.health_score import HealthScoreService
 from app.services.learning_service import LearningService
-from app.sources.log_source import get_log_source
-from app.sources.sensor_source import get_sensor_source
+from app.sources.log_source import SimulatedLogSource, get_log_source
+from app.sources.sensor_source import SimulatedSensorSource, get_sensor_source
 from app.store.incident_store import IncidentStore
 
 logger = logging.getLogger("labmate.orchestrator")
@@ -39,14 +39,28 @@ logger = logging.getLogger("labmate.orchestrator")
 BENCH_IDS = ("B1", "B2", "B3")
 _INCIDENT_COOLDOWN_SECONDS = 60.0
 
+# Severity ordering for cooldown upgrade logic (higher index = higher severity)
+_SEVERITY_RANK = {Severity.INFO: 0, Severity.WARNING: 1, Severity.FAILURE: 2, Severity.CRITICAL: 3}
+
 
 class Orchestrator:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.store = IncidentStore(settings.db_path)
 
-        self.sensor_source = get_sensor_source(settings)
-        self.log_source = get_log_source(settings)
+        # Bug #5 fix: wrap source construction the same way every other
+        # integration does -- fall back to simulated on any failure so
+        # SENSOR_SOURCE=real never crashes the server at startup.
+        try:
+            self.sensor_source = get_sensor_source(settings)
+        except Exception as exc:
+            logger.warning("sensor source unavailable (%s); falling back to simulated", exc)
+            self.sensor_source = SimulatedSensorSource()
+        try:
+            self.log_source = get_log_source(settings)
+        except Exception as exc:
+            logger.warning("log source unavailable (%s); falling back to simulated", exc)
+            self.log_source = SimulatedLogSource()
 
         self.index = build_index(settings)
         self.llm_client = LLMClient(settings)
@@ -62,7 +76,9 @@ class Orchestrator:
         self.health_service = HealthScoreService(self.store)
         self.learning_service = LearningService(settings, self.store, self.index)
 
-        self._last_incident_at: dict[str, float] = {}
+        # Bug #4 fix: track (bench_id -> (timestamp, severity)) so a
+        # higher-severity event can always break through the cooldown.
+        self._last_incident_at: dict[str, tuple[float, Severity]] = {}
 
         self._register_devices()
         self.health_service.recompute_all(list(BENCH_IDS))
@@ -150,8 +166,21 @@ class Orchestrator:
         s = self.settings
         now_ts = reading.timestamp.timestamp()
         last = self._last_incident_at.get(reading.bench_id)
-        if last is not None and now_ts - last < _INCIDENT_COOLDOWN_SECONDS:
-            return None  # cooldown: don't spam a new incident every tick for an ongoing anomaly
+
+        # Bug #4 fix: peek at what Agent 1 would detect before applying
+        # the cooldown, so a severity upgrade always gets through.
+        if last is not None and now_ts - last[0] < _INCIDENT_COOLDOWN_SECONDS:
+            recent_logs_peek: list[LogEvent] = [
+                log
+                for log in self.store.list("log_event", LogEvent, bench_id=reading.bench_id)
+                if abs((reading.timestamp - log.timestamp).total_seconds()) <= s.correlation_window_seconds
+            ]
+            peek = self.agent1.detect(reading, recent_logs_peek)
+            if peek is None:
+                return None
+            incoming_severity = peek[0].severity
+            if _SEVERITY_RANK[incoming_severity] <= _SEVERITY_RANK[last[1]]:
+                return None  # same or lower severity within cooldown -- suppress
 
         recent_logs: list[LogEvent] = [
             log
@@ -164,7 +193,7 @@ class Orchestrator:
             return None
 
         incident, explanation = result
-        self._last_incident_at[reading.bench_id] = now_ts
+        self._last_incident_at[reading.bench_id] = (now_ts, incident.severity)
         self.run_pipeline(incident, explanation)
         return incident
 
@@ -201,6 +230,6 @@ class Orchestrator:
 
     def reset(self) -> None:
         self.store.delete_all()
-        self._last_incident_at.clear()
+        self._last_incident_at.clear()  # type: ignore[assignment]
         self._register_devices()
         self.health_service.recompute_all(list(BENCH_IDS))

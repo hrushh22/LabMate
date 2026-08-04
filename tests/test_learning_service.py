@@ -100,3 +100,72 @@ def test_feedback_without_should_store_in_rag_does_not_append(settings):
     records_after = json.loads(open(settings.seed_incidents_path, encoding="utf-8").read())
     assert len(records_after) == len(records_before)
     store.close()
+
+
+# ---------------------------------------------------------------------------
+# Regression tests for bug fixes
+# ---------------------------------------------------------------------------
+
+
+def test_bug1_incorrect_feedback_does_not_poison_rag(settings):
+    """Bug #1 regression: recommendation_correct=False must never write
+    the wrong root cause into the RAG corpus, even when should_store_in_rag=True."""
+    store = IncidentStore(settings.db_path)
+    index = VectorIndex(get_embedder(settings))
+    records_before = load_seed_incidents(settings)
+    index.build(records_before)
+    service = LearningService(settings, store, index)
+
+    incident = IncidentEvent(bench_id="B3", severity=Severity.CRITICAL)
+    store.save_incident(incident)
+    store.save_root_cause_report(
+        RootCauseReport(
+            incident_id=incident.incident_id,
+            root_cause="haunted bench -- ghost in the machine",
+            confidence=0.9,
+            recommended_fix="Call an exorcist",
+        )
+    )
+    # Explicitly flagged incorrect but should_store_in_rag defaults True
+    service.submit_feedback(incident.incident_id, recommendation_correct=False, final_resolution="Actually it was a loose cable.")
+
+    records_after = json.loads(open(settings.seed_incidents_path, encoding="utf-8").read())
+    # Corpus must be unchanged -- the wrong diagnosis must not be stored
+    assert len(records_after) == len(records_before)
+    assert not any("haunted" in r.get("root_cause", "") for r in records_after)
+    # Index must also be unchanged
+    hits = index.search("haunted bench ghost", top_k=1)
+    assert not any("haunted" in h.record.get("root_cause", "") for h in hits)
+    store.close()
+
+
+def test_bug2_stale_index_is_rebuilt_when_seed_changes(settings, tmp_path):
+    """Bug #2 regression: build_index() must rebuild when seed_incidents.json
+    has changed, not silently serve the old persisted index."""
+    from app.rag.faiss_store import build_index, _hash_file
+
+    # Build and persist an initial index
+    index1 = build_index(settings)
+    initial_size = index1.size
+
+    # Mutate the seed file (append a new record)
+    import json as _json
+    seed_path = settings.seed_incidents_path
+    records = _json.loads(open(seed_path, encoding="utf-8").read())
+    records.append({
+        "id": "STALE-TEST-001",
+        "source": "ticket",
+        "bench_id": "B9",
+        "title": "Stale index test record",
+        "text": "unique stale index regression test token xyzzy123",
+        "root_cause": "stale index test",
+        "resolution": "rebuild the index",
+        "tags": ["test"],
+    })
+    open(seed_path, "w", encoding="utf-8").write(_json.dumps(records))
+
+    # build_index must detect the hash mismatch and rebuild
+    index2 = build_index(settings)
+    assert index2.size == initial_size + 1, "index must have grown after seed file changed"
+    hits = index2.search("unique stale index regression test token xyzzy123", top_k=1)
+    assert hits and hits[0].record["id"] == "STALE-TEST-001"

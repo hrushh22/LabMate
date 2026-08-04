@@ -99,9 +99,10 @@ class IncidentStore:
             self._conn.commit()
 
     def get(self, kind: str, id_: str, model_cls: Callable[..., M]) -> Optional[M]:
-        row = self._conn.execute(
-            "SELECT data FROM entities WHERE kind = ? AND id = ?", (kind, id_)
-        ).fetchone()
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT data FROM entities WHERE kind = ? AND id = ?", (kind, id_)
+            ).fetchone()
         if row is None:
             return None
         return model_cls.model_validate_json(row[0])
@@ -114,15 +115,16 @@ class IncidentStore:
         newest_first: bool = True,
     ) -> list[M]:
         order = "DESC" if newest_first else "ASC"
-        if bench_id is not None:
-            rows = self._conn.execute(
-                f"SELECT data FROM entities WHERE kind = ? AND bench_id = ? ORDER BY created_at {order}",
-                (kind, bench_id),
-            ).fetchall()
-        else:
-            rows = self._conn.execute(
-                f"SELECT data FROM entities WHERE kind = ? ORDER BY created_at {order}", (kind,)
-            ).fetchall()
+        with self._lock:
+            if bench_id is not None:
+                rows = self._conn.execute(
+                    f"SELECT data FROM entities WHERE kind = ? AND bench_id = ? ORDER BY created_at {order}",
+                    (kind, bench_id),
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    f"SELECT data FROM entities WHERE kind = ? ORDER BY created_at {order}", (kind,)
+                ).fetchall()
         return [model_cls.model_validate_json(r[0]) for r in rows]
 
     def delete_all(self) -> None:

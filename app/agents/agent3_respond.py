@@ -52,7 +52,7 @@ class Agent3Responder:
 
         buzzer_on = incident.severity == Severity.CRITICAL
         buzzer_result = self._actuator.set_buzzer(buzzer_on)
-        actions.append(ResponseAction(type="arduino_led", status=buzzer_result["status"], detail=buzzer_result))
+        actions.append(ResponseAction(type="arduino_buzzer", status=buzzer_result["status"], detail=buzzer_result))
         stamp("response_dispatched")
 
         ticket = self._jira.create_ticket(incident, report)

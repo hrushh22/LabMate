@@ -76,3 +76,58 @@ def test_logs_from_a_different_bench_are_ignored():
     assert result is not None
     incident, _ = result
     assert incident.severity == Severity.WARNING  # only the physical anomaly counts
+
+
+# ---------------------------------------------------------------------------
+# Regression tests for bug #3
+# ---------------------------------------------------------------------------
+
+
+def test_bug3_digital_only_has_zero_correlation_confidence():
+    """Bug #3 regression: a pure digital failure (normal temperature) must
+    report correlation_confidence=0.0 and bench_match=False -- not a
+    fabricated 0.8 implying physical+digital correlation that never happened."""
+    detector = make_detector()
+    reading = SensorReading(bench_id="B3", temperature_c=24.0, humidity_pct=40, motion=False)
+    log = LogEvent(bench_id="B3", pipeline_id="4421", event_type="timeout", raw_log_line="x")
+
+    result = detector.detect(reading, [log])
+
+    assert result is not None
+    incident, explanation = result
+    assert incident.severity == Severity.FAILURE
+    assert incident.correlation_confidence == 0.0
+    assert explanation.bench_match is False
+    assert explanation.correlation_confidence == 0.0
+    assert explanation.confidence_factors == {}
+
+
+def test_bug3_physical_only_has_zero_correlation_confidence():
+    """Bug #3 regression: a physical-only warning must also report 0.0/False."""
+    detector = make_detector()
+    reading = SensorReading(bench_id="B3", temperature_c=41.2, humidity_pct=38, motion=False)
+
+    result = detector.detect(reading, recent_logs=[])
+
+    assert result is not None
+    incident, explanation = result
+    assert incident.severity == Severity.WARNING
+    assert incident.correlation_confidence == 0.0
+    assert explanation.bench_match is False
+
+
+def test_bug3_critical_path_has_nonzero_confidence_and_bench_match():
+    """Bug #3 regression: only the physical+digital (CRITICAL) path should
+    have bench_match=True and a nonzero correlation_confidence."""
+    detector = make_detector()
+    reading = SensorReading(bench_id="B3", temperature_c=41.2, humidity_pct=38, motion=False)
+    log = LogEvent(bench_id="B3", pipeline_id="4421", event_type="timeout", raw_log_line="x")
+
+    result = detector.detect(reading, [log])
+
+    assert result is not None
+    incident, explanation = result
+    assert incident.severity == Severity.CRITICAL
+    assert incident.correlation_confidence > 0.0
+    assert explanation.bench_match is True
+    assert explanation.correlation_confidence > 0.0

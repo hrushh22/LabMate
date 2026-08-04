@@ -15,7 +15,7 @@ from pathlib import Path
 
 from app.config import Settings
 from app.contracts import LearningFeedback
-from app.rag.faiss_store import VectorIndex
+from app.rag.faiss_store import VectorIndex, _hash_file
 from app.store.incident_store import IncidentStore
 
 
@@ -41,7 +41,10 @@ class LearningService:
         )
         self._store.save_feedback(feedback)
 
-        if should_store_in_rag:
+        if should_store_in_rag and recommendation_correct:
+            # Bug #1 fix: only write to RAG when the recommendation was
+            # confirmed correct. Writing a disproven root cause would
+            # institutionalise a known-wrong answer as grounding evidence.
             self._append_and_rebuild(incident_id, feedback)
 
         return feedback
@@ -69,5 +72,6 @@ class LearningService:
 
         # Rebuild the shared in-memory index immediately (and re-persist
         # it) so this process's next Agent 2 call benefits right away.
-        self._index.build(records)
+        new_hash = _hash_file(self._seed_path)
+        self._index.build(records, source_hash=new_hash)
         self._index.save(self._settings.faiss_index_path)

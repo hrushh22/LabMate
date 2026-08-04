@@ -91,12 +91,15 @@ class Agent1Detector:
                 "event_type": digital_event.event_type,
             }
 
+        # bench_match and a nonzero correlation_confidence only mean something
+        # when BOTH physical and digital signals are present (CRITICAL path).
+        correlated = physical_anomaly and digital_anomaly
         incident = IncidentEvent(
             bench_id=reading.bench_id,
             timestamp=reading.timestamp,
             severity=severity,
             signals=signals,
-            correlation_confidence=confidence,
+            correlation_confidence=confidence if correlated else 0.0,
         )
         explanation = IncidentExplanation(
             incident_id=incident.incident_id,
@@ -104,10 +107,10 @@ class Agent1Detector:
             physical_reason=physical_reason,
             digital_reason=digital_reason,
             time_gap_seconds=time_gap_seconds,
-            bench_match=digital_event is not None,
-            correlation_confidence=confidence,
+            bench_match=correlated,
+            correlation_confidence=confidence if correlated else 0.0,
             severity_reason=severity_reason,
-            confidence_factors=factors,
+            confidence_factors=factors if correlated else {},
         )
         return incident, explanation
 

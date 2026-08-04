@@ -212,6 +212,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def execute_response(incident_id: str, request: Request):
         o = orch(request)
         incident = _incident_or_404(o, incident_id)
+        # Bug #8 fix: idempotent -- return the existing plan if already executed
+        # to prevent duplicate Jira tickets / Slack alerts on double-click.
+        existing = o.store.get_response_plan(incident_id)
+        if existing is not None:
+            return existing.model_dump(mode="json")
         report = o.store.get_root_cause_report(incident_id)
         if report is None:
             raise HTTPException(status_code=404, detail="root cause report not found; cannot respond yet")
