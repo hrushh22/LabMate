@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LabMate -- AI Lab Incident Commander</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>LabMate <span class="subtitle">Autonomous AI Incident Commander for Engineering Labs</span></h1>
+    <div class="mode-toggle">
+      <span>Mode:</span>
+      <button id="mode-demo-btn">Demo</button>
+      <button id="mode-live-btn">Live</button>
+    </div>
+  </header>
+  <div id="status-banner"></div>
+
+  <main>
+    <section class="panel">
+      <h2>Top Status</h2>
+      <div id="status-summary" class="card-grid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Distributed AI Device Roles</h2>
+      <div id="device-roles" class="card-grid"></div>
+    </section>
+
+    <section class="panel wide">
+      <h2>Bench Health</h2>
+      <div id="bench-health" class="card-grid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Live Sensor Readings</h2>
+      <div id="sensor-readings"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Current Incident</h2>
+      <div id="current-incident"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Incident Timeline</h2>
+      <ol id="incident-timeline" class="timeline"></ol>
+    </section>
+
+    <section class="panel">
+      <h2>Root Cause Report</h2>
+      <div id="root-cause"></div>
+    </section>
+
+    <section class="panel">
+      <h2>RAG Similar Incidents</h2>
+      <div id="similar-incidents"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Response Actions</h2>
+      <ul id="response-actions" class="actions-list"></ul>
+    </section>
+
+    <section class="panel">
+      <h2>Recovery Workflow</h2>
+      <div id="recovery-workflow"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Learning Feedback</h2>
+      <div id="learning-feedback"></div>
+    </section>
+
+    <section class="panel wide">
+      <h2>Demo Control Panel</h2>
+      <div id="demo-controls"></div>
+    </section>
+
+    <section class="panel wide">
+      <h2>Raw JSON / Technical View</h2>
+      <select id="raw-json-select">
+        <option value="incident">Current incident</option>
+        <option value="explanation">Explanation</option>
+        <option value="root_cause">Root cause report</option>
+        <option value="response">Response plan</option>
+        <option value="recovery">Recovery plan</option>
+        <option value="devices">Devices</option>
+        <option value="bench_health">Bench health</option>
+      </select>
+      <pre id="raw-json" class="json-view"></pre>
+    </section>
+  </main>
+
+  <footer>LabMate -- built standalone with a simulated/real swap on every boundary. See docs/SWAP_GUIDE.md.</footer>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

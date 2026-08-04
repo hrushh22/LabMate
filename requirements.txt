@@ -1,0 +1,21 @@
+# Core service
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+pydantic-settings>=2.2
+httpx>=0.27
+numpy>=1.26
+python-dotenv>=1.0
+
+# Testing
+pytest>=7.4
+pytest-timeout>=2.1
+
+# Optional -- only needed if EMBEDDING_BACKEND=sentence_transformers.
+# Not installed by default: torch has no win-arm64 wheel, and the
+# default HashingEmbedder needs no ML dependency at all. See
+# docs/SWAP_GUIDE.md before enabling this.
+# sentence-transformers>=2.7
+
+# Optional -- only needed if SENSOR_SOURCE=real (Arduino UNO Q over serial).
+# pyserial>=3.5

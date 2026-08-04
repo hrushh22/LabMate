@@ -1,0 +1,738 @@
+[
+  {
+    "runbook_id": "RB-001",
+    "title": "Diagnosing fan degradation",
+    "category": "hardware",
+    "applies_to_tags": [
+      "overheating",
+      "timeout",
+      "fan"
+    ],
+    "symptoms": [
+      "Pipeline timed out after 300 seconds",
+      "Temperature exceeded threshold"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: temperature rise consistently precedes timeout events by 30-90s.",
+      "Likely root cause if confirmed: Cooling fan degradation reducing airflow across the DUT"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Cooling fan replaced and airflow path cleaned.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Fan inspection every 30 days."
+  },
+  {
+    "runbook_id": "RB-002",
+    "title": "Diagnosing psu instability",
+    "category": "hardware",
+    "applies_to_tags": [
+      "psu",
+      "crash",
+      "power"
+    ],
+    "symptoms": [
+      "Test agent process crashed mid-run",
+      "Bench power rail dipped below spec"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: crash timestamps align with psu rail voltage dips logged by the bench pdu.",
+      "Likely root cause if confirmed: Power supply unit instability under sustained load"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "PSU replaced with a higher-headroom unit.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Quarterly PSU load testing."
+  },
+  {
+    "runbook_id": "RB-003",
+    "title": "Diagnosing dut disconnect",
+    "category": "hardware",
+    "applies_to_tags": [
+      "dut",
+      "connector",
+      "comm-loss"
+    ],
+    "symptoms": [
+      "Instrument reported DUT not responding",
+      "Test aborted with comm error"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: connector inspection found partial seating after repeated thermal cycles.",
+      "Likely root cause if confirmed: Loose DUT interconnect due to thermal cycling"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Reseated connector and applied strain relief.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Strain-relief check during weekly bench audit."
+  },
+  {
+    "runbook_id": "RB-004",
+    "title": "Diagnosing cable issues",
+    "category": "hardware",
+    "applies_to_tags": [
+      "cable",
+      "signal-integrity",
+      "intermittent"
+    ],
+    "symptoms": [
+      "Sporadic CRC errors on data link",
+      "Retries spiking above baseline"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: time-domain reflectometry located a shield fault near the connector boot.",
+      "Likely root cause if confirmed: Degraded RF cable with intermittent shielding fault"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Cable replaced with a certified low-loss assembly.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Annual cable TDR sweep."
+  },
+  {
+    "runbook_id": "RB-005",
+    "title": "Diagnosing sensor failure",
+    "category": "hardware",
+    "applies_to_tags": [
+      "sensor",
+      "hardware-failure"
+    ],
+    "symptoms": [
+      "Temperature sensor stuck at a fixed value",
+      "Readings inconsistent with adjacent benches"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: cross-checked against a handheld reference meter; sensor confirmed dead.",
+      "Likely root cause if confirmed: Failed temperature/humidity sensor module"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Sensor module replaced.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Sensor cross-validation during monthly calibration."
+  },
+  {
+    "runbook_id": "RB-006",
+    "title": "Diagnosing board overheating",
+    "category": "hardware",
+    "applies_to_tags": [
+      "overheating",
+      "board",
+      "thermal"
+    ],
+    "symptoms": [
+      "Board triggered thermal shutdown",
+      "Pipeline timed out waiting for board response"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: thermal camera showed a hot spot at the heatsink mounting point.",
+      "Likely root cause if confirmed: Inadequate heatsink contact after a board swap"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Reapplied thermal paste and verified heatsink torque spec.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Heatsink torque check after every board swap."
+  },
+  {
+    "runbook_id": "RB-007",
+    "title": "Diagnosing thermal throttling",
+    "category": "hardware",
+    "applies_to_tags": [
+      "throttling",
+      "airflow",
+      "performance"
+    ],
+    "symptoms": [
+      "Benchmark results below baseline",
+      "Clock speed dropped mid-run"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: airflow measurement showed 60% reduction versus a clean-filter baseline.",
+      "Likely root cause if confirmed: Thermal throttling from a clogged intake filter"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Intake filter cleaned and airflow verified.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Filter cleaning added to the 30-day PM checklist."
+  },
+  {
+    "runbook_id": "RB-008",
+    "title": "Diagnosing high humidity",
+    "category": "environment",
+    "applies_to_tags": [
+      "humidity",
+      "condensation",
+      "facilities"
+    ],
+    "symptoms": [
+      "Intermittent contact resistance faults",
+      "Lab humidity above spec overnight"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: facilities logs confirmed a dehumidifier outage overnight.",
+      "Likely root cause if confirmed: HVAC dehumidifier fault allowed condensation on exposed contacts"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Contacts cleaned and dried; dehumidifier unit repaired.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Humidity alarm threshold lowered to 55%."
+  },
+  {
+    "runbook_id": "RB-009",
+    "title": "Diagnosing excessive temperature",
+    "category": "environment",
+    "applies_to_tags": [
+      "hvac",
+      "ambient",
+      "overheating"
+    ],
+    "symptoms": [
+      "Multiple benches reporting elevated temperature",
+      "Several pipelines timing out together"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: facility ticket confirmed an ahu compressor fault during the incident window.",
+      "Likely root cause if confirmed: Lab HVAC failure raised ambient temperature lab-wide"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "HVAC serviced; benches given a cooldown period before rerun.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Lab-wide ambient temperature alert wired to facilities on-call."
+  },
+  {
+    "runbook_id": "RB-010",
+    "title": "Diagnosing unexpected motion",
+    "category": "environment",
+    "applies_to_tags": [
+      "motion",
+      "access-control",
+      "measurement"
+    ],
+    "symptoms": [
+      "Motion sensor triggered mid-measurement",
+      "Measurement flagged as unstable"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: badge logs correlated the motion event with an after-hours access.",
+      "Likely root cause if confirmed: Unauthorized bench access during a sensitive measurement window"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Measurement rerun after hours with restricted access.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Bench lockout indicator added during automated runs."
+  },
+  {
+    "runbook_id": "RB-011",
+    "title": "Diagnosing lab door left open",
+    "category": "environment",
+    "applies_to_tags": [
+      "airflow",
+      "facilities",
+      "calibration-drift"
+    ],
+    "symptoms": [
+      "Ambient temperature swing mid-run",
+      "Calibration drift outside tolerance"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: facilities badge log showed the door held open for 40 minutes.",
+      "Likely root cause if confirmed: Lab door propped open, disrupting climate-controlled airflow"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Test rerun after re-establishing climate control; door closed.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Door-open alarm added to the lab access system."
+  },
+  {
+    "runbook_id": "RB-012",
+    "title": "Diagnosing pipeline timeout",
+    "category": "ci_cd",
+    "applies_to_tags": [
+      "timeout",
+      "ci",
+      "dependency"
+    ],
+    "symptoms": [
+      "Pipeline killed by CI timeout watchdog"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: stage timing breakdown showed the artifact-fetch stage 8x slower than baseline.",
+      "Likely root cause if confirmed: Upstream dependency service degraded, slowing every stage"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Pipeline rerun once the upstream service recovered.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Per-stage timeout added so slow stages fail fast instead of hanging."
+  },
+  {
+    "runbook_id": "RB-013",
+    "title": "Diagnosing agent crash",
+    "category": "ci_cd",
+    "applies_to_tags": [
+      "crash",
+      "ci",
+      "oom"
+    ],
+    "symptoms": [
+      "Job marked failed with no logs after a fixed point"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: host syslog showed an oom-killer event matching the crash timestamp.",
+      "Likely root cause if confirmed: Out-of-memory kill on the CI agent host"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Job resource limits reduced; agent host memory increased.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Memory usage alerting added to CI agent hosts."
+  },
+  {
+    "runbook_id": "RB-014",
+    "title": "Diagnosing build failure",
+    "category": "ci_cd",
+    "applies_to_tags": [
+      "build",
+      "dependency",
+      "regression"
+    ],
+    "symptoms": [
+      "Compilation error in a transitive dependency"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: diffing the lockfile against the last green build isolated the bumped package.",
+      "Likely root cause if confirmed: Unpinned transitive dependency introduced a breaking change"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Dependency pinned to the last known-good version.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Lockfile drift check added as a pre-merge gate."
+  },
+  {
+    "runbook_id": "RB-015",
+    "title": "Diagnosing storage exhaustion",
+    "category": "ci_cd",
+    "applies_to_tags": [
+      "storage",
+      "ci",
+      "disk-full"
+    ],
+    "symptoms": [
+      "Artifact upload failed with ENOSPC"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: disk usage audit found 40gb of stale caches from abandoned branches.",
+      "Likely root cause if confirmed: CI runner disk filled by unrotated build caches"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Stale caches purged; runner disk freed.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Automatic cache eviction policy added (14-day TTL)."
+  },
+  {
+    "runbook_id": "RB-016",
+    "title": "Diagnosing docker failure",
+    "category": "ci_cd",
+    "applies_to_tags": [
+      "docker",
+      "ci",
+      "container"
+    ],
+    "symptoms": [
+      "Container exited immediately with code 125"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: daemon logs showed a layer checksum mismatch on pull.",
+      "Likely root cause if confirmed: Docker daemon on the runner hit a corrupted layer cache"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Runner's Docker layer cache cleared and daemon restarted.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Periodic layer-cache integrity check added to runner maintenance."
+  },
+  {
+    "runbook_id": "RB-017",
+    "title": "Diagnosing instrument comm loss",
+    "category": "test_infra",
+    "applies_to_tags": [
+      "instrument",
+      "comm-loss",
+      "gpib"
+    ],
+    "symptoms": [
+      "GPIB/VISA timeout mid-measurement",
+      "Sweep aborted"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: adapter re-enumeration events found in the host's device log at the failure time.",
+      "Likely root cause if confirmed: USB-GPIB adapter dropped enumeration under electrical noise"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Adapter moved to a shielded USB hub; sweep rerun successfully.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Shielded hub standardized across all instrument racks."
+  },
+  {
+    "runbook_id": "RB-018",
+    "title": "Diagnosing ads job failure",
+    "category": "test_infra",
+    "applies_to_tags": [
+      "ads",
+      "validation",
+      "template"
+    ],
+    "symptoms": [
+      "ADS job completed but output failed schema validation"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: job log showed the macro silently returning null instead of erroring.",
+      "Likely root cause if confirmed: ADS template referenced a deprecated measurement macro"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Template updated to the current macro; historical data reprocessed.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Macro deprecation lint added to the ADS template review."
+  },
+  {
+    "runbook_id": "RB-019",
+    "title": "Diagnosing simulation crash",
+    "category": "test_infra",
+    "applies_to_tags": [
+      "simulation",
+      "crash",
+      "memory-leak"
+    ],
+    "symptoms": [
+      "Simulation process terminated unexpectedly"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: memory profiling showed linear growth with sweep point count, never released.",
+      "Likely root cause if confirmed: Simulation engine memory leak triggered on sweeps over 10k points"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Sweep chunked into smaller batches as a workaround pending a vendor patch.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Sweep size capped in the job template until the vendor fix ships."
+  },
+  {
+    "runbook_id": "RB-020",
+    "title": "Diagnosing data corruption",
+    "category": "test_infra",
+    "applies_to_tags": [
+      "data-corruption",
+      "storage",
+      "integrity"
+    ],
+    "symptoms": [
+      "Checksum mismatch on stored measurement data"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: storage array logs showed a failover event during the write window.",
+      "Likely root cause if confirmed: Network storage write was interrupted by a switch failover"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Corrupted dataset discarded; measurement rerun after failover resolved.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Write-then-verify checksum step added to the data pipeline."
+  },
+  {
+    "runbook_id": "RB-021",
+    "title": "Diagnosing configuration mismatch",
+    "category": "software",
+    "applies_to_tags": [
+      "configuration",
+      "sync",
+      "software-bug"
+    ],
+    "symptoms": [
+      "Test expected config version N, bench reported N-1"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: sync job logs showed a permissions error suppressed by a broad except clause.",
+      "Likely root cause if confirmed: Bench configuration sync job silently failed for one bench"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Configuration manually resynced; sync job's error handling fixed.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Config sync now alerts on failure instead of swallowing errors."
+  },
+  {
+    "runbook_id": "RB-022",
+    "title": "Diagnosing driver incompatibility",
+    "category": "software",
+    "applies_to_tags": [
+      "driver",
+      "os-patch",
+      "compatibility"
+    ],
+    "symptoms": [
+      "Driver failed to initialize after a Windows update"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: driver vendor confirmed the incompatibility with the patch's kb number.",
+      "Likely root cause if confirmed: OS security patch broke a legacy driver's kernel interface"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Driver updated to the vendor's patched build.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Patch staging environment added before lab-wide OS updates."
+  },
+  {
+    "runbook_id": "RB-023",
+    "title": "Diagnosing broken dependency",
+    "category": "software",
+    "applies_to_tags": [
+      "dependency",
+      "software-bug",
+      "regression"
+    ],
+    "symptoms": [
+      "Import error at test harness startup"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: stack trace pointed to a removed symbol in the updated library.",
+      "Likely root cause if confirmed: Shared library updated lab-wide without a compatibility check"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Harness pinned to the previous library version until migrated.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Shared library updates now require a compatibility test pass first."
+  },
+  {
+    "runbook_id": "RB-024",
+    "title": "Diagnosing invalid firmware deployment",
+    "category": "software",
+    "applies_to_tags": [
+      "firmware",
+      "deployment",
+      "dut"
+    ],
+    "symptoms": [
+      "DUT failed to enumerate after flashing"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: image metadata confirmed a hardware-revision mismatch.",
+      "Likely root cause if confirmed: Firmware image built for the wrong hardware revision"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Correct firmware image reflashed; DUT recovered.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Firmware deploy script now checks hardware revision before flashing."
+  },
+  {
+    "runbook_id": "RB-025",
+    "title": "Diagnosing pa thermal runaway",
+    "category": "rf_lab",
+    "applies_to_tags": [
+      "pa",
+      "thermal-runaway",
+      "rf"
+    ],
+    "symptoms": [
+      "PA case temperature climbing without stabilizing",
+      "Sweep timed out"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: bias point compared against the datasheet soa curve showed an out-of-spec setting.",
+      "Likely root cause if confirmed: Power amplifier biased outside its safe operating area for the duty cycle used"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Bias point corrected to the datasheet-recommended value; PA recovered.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "SOA check added to the characterization job's pre-flight validation."
+  },
+  {
+    "runbook_id": "RB-026",
+    "title": "Diagnosing vsa vsg comm failure",
+    "category": "rf_lab",
+    "applies_to_tags": [
+      "vsa",
+      "vsg",
+      "sync",
+      "rf"
+    ],
+    "symptoms": [
+      "Trigger sync error between VSA and VSG",
+      "Measurement flagged invalid"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: swapping the trigger cable immediately resolved the sync error.",
+      "Likely root cause if confirmed: LAN trigger cable degraded, causing intermittent sync loss"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Trigger cable replaced.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Trigger cable added to the annual cable replacement schedule."
+  },
+  {
+    "runbook_id": "RB-027",
+    "title": "Diagnosing calibration drift",
+    "category": "rf_lab",
+    "applies_to_tags": [
+      "calibration",
+      "vna",
+      "rf",
+      "drift"
+    ],
+    "symptoms": [
+      "S-parameter measurement outside expected tolerance band"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: cal-check standard measurement showed drift exceeding the tolerance band.",
+      "Likely root cause if confirmed: VNA calibration drifted past its recommended recalibration interval"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "VNA recalibrated with a fresh cal kit.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Cal-check standard measurement automated before every measurement session."
+  },
+  {
+    "runbook_id": "RB-028",
+    "title": "Diagnosing load pull setup failure",
+    "category": "rf_lab",
+    "applies_to_tags": [
+      "load-pull",
+      "tuner",
+      "rf"
+    ],
+    "symptoms": [
+      "Tuner position error",
+      "Load-pull sweep aborted"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: tuner self-test after the failure confirmed a position calibration fault.",
+      "Likely root cause if confirmed: Mechanical tuner motor slipped, losing position calibration"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Tuner re-homed and position-calibrated.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Tuner self-test added before every load-pull session."
+  },
+  {
+    "runbook_id": "RB-029",
+    "title": "Diagnosing dpd training job crash",
+    "category": "rf_lab",
+    "applies_to_tags": [
+      "dpd",
+      "training",
+      "rf"
+    ],
+    "symptoms": [
+      "DPD training process terminated with no output model"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: capture buffer inspection found a transient spike from a nearby pa startup.",
+      "Likely root cause if confirmed: DPD training input capture included a transient outside the linear region"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Capture window re-triggered after the transient cleared; training completed.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Transient guard added to the DPD capture trigger logic."
+  },
+  {
+    "runbook_id": "RB-030",
+    "title": "Diagnosing measurement sync failure",
+    "category": "rf_lab",
+    "applies_to_tags": [
+      "sync",
+      "reference-clock",
+      "rf"
+    ],
+    "symptoms": [
+      "Timestamp misalignment between instruments in a combined measurement"
+    ],
+    "diagnostic_steps": [
+      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
+      "Look for: phase noise measurement isolated the marginal port on the distribution amp.",
+      "Likely root cause if confirmed: Reference clock distribution amplifier had a marginal output on one port"
+    ],
+    "recovery_playbook": [
+      "Pause the affected pipeline.",
+      "Distribution amplifier replaced.",
+      "Verify with a rerun before closing the incident."
+    ],
+    "preventive_action": "Reference clock health check added to the monthly PM checklist."
+  }
+]

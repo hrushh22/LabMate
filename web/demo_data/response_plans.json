@@ -1,0 +1,59 @@
+[
+  {
+    "incident_id": "INC-aa6fb16e",
+    "actions": [
+      {
+        "type": "dashboard_alert",
+        "status": "sent",
+        "detail": {
+          "summary": "Bench B3: Cooling fan degradation reducing airflow across the DUT"
+        }
+      },
+      {
+        "type": "arduino_led",
+        "status": "triggered",
+        "detail": {
+          "status": "triggered",
+          "color": "red"
+        }
+      },
+      {
+        "type": "arduino_led",
+        "status": "triggered",
+        "detail": {
+          "status": "triggered",
+          "buzzer": "on"
+        }
+      },
+      {
+        "type": "jira_ticket",
+        "status": "drafted",
+        "detail": {
+          "ticket_id": "LAB-231",
+          "status": "drafted",
+          "summary": "[CRITICAL] Bench B3: Cooling fan degradation reducing airflow across the DUT",
+          "url": null
+        }
+      },
+      {
+        "type": "slack_alert",
+        "status": "sent",
+        "detail": {
+          "status": "sent",
+          "channel": "#lab-incidents",
+          "message": ":rotating_light: *Bench B3* (critical) -- Cooling fan degradation reducing airflow across the DUT. Suggested fix: Cooling fan replaced and airflow path cleaned. (based on ticket LAB-001)"
+        }
+      },
+      {
+        "type": "recovery_request",
+        "status": "requested",
+        "detail": {}
+      }
+    ],
+    "timeline": [
+      "2026-08-04T01:20:18.830173+00:00 root_cause_found",
+      "2026-08-04T01:20:18.830173+00:00 response_dispatched",
+      "2026-08-04T01:20:18.830173+00:00 response_complete"
+    ]
+  }
+]

@@ -1,0 +1,57 @@
+[
+  {
+    "incident_id": "INC-aa6fb16e",
+    "requires_human_approval": true,
+    "status": "succeeded",
+    "steps": [
+      {
+        "step": 1,
+        "action": "pause_pipeline",
+        "label": "Pause affected test run",
+        "status": "done",
+        "started_at": "2026-08-04T01:20:18.854999Z",
+        "completed_at": "2026-08-04T01:20:18.854999Z",
+        "detail": "Pipeline paused; no further test iterations will start on this bench."
+      },
+      {
+        "step": 2,
+        "action": "wait_for_cooldown",
+        "label": "Wait for cooldown",
+        "status": "done",
+        "started_at": "2026-08-04T01:20:18.861756Z",
+        "completed_at": "2026-08-04T01:20:18.861756Z",
+        "detail": "Simulated cooldown complete; bench temperature decayed back under threshold."
+      },
+      {
+        "step": 3,
+        "action": "rerun_pipeline",
+        "label": "Rerun failed pipeline",
+        "status": "done",
+        "started_at": "2026-08-04T01:20:18.868552Z",
+        "completed_at": "2026-08-04T01:20:18.868552Z",
+        "detail": "Pipeline rerun triggered; deterministic simulated pass."
+      },
+      {
+        "step": 4,
+        "action": "verify_result",
+        "label": "Verify pipeline result",
+        "status": "done",
+        "started_at": "2026-08-04T01:20:18.875418Z",
+        "completed_at": "2026-08-04T01:20:18.875418Z",
+        "detail": "Verification complete: rerun finished with no errors."
+      },
+      {
+        "step": 5,
+        "action": "close_incident",
+        "label": "Close incident if successful",
+        "status": "done",
+        "started_at": "2026-08-04T01:20:18.881739Z",
+        "completed_at": "2026-08-04T01:20:18.881739Z",
+        "detail": "Incident marked resolved; bench returned to a healthy state."
+      }
+    ],
+    "final_result": "recovered",
+    "created_at": "2026-08-04T01:20:18.836209Z",
+    "updated_at": "2026-08-04T01:20:18.881739Z"
+  }
+]

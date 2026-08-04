@@ -1,0 +1,212 @@
+"""Persistence layer.
+
+A single generic SQLite table (`kind`, `id`, `bench_id`, `data`,
+`created_at`, `updated_at`) backs every entity type. This is a
+deliberate simplification over one-table-per-model: LabMate has no
+relational queries that need joins or foreign keys, every entity is
+already a self-contained pydantic model, and a generic store means
+adding a new contract never requires a migration. Ordering is by
+`created_at`/`updated_at` (ISO-8601 strings sort lexicographically).
+
+Thread-safety: SQLite's own locking is sufficient here -- this app runs
+as a single uvicorn worker process, and `check_same_thread=False` lets
+FastAPI's threadpool-executed sync endpoints share one connection.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from pathlib import Path
+from typing import Callable, Optional, TypeVar
+
+from pydantic import BaseModel
+
+from app.contracts import (
+    BenchHealth,
+    DeviceStatus,
+    IncidentEvent,
+    IncidentExplanation,
+    LearningFeedback,
+    LogEvent,
+    RecoveryPlan,
+    ResponsePlan,
+    RootCauseReport,
+    SensorReading,
+    utcnow,
+)
+
+M = TypeVar("M", bound=BaseModel)
+
+
+class _Flag(BaseModel):
+    """Internal marker for ack/close state -- not one of PLAN.md's 11
+    frozen contracts, just plumbing for two boolean incident flags."""
+
+    value: bool = True
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS entities (
+    kind TEXT NOT NULL,
+    id TEXT NOT NULL,
+    bench_id TEXT,
+    data TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (kind, id)
+);
+CREATE INDEX IF NOT EXISTS idx_entities_kind ON entities (kind, created_at);
+CREATE INDEX IF NOT EXISTS idx_entities_bench ON entities (kind, bench_id, created_at);
+"""
+
+
+class IncidentStore:
+    """Generic, pydantic-aware persistence for every LabMate entity."""
+
+    def __init__(self, db_path: str = "app/store/labmate.db") -> None:
+        path = Path(db_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
+        self._conn = sqlite3.connect(str(path), check_same_thread=False)
+        self._conn.executescript(_SCHEMA)
+        self._conn.commit()
+
+    def close(self) -> None:
+        self._conn.close()
+
+    # -- generic primitives ------------------------------------------------
+
+    def put(self, kind: str, id_: str, model: BaseModel, bench_id: Optional[str] = None) -> None:
+        now = utcnow().isoformat()
+        payload = model.model_dump_json()
+        with self._lock:
+            existing = self._conn.execute(
+                "SELECT created_at FROM entities WHERE kind = ? AND id = ?", (kind, id_)
+            ).fetchone()
+            created_at = existing[0] if existing else now
+            self._conn.execute(
+                """
+                INSERT INTO entities (kind, id, bench_id, data, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(kind, id) DO UPDATE SET
+                    bench_id = excluded.bench_id,
+                    data = excluded.data,
+                    updated_at = excluded.updated_at
+                """,
+                (kind, id_, bench_id, payload, created_at, now),
+            )
+            self._conn.commit()
+
+    def get(self, kind: str, id_: str, model_cls: Callable[..., M]) -> Optional[M]:
+        row = self._conn.execute(
+            "SELECT data FROM entities WHERE kind = ? AND id = ?", (kind, id_)
+        ).fetchone()
+        if row is None:
+            return None
+        return model_cls.model_validate_json(row[0])
+
+    def list(
+        self,
+        kind: str,
+        model_cls: Callable[..., M],
+        bench_id: Optional[str] = None,
+        newest_first: bool = True,
+    ) -> list[M]:
+        order = "DESC" if newest_first else "ASC"
+        if bench_id is not None:
+            rows = self._conn.execute(
+                f"SELECT data FROM entities WHERE kind = ? AND bench_id = ? ORDER BY created_at {order}",
+                (kind, bench_id),
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                f"SELECT data FROM entities WHERE kind = ? ORDER BY created_at {order}", (kind,)
+            ).fetchall()
+        return [model_cls.model_validate_json(r[0]) for r in rows]
+
+    def delete_all(self) -> None:
+        """Used by the demo `/api/demo/reset` endpoint."""
+        with self._lock:
+            self._conn.execute("DELETE FROM entities")
+            self._conn.commit()
+
+    # -- typed convenience wrappers -----------------------------------------
+
+    def save_sensor_reading(self, reading: SensorReading) -> None:
+        self.put("sensor_reading", f"{reading.bench_id}:{reading.timestamp.isoformat()}", reading, reading.bench_id)
+
+    def latest_sensor_readings(self, limit: int = 50) -> list[SensorReading]:
+        return self.list("sensor_reading", SensorReading)[:limit]
+
+    def save_log_event(self, event: LogEvent) -> None:
+        self.put("log_event", f"{event.bench_id}:{event.timestamp.isoformat()}", event, event.bench_id)
+
+    def latest_log_events(self, limit: int = 50) -> list[LogEvent]:
+        return self.list("log_event", LogEvent)[:limit]
+
+    def save_incident(self, incident: IncidentEvent) -> None:
+        self.put("incident", incident.incident_id, incident, incident.bench_id)
+
+    def get_incident(self, incident_id: str) -> Optional[IncidentEvent]:
+        return self.get("incident", incident_id, IncidentEvent)
+
+    def list_incidents(self, bench_id: Optional[str] = None) -> list[IncidentEvent]:
+        return self.list("incident", IncidentEvent, bench_id=bench_id)
+
+    def save_explanation(self, explanation: IncidentExplanation) -> None:
+        self.put("explanation", explanation.incident_id, explanation)
+
+    def get_explanation(self, incident_id: str) -> Optional[IncidentExplanation]:
+        return self.get("explanation", incident_id, IncidentExplanation)
+
+    def save_root_cause_report(self, report: RootCauseReport) -> None:
+        self.put("root_cause_report", report.incident_id, report)
+
+    def get_root_cause_report(self, incident_id: str) -> Optional[RootCauseReport]:
+        return self.get("root_cause_report", incident_id, RootCauseReport)
+
+    def save_response_plan(self, plan: ResponsePlan) -> None:
+        self.put("response_plan", plan.incident_id, plan)
+
+    def get_response_plan(self, incident_id: str) -> Optional[ResponsePlan]:
+        return self.get("response_plan", incident_id, ResponsePlan)
+
+    def save_recovery_plan(self, plan: RecoveryPlan) -> None:
+        self.put("recovery_plan", plan.incident_id, plan)
+
+    def get_recovery_plan(self, incident_id: str) -> Optional[RecoveryPlan]:
+        return self.get("recovery_plan", incident_id, RecoveryPlan)
+
+    def save_feedback(self, feedback: LearningFeedback) -> None:
+        self.put("feedback", feedback.incident_id, feedback)
+
+    def get_feedback(self, incident_id: str) -> Optional[LearningFeedback]:
+        return self.get("feedback", incident_id, LearningFeedback)
+
+    def save_device(self, device: DeviceStatus) -> None:
+        self.put("device", device.device_id, device)
+
+    def list_devices(self) -> list[DeviceStatus]:
+        return self.list("device", DeviceStatus, newest_first=False)
+
+    def save_bench_health(self, health: BenchHealth) -> None:
+        self.put("bench_health", health.bench_id, health, health.bench_id)
+
+    def get_bench_health(self, bench_id: str) -> Optional[BenchHealth]:
+        return self.get("bench_health", bench_id, BenchHealth)
+
+    def list_bench_health(self) -> list[BenchHealth]:
+        return self.list("bench_health", BenchHealth, newest_first=False)
+
+    def mark_incident_ack(self, incident_id: str) -> None:
+        self.put("incident_ack", incident_id, _Flag())
+
+    def is_incident_acked(self, incident_id: str) -> bool:
+        return self.get("incident_ack", incident_id, _Flag) is not None
+
+    def mark_incident_closed(self, incident_id: str) -> None:
+        self.put("incident_closed", incident_id, _Flag())
+
+    def is_incident_closed(self, incident_id: str) -> bool:
+        return self.get("incident_closed", incident_id, _Flag) is not None

@@ -1,0 +1,20 @@
+[
+  {
+    "incident_id": "INC-aa6fb16e",
+    "bench_id": "B3",
+    "timestamp": "2026-08-04T01:20:18.789460Z",
+    "severity": "critical",
+    "signals": {
+      "physical": {
+        "temperature_c": 41.2,
+        "humidity_pct": 38.0,
+        "threshold_c": 38.0
+      },
+      "digital": {
+        "pipeline_id": "4400",
+        "event_type": "timeout"
+      }
+    },
+    "correlation_confidence": 0.82
+  }
+]

@@ -1,0 +1,2930 @@
+[
+  {
+    "ticket_id": "LAB-001",
+    "title": "Bench B1 pipeline timeout during validation run",
+    "created_date": "2025-01-26",
+    "bench_id": "B1",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Pipeline timed out after 300 seconds",
+      "Temperature exceeded threshold"
+    ],
+    "physical_signals": {
+      "temperature_c": 42.7,
+      "humidity_pct": 34.0,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "3286",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #3286 reported timeout"
+    },
+    "root_cause": "Cooling fan degradation reducing airflow across the DUT",
+    "investigation_notes": "Temperature rise consistently precedes timeout events by 30-90s.",
+    "resolution": "Cooling fan replaced and airflow path cleaned.",
+    "preventive_action": "Fan inspection every 30 days.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "overheating",
+      "timeout",
+      "fan",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-002",
+    "title": "Bench B4 pipeline timeout during validation run",
+    "created_date": "2025-02-02",
+    "bench_id": "B4",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Pipeline timed out after 300 seconds",
+      "Temperature exceeded threshold"
+    ],
+    "physical_signals": {
+      "temperature_c": 39.1,
+      "humidity_pct": 33.7,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9279",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #9279 reported timeout"
+    },
+    "root_cause": "Cooling fan degradation reducing airflow across the DUT",
+    "investigation_notes": "Temperature rise consistently precedes timeout events by 30-90s.",
+    "resolution": "Cooling fan replaced and airflow path cleaned.",
+    "preventive_action": "Fan inspection every 30 days.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "overheating",
+      "timeout",
+      "fan",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-003",
+    "title": "Bench B5 pipeline timeout during validation run",
+    "created_date": "2026-03-06",
+    "bench_id": "B5",
+    "priority": "Medium",
+    "status": "Closed",
+    "symptoms": [
+      "Pipeline timed out after 300 seconds",
+      "Temperature exceeded threshold"
+    ],
+    "physical_signals": {
+      "temperature_c": 40.1,
+      "humidity_pct": 36.7,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "1106",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #1106 reported timeout"
+    },
+    "root_cause": "Cooling fan degradation reducing airflow across the DUT",
+    "investigation_notes": "Temperature rise consistently precedes timeout events by 30-90s.",
+    "resolution": "Cooling fan replaced and airflow path cleaned.",
+    "preventive_action": "Fan inspection every 30 days.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "overheating",
+      "timeout",
+      "fan",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-004",
+    "title": "Bench B3 test agent crash correlated with voltage rail sag",
+    "created_date": "2025-06-09",
+    "bench_id": "B3",
+    "priority": "Low",
+    "status": "Closed",
+    "symptoms": [
+      "Test agent process crashed mid-run",
+      "Bench power rail dipped below spec"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.1,
+      "humidity_pct": 42.6,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "2674",
+      "event_type": "crash",
+      "raw_log_line": "ERROR: pipeline #2674 reported crash"
+    },
+    "root_cause": "Power supply unit instability under sustained load",
+    "investigation_notes": "Crash timestamps align with PSU rail voltage dips logged by the bench PDU.",
+    "resolution": "PSU replaced with a higher-headroom unit.",
+    "preventive_action": "Quarterly PSU load testing.",
+    "time_to_resolution_hours": 1,
+    "tags": [
+      "psu",
+      "crash",
+      "power",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-005",
+    "title": "Bench B3 test agent crash correlated with voltage rail sag",
+    "created_date": "2025-12-19",
+    "bench_id": "B3",
+    "priority": "Low",
+    "status": "Closed",
+    "symptoms": [
+      "Test agent process crashed mid-run",
+      "Bench power rail dipped below spec"
+    ],
+    "physical_signals": {
+      "temperature_c": 27.0,
+      "humidity_pct": 43.1,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8527",
+      "event_type": "crash",
+      "raw_log_line": "ERROR: pipeline #8527 reported crash"
+    },
+    "root_cause": "Power supply unit instability under sustained load",
+    "investigation_notes": "Crash timestamps align with PSU rail voltage dips logged by the bench PDU.",
+    "resolution": "PSU replaced with a higher-headroom unit.",
+    "preventive_action": "Quarterly PSU load testing.",
+    "time_to_resolution_hours": 1,
+    "tags": [
+      "psu",
+      "crash",
+      "power",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-006",
+    "title": "Bench B5 test agent crash correlated with voltage rail sag",
+    "created_date": "2025-10-28",
+    "bench_id": "B5",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Test agent process crashed mid-run",
+      "Bench power rail dipped below spec"
+    ],
+    "physical_signals": {
+      "temperature_c": 28.1,
+      "humidity_pct": 41.2,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "6925",
+      "event_type": "crash",
+      "raw_log_line": "ERROR: pipeline #6925 reported crash"
+    },
+    "root_cause": "Power supply unit instability under sustained load",
+    "investigation_notes": "Crash timestamps align with PSU rail voltage dips logged by the bench PDU.",
+    "resolution": "PSU replaced with a higher-headroom unit.",
+    "preventive_action": "Quarterly PSU load testing.",
+    "time_to_resolution_hours": 1,
+    "tags": [
+      "psu",
+      "crash",
+      "power",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-007",
+    "title": "Bench B2 DUT communication lost mid-test",
+    "created_date": "2025-10-24",
+    "bench_id": "B2",
+    "priority": "Critical",
+    "status": "Resolved",
+    "symptoms": [
+      "Instrument reported DUT not responding",
+      "Test aborted with comm error"
+    ],
+    "physical_signals": {
+      "temperature_c": 26.9,
+      "humidity_pct": 42.6,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "2654",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #2654 reported error"
+    },
+    "root_cause": "Loose DUT interconnect due to thermal cycling",
+    "investigation_notes": "Connector inspection found partial seating after repeated thermal cycles.",
+    "resolution": "Reseated connector and applied strain relief.",
+    "preventive_action": "Strain-relief check during weekly bench audit.",
+    "time_to_resolution_hours": 6,
+    "tags": [
+      "dut",
+      "connector",
+      "comm-loss",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-008",
+    "title": "Bench B3 DUT communication lost mid-test",
+    "created_date": "2025-06-16",
+    "bench_id": "B3",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Instrument reported DUT not responding",
+      "Test aborted with comm error"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.5,
+      "humidity_pct": 36.1,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "5374",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #5374 reported error"
+    },
+    "root_cause": "Loose DUT interconnect due to thermal cycling",
+    "investigation_notes": "Connector inspection found partial seating after repeated thermal cycles.",
+    "resolution": "Reseated connector and applied strain relief.",
+    "preventive_action": "Strain-relief check during weekly bench audit.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "dut",
+      "connector",
+      "comm-loss",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-009",
+    "title": "Bench B2 DUT communication lost mid-test",
+    "created_date": "2025-06-17",
+    "bench_id": "B2",
+    "priority": "High",
+    "status": "Resolved",
+    "symptoms": [
+      "Instrument reported DUT not responding",
+      "Test aborted with comm error"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.8,
+      "humidity_pct": 36.7,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "4598",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #4598 reported error"
+    },
+    "root_cause": "Loose DUT interconnect due to thermal cycling",
+    "investigation_notes": "Connector inspection found partial seating after repeated thermal cycles.",
+    "resolution": "Reseated connector and applied strain relief.",
+    "preventive_action": "Strain-relief check during weekly bench audit.",
+    "time_to_resolution_hours": 2,
+    "tags": [
+      "dut",
+      "connector",
+      "comm-loss",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-010",
+    "title": "Bench B1 intermittent signal integrity errors",
+    "created_date": "2025-11-20",
+    "bench_id": "B1",
+    "priority": "Medium",
+    "status": "Closed",
+    "symptoms": [
+      "Sporadic CRC errors on data link",
+      "Retries spiking above baseline"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.0,
+      "humidity_pct": 35.7,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "6155",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #6155 reported error"
+    },
+    "root_cause": "Degraded RF cable with intermittent shielding fault",
+    "investigation_notes": "Time-domain reflectometry located a shield fault near the connector boot.",
+    "resolution": "Cable replaced with a certified low-loss assembly.",
+    "preventive_action": "Annual cable TDR sweep.",
+    "time_to_resolution_hours": 6,
+    "tags": [
+      "cable",
+      "signal-integrity",
+      "intermittent",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-011",
+    "title": "Bench B4 intermittent signal integrity errors",
+    "created_date": "2025-05-27",
+    "bench_id": "B4",
+    "priority": "High",
+    "status": "Closed",
+    "symptoms": [
+      "Sporadic CRC errors on data link",
+      "Retries spiking above baseline"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.3,
+      "humidity_pct": 37.7,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9830",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #9830 reported error"
+    },
+    "root_cause": "Degraded RF cable with intermittent shielding fault",
+    "investigation_notes": "Time-domain reflectometry located a shield fault near the connector boot.",
+    "resolution": "Cable replaced with a certified low-loss assembly.",
+    "preventive_action": "Annual cable TDR sweep.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "cable",
+      "signal-integrity",
+      "intermittent",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-012",
+    "title": "Bench B4 intermittent signal integrity errors",
+    "created_date": "2026-01-06",
+    "bench_id": "B4",
+    "priority": "Critical",
+    "status": "Resolved",
+    "symptoms": [
+      "Sporadic CRC errors on data link",
+      "Retries spiking above baseline"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.1,
+      "humidity_pct": 46.0,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9348",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #9348 reported error"
+    },
+    "root_cause": "Degraded RF cable with intermittent shielding fault",
+    "investigation_notes": "Time-domain reflectometry located a shield fault near the connector boot.",
+    "resolution": "Cable replaced with a certified low-loss assembly.",
+    "preventive_action": "Annual cable TDR sweep.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "cable",
+      "signal-integrity",
+      "intermittent",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-013",
+    "title": "Bench B1 bench sensor reporting implausible readings",
+    "created_date": "2025-04-23",
+    "bench_id": "B1",
+    "priority": "Low",
+    "status": "Closed",
+    "symptoms": [
+      "Temperature sensor stuck at a fixed value",
+      "Readings inconsistent with adjacent benches"
+    ],
+    "physical_signals": {
+      "temperature_c": 0.8,
+      "humidity_pct": 1.6,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "7916",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #7916 reported error"
+    },
+    "root_cause": "Failed temperature/humidity sensor module",
+    "investigation_notes": "Cross-checked against a handheld reference meter; sensor confirmed dead.",
+    "resolution": "Sensor module replaced.",
+    "preventive_action": "Sensor cross-validation during monthly calibration.",
+    "time_to_resolution_hours": 6,
+    "tags": [
+      "sensor",
+      "hardware-failure",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-014",
+    "title": "Bench B5 bench sensor reporting implausible readings",
+    "created_date": "2026-04-25",
+    "bench_id": "B5",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Temperature sensor stuck at a fixed value",
+      "Readings inconsistent with adjacent benches"
+    ],
+    "physical_signals": {
+      "temperature_c": 2.6,
+      "humidity_pct": 9.7,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "1188",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #1188 reported error"
+    },
+    "root_cause": "Failed temperature/humidity sensor module",
+    "investigation_notes": "Cross-checked against a handheld reference meter; sensor confirmed dead.",
+    "resolution": "Sensor module replaced.",
+    "preventive_action": "Sensor cross-validation during monthly calibration.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "sensor",
+      "hardware-failure",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-015",
+    "title": "Bench B3 bench sensor reporting implausible readings",
+    "created_date": "2025-04-25",
+    "bench_id": "B3",
+    "priority": "High",
+    "status": "Resolved",
+    "symptoms": [
+      "Temperature sensor stuck at a fixed value",
+      "Readings inconsistent with adjacent benches"
+    ],
+    "physical_signals": {
+      "temperature_c": 1.5,
+      "humidity_pct": 1.6,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "1053",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #1053 reported error"
+    },
+    "root_cause": "Failed temperature/humidity sensor module",
+    "investigation_notes": "Cross-checked against a handheld reference meter; sensor confirmed dead.",
+    "resolution": "Sensor module replaced.",
+    "preventive_action": "Sensor cross-validation during monthly calibration.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "sensor",
+      "hardware-failure",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-016",
+    "title": "Bench B1 board thermal shutdown during long-duration run",
+    "created_date": "2025-11-02",
+    "bench_id": "B1",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Board triggered thermal shutdown",
+      "Pipeline timed out waiting for board response"
+    ],
+    "physical_signals": {
+      "temperature_c": 47.1,
+      "humidity_pct": 35.1,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "4258",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #4258 reported timeout"
+    },
+    "root_cause": "Inadequate heatsink contact after a board swap",
+    "investigation_notes": "Thermal camera showed a hot spot at the heatsink mounting point.",
+    "resolution": "Reapplied thermal paste and verified heatsink torque spec.",
+    "preventive_action": "Heatsink torque check after every board swap.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "overheating",
+      "board",
+      "thermal",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-017",
+    "title": "Bench B2 board thermal shutdown during long-duration run",
+    "created_date": "2026-06-28",
+    "bench_id": "B2",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Board triggered thermal shutdown",
+      "Pipeline timed out waiting for board response"
+    ],
+    "physical_signals": {
+      "temperature_c": 47.5,
+      "humidity_pct": 36.0,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9005",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #9005 reported timeout"
+    },
+    "root_cause": "Inadequate heatsink contact after a board swap",
+    "investigation_notes": "Thermal camera showed a hot spot at the heatsink mounting point.",
+    "resolution": "Reapplied thermal paste and verified heatsink torque spec.",
+    "preventive_action": "Heatsink torque check after every board swap.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "overheating",
+      "board",
+      "thermal",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-018",
+    "title": "Bench B3 board thermal shutdown during long-duration run",
+    "created_date": "2025-09-03",
+    "bench_id": "B3",
+    "priority": "Low",
+    "status": "Closed",
+    "symptoms": [
+      "Board triggered thermal shutdown",
+      "Pipeline timed out waiting for board response"
+    ],
+    "physical_signals": {
+      "temperature_c": 42.3,
+      "humidity_pct": 38.8,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "2290",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #2290 reported timeout"
+    },
+    "root_cause": "Inadequate heatsink contact after a board swap",
+    "investigation_notes": "Thermal camera showed a hot spot at the heatsink mounting point.",
+    "resolution": "Reapplied thermal paste and verified heatsink torque spec.",
+    "preventive_action": "Heatsink torque check after every board swap.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "overheating",
+      "board",
+      "thermal",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-019",
+    "title": "Bench B1 performance regression traced to thermal throttling",
+    "created_date": "2026-06-30",
+    "bench_id": "B1",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Benchmark results below baseline",
+      "Clock speed dropped mid-run"
+    ],
+    "physical_signals": {
+      "temperature_c": 43.8,
+      "humidity_pct": 34.2,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8787",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #8787 reported failure"
+    },
+    "root_cause": "Thermal throttling from a clogged intake filter",
+    "investigation_notes": "Airflow measurement showed 60% reduction versus a clean-filter baseline.",
+    "resolution": "Intake filter cleaned and airflow verified.",
+    "preventive_action": "Filter cleaning added to the 30-day PM checklist.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "throttling",
+      "airflow",
+      "performance",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-020",
+    "title": "Bench B5 performance regression traced to thermal throttling",
+    "created_date": "2026-03-10",
+    "bench_id": "B5",
+    "priority": "High",
+    "status": "Closed",
+    "symptoms": [
+      "Benchmark results below baseline",
+      "Clock speed dropped mid-run"
+    ],
+    "physical_signals": {
+      "temperature_c": 44.8,
+      "humidity_pct": 41.4,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "4295",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #4295 reported failure"
+    },
+    "root_cause": "Thermal throttling from a clogged intake filter",
+    "investigation_notes": "Airflow measurement showed 60% reduction versus a clean-filter baseline.",
+    "resolution": "Intake filter cleaned and airflow verified.",
+    "preventive_action": "Filter cleaning added to the 30-day PM checklist.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "throttling",
+      "airflow",
+      "performance",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-021",
+    "title": "Bench B3 performance regression traced to thermal throttling",
+    "created_date": "2026-03-25",
+    "bench_id": "B3",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Benchmark results below baseline",
+      "Clock speed dropped mid-run"
+    ],
+    "physical_signals": {
+      "temperature_c": 44.5,
+      "humidity_pct": 37.1,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "5061",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #5061 reported failure"
+    },
+    "root_cause": "Thermal throttling from a clogged intake filter",
+    "investigation_notes": "Airflow measurement showed 60% reduction versus a clean-filter baseline.",
+    "resolution": "Intake filter cleaned and airflow verified.",
+    "preventive_action": "Filter cleaning added to the 30-day PM checklist.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "throttling",
+      "airflow",
+      "performance",
+      "hardware"
+    ]
+  },
+  {
+    "ticket_id": "LAB-022",
+    "title": "Bench B1 condensation-related contact failure",
+    "created_date": "2025-08-24",
+    "bench_id": "B1",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Intermittent contact resistance faults",
+      "Lab humidity above spec overnight"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.4,
+      "humidity_pct": 62.1,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "1964",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #1964 reported failure"
+    },
+    "root_cause": "HVAC dehumidifier fault allowed condensation on exposed contacts",
+    "investigation_notes": "Facilities logs confirmed a dehumidifier outage overnight.",
+    "resolution": "Contacts cleaned and dried; dehumidifier unit repaired.",
+    "preventive_action": "Humidity alarm threshold lowered to 55%.",
+    "time_to_resolution_hours": 1,
+    "tags": [
+      "humidity",
+      "condensation",
+      "facilities",
+      "environment"
+    ]
+  },
+  {
+    "ticket_id": "LAB-023",
+    "title": "Bench B3 condensation-related contact failure",
+    "created_date": "2025-03-14",
+    "bench_id": "B3",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Intermittent contact resistance faults",
+      "Lab humidity above spec overnight"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.1,
+      "humidity_pct": 65.6,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8953",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #8953 reported failure"
+    },
+    "root_cause": "HVAC dehumidifier fault allowed condensation on exposed contacts",
+    "investigation_notes": "Facilities logs confirmed a dehumidifier outage overnight.",
+    "resolution": "Contacts cleaned and dried; dehumidifier unit repaired.",
+    "preventive_action": "Humidity alarm threshold lowered to 55%.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "humidity",
+      "condensation",
+      "facilities",
+      "environment"
+    ]
+  },
+  {
+    "ticket_id": "LAB-024",
+    "title": "Bench B5 condensation-related contact failure",
+    "created_date": "2026-04-30",
+    "bench_id": "B5",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Intermittent contact resistance faults",
+      "Lab humidity above spec overnight"
+    ],
+    "physical_signals": {
+      "temperature_c": 23.0,
+      "humidity_pct": 68.1,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "7669",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #7669 reported failure"
+    },
+    "root_cause": "HVAC dehumidifier fault allowed condensation on exposed contacts",
+    "investigation_notes": "Facilities logs confirmed a dehumidifier outage overnight.",
+    "resolution": "Contacts cleaned and dried; dehumidifier unit repaired.",
+    "preventive_action": "Humidity alarm threshold lowered to 55%.",
+    "time_to_resolution_hours": 1,
+    "tags": [
+      "humidity",
+      "condensation",
+      "facilities",
+      "environment"
+    ]
+  },
+  {
+    "ticket_id": "LAB-025",
+    "title": "Bench B4 ambient temperature spike causing cascading timeouts",
+    "created_date": "2025-12-29",
+    "bench_id": "B4",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Multiple benches reporting elevated temperature",
+      "Several pipelines timing out together"
+    ],
+    "physical_signals": {
+      "temperature_c": 42.5,
+      "humidity_pct": 39.7,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "1887",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #1887 reported timeout"
+    },
+    "root_cause": "Lab HVAC failure raised ambient temperature lab-wide",
+    "investigation_notes": "Facility ticket confirmed an AHU compressor fault during the incident window.",
+    "resolution": "HVAC serviced; benches given a cooldown period before rerun.",
+    "preventive_action": "Lab-wide ambient temperature alert wired to facilities on-call.",
+    "time_to_resolution_hours": 6,
+    "tags": [
+      "hvac",
+      "ambient",
+      "overheating",
+      "environment"
+    ]
+  },
+  {
+    "ticket_id": "LAB-026",
+    "title": "Bench B3 ambient temperature spike causing cascading timeouts",
+    "created_date": "2025-04-22",
+    "bench_id": "B3",
+    "priority": "Medium",
+    "status": "Closed",
+    "symptoms": [
+      "Multiple benches reporting elevated temperature",
+      "Several pipelines timing out together"
+    ],
+    "physical_signals": {
+      "temperature_c": 41.5,
+      "humidity_pct": 36.9,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8350",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #8350 reported timeout"
+    },
+    "root_cause": "Lab HVAC failure raised ambient temperature lab-wide",
+    "investigation_notes": "Facility ticket confirmed an AHU compressor fault during the incident window.",
+    "resolution": "HVAC serviced; benches given a cooldown period before rerun.",
+    "preventive_action": "Lab-wide ambient temperature alert wired to facilities on-call.",
+    "time_to_resolution_hours": 2,
+    "tags": [
+      "hvac",
+      "ambient",
+      "overheating",
+      "environment"
+    ]
+  },
+  {
+    "ticket_id": "LAB-027",
+    "title": "Bench B3 ambient temperature spike causing cascading timeouts",
+    "created_date": "2026-04-19",
+    "bench_id": "B3",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Multiple benches reporting elevated temperature",
+      "Several pipelines timing out together"
+    ],
+    "physical_signals": {
+      "temperature_c": 41.5,
+      "humidity_pct": 44.2,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8260",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #8260 reported timeout"
+    },
+    "root_cause": "Lab HVAC failure raised ambient temperature lab-wide",
+    "investigation_notes": "Facility ticket confirmed an AHU compressor fault during the incident window.",
+    "resolution": "HVAC serviced; benches given a cooldown period before rerun.",
+    "preventive_action": "Lab-wide ambient temperature alert wired to facilities on-call.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "hvac",
+      "ambient",
+      "overheating",
+      "environment"
+    ]
+  },
+  {
+    "ticket_id": "LAB-028",
+    "title": "Bench B5 unexpected bench disturbance during measurement",
+    "created_date": "2025-01-16",
+    "bench_id": "B5",
+    "priority": "Medium",
+    "status": "Closed",
+    "symptoms": [
+      "Motion sensor triggered mid-measurement",
+      "Measurement flagged as unstable"
+    ],
+    "physical_signals": {
+      "temperature_c": 26.9,
+      "humidity_pct": 44.3,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "4872",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #4872 reported error"
+    },
+    "root_cause": "Unauthorized bench access during a sensitive measurement window",
+    "investigation_notes": "Badge logs correlated the motion event with an after-hours access.",
+    "resolution": "Measurement rerun after hours with restricted access.",
+    "preventive_action": "Bench lockout indicator added during automated runs.",
+    "time_to_resolution_hours": 6,
+    "tags": [
+      "motion",
+      "access-control",
+      "measurement",
+      "environment"
+    ]
+  },
+  {
+    "ticket_id": "LAB-029",
+    "title": "Bench B4 unexpected bench disturbance during measurement",
+    "created_date": "2025-08-07",
+    "bench_id": "B4",
+    "priority": "Critical",
+    "status": "Resolved",
+    "symptoms": [
+      "Motion sensor triggered mid-measurement",
+      "Measurement flagged as unstable"
+    ],
+    "physical_signals": {
+      "temperature_c": 26.5,
+      "humidity_pct": 44.0,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "3697",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #3697 reported error"
+    },
+    "root_cause": "Unauthorized bench access during a sensitive measurement window",
+    "investigation_notes": "Badge logs correlated the motion event with an after-hours access.",
+    "resolution": "Measurement rerun after hours with restricted access.",
+    "preventive_action": "Bench lockout indicator added during automated runs.",
+    "time_to_resolution_hours": 6,
+    "tags": [
+      "motion",
+      "access-control",
+      "measurement",
+      "environment"
+    ]
+  },
+  {
+    "ticket_id": "LAB-030",
+    "title": "Bench B3 unexpected bench disturbance during measurement",
+    "created_date": "2026-04-11",
+    "bench_id": "B3",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Motion sensor triggered mid-measurement",
+      "Measurement flagged as unstable"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.1,
+      "humidity_pct": 42.0,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8973",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #8973 reported error"
+    },
+    "root_cause": "Unauthorized bench access during a sensitive measurement window",
+    "investigation_notes": "Badge logs correlated the motion event with an after-hours access.",
+    "resolution": "Measurement rerun after hours with restricted access.",
+    "preventive_action": "Bench lockout indicator added during automated runs.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "motion",
+      "access-control",
+      "measurement",
+      "environment"
+    ]
+  },
+  {
+    "ticket_id": "LAB-031",
+    "title": "Bench B2 airflow-sensitive test failed after door left open",
+    "created_date": "2025-03-01",
+    "bench_id": "B2",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Ambient temperature swing mid-run",
+      "Calibration drift outside tolerance"
+    ],
+    "physical_signals": {
+      "temperature_c": 33.5,
+      "humidity_pct": 50.4,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "6138",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #6138 reported failure"
+    },
+    "root_cause": "Lab door propped open, disrupting climate-controlled airflow",
+    "investigation_notes": "Facilities badge log showed the door held open for 40 minutes.",
+    "resolution": "Test rerun after re-establishing climate control; door closed.",
+    "preventive_action": "Door-open alarm added to the lab access system.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "airflow",
+      "facilities",
+      "calibration-drift",
+      "environment"
+    ]
+  },
+  {
+    "ticket_id": "LAB-032",
+    "title": "Bench B4 airflow-sensitive test failed after door left open",
+    "created_date": "2026-05-30",
+    "bench_id": "B4",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Ambient temperature swing mid-run",
+      "Calibration drift outside tolerance"
+    ],
+    "physical_signals": {
+      "temperature_c": 35.5,
+      "humidity_pct": 50.3,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "1931",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #1931 reported failure"
+    },
+    "root_cause": "Lab door propped open, disrupting climate-controlled airflow",
+    "investigation_notes": "Facilities badge log showed the door held open for 40 minutes.",
+    "resolution": "Test rerun after re-establishing climate control; door closed.",
+    "preventive_action": "Door-open alarm added to the lab access system.",
+    "time_to_resolution_hours": 1,
+    "tags": [
+      "airflow",
+      "facilities",
+      "calibration-drift",
+      "environment"
+    ]
+  },
+  {
+    "ticket_id": "LAB-033",
+    "title": "Bench B5 airflow-sensitive test failed after door left open",
+    "created_date": "2025-03-11",
+    "bench_id": "B5",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Ambient temperature swing mid-run",
+      "Calibration drift outside tolerance"
+    ],
+    "physical_signals": {
+      "temperature_c": 34.1,
+      "humidity_pct": 47.4,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "2964",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #2964 reported failure"
+    },
+    "root_cause": "Lab door propped open, disrupting climate-controlled airflow",
+    "investigation_notes": "Facilities badge log showed the door held open for 40 minutes.",
+    "resolution": "Test rerun after re-establishing climate control; door closed.",
+    "preventive_action": "Door-open alarm added to the lab access system.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "airflow",
+      "facilities",
+      "calibration-drift",
+      "environment"
+    ]
+  },
+  {
+    "ticket_id": "LAB-034",
+    "title": "Bench B1 pipeline exceeded maximum runtime",
+    "created_date": "2026-03-06",
+    "bench_id": "B1",
+    "priority": "High",
+    "status": "Resolved",
+    "symptoms": [
+      "Pipeline killed by CI timeout watchdog"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.6,
+      "humidity_pct": 40.7,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "6183",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #6183 reported timeout"
+    },
+    "root_cause": "Upstream dependency service degraded, slowing every stage",
+    "investigation_notes": "Stage timing breakdown showed the artifact-fetch stage 8x slower than baseline.",
+    "resolution": "Pipeline rerun once the upstream service recovered.",
+    "preventive_action": "Per-stage timeout added so slow stages fail fast instead of hanging.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "timeout",
+      "ci",
+      "dependency",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-035",
+    "title": "Bench B3 pipeline exceeded maximum runtime",
+    "created_date": "2025-09-02",
+    "bench_id": "B3",
+    "priority": "Critical",
+    "status": "Resolved",
+    "symptoms": [
+      "Pipeline killed by CI timeout watchdog"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.1,
+      "humidity_pct": 36.3,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "5915",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #5915 reported timeout"
+    },
+    "root_cause": "Upstream dependency service degraded, slowing every stage",
+    "investigation_notes": "Stage timing breakdown showed the artifact-fetch stage 8x slower than baseline.",
+    "resolution": "Pipeline rerun once the upstream service recovered.",
+    "preventive_action": "Per-stage timeout added so slow stages fail fast instead of hanging.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "timeout",
+      "ci",
+      "dependency",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-036",
+    "title": "Bench B1 pipeline exceeded maximum runtime",
+    "created_date": "2025-01-10",
+    "bench_id": "B1",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Pipeline killed by CI timeout watchdog"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.8,
+      "humidity_pct": 45.0,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "2638",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #2638 reported timeout"
+    },
+    "root_cause": "Upstream dependency service degraded, slowing every stage",
+    "investigation_notes": "Stage timing breakdown showed the artifact-fetch stage 8x slower than baseline.",
+    "resolution": "Pipeline rerun once the upstream service recovered.",
+    "preventive_action": "Per-stage timeout added so slow stages fail fast instead of hanging.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "timeout",
+      "ci",
+      "dependency",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-037",
+    "title": "Bench B3 CI agent process crashed mid-job",
+    "created_date": "2025-05-16",
+    "bench_id": "B3",
+    "priority": "High",
+    "status": "Resolved",
+    "symptoms": [
+      "Job marked failed with no logs after a fixed point"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.8,
+      "humidity_pct": 43.0,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "5002",
+      "event_type": "crash",
+      "raw_log_line": "ERROR: pipeline #5002 reported crash"
+    },
+    "root_cause": "Out-of-memory kill on the CI agent host",
+    "investigation_notes": "Host syslog showed an OOM-killer event matching the crash timestamp.",
+    "resolution": "Job resource limits reduced; agent host memory increased.",
+    "preventive_action": "Memory usage alerting added to CI agent hosts.",
+    "time_to_resolution_hours": 2,
+    "tags": [
+      "crash",
+      "ci",
+      "oom",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-038",
+    "title": "Bench B4 CI agent process crashed mid-job",
+    "created_date": "2025-11-06",
+    "bench_id": "B4",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Job marked failed with no logs after a fixed point"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.8,
+      "humidity_pct": 43.9,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9666",
+      "event_type": "crash",
+      "raw_log_line": "ERROR: pipeline #9666 reported crash"
+    },
+    "root_cause": "Out-of-memory kill on the CI agent host",
+    "investigation_notes": "Host syslog showed an OOM-killer event matching the crash timestamp.",
+    "resolution": "Job resource limits reduced; agent host memory increased.",
+    "preventive_action": "Memory usage alerting added to CI agent hosts.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "crash",
+      "ci",
+      "oom",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-039",
+    "title": "Bench B1 CI agent process crashed mid-job",
+    "created_date": "2025-05-18",
+    "bench_id": "B1",
+    "priority": "High",
+    "status": "Resolved",
+    "symptoms": [
+      "Job marked failed with no logs after a fixed point"
+    ],
+    "physical_signals": {
+      "temperature_c": 23.8,
+      "humidity_pct": 43.1,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "3546",
+      "event_type": "crash",
+      "raw_log_line": "ERROR: pipeline #3546 reported crash"
+    },
+    "root_cause": "Out-of-memory kill on the CI agent host",
+    "investigation_notes": "Host syslog showed an OOM-killer event matching the crash timestamp.",
+    "resolution": "Job resource limits reduced; agent host memory increased.",
+    "preventive_action": "Memory usage alerting added to CI agent hosts.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "crash",
+      "ci",
+      "oom",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-040",
+    "title": "Bench B2 build failed after dependency version bump",
+    "created_date": "2025-12-18",
+    "bench_id": "B2",
+    "priority": "Critical",
+    "status": "Resolved",
+    "symptoms": [
+      "Compilation error in a transitive dependency"
+    ],
+    "physical_signals": {
+      "temperature_c": 23.6,
+      "humidity_pct": 41.1,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "5325",
+      "event_type": "build_failure",
+      "raw_log_line": "ERROR: pipeline #5325 reported build_failure"
+    },
+    "root_cause": "Unpinned transitive dependency introduced a breaking change",
+    "investigation_notes": "Diffing the lockfile against the last green build isolated the bumped package.",
+    "resolution": "Dependency pinned to the last known-good version.",
+    "preventive_action": "Lockfile drift check added as a pre-merge gate.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "build",
+      "dependency",
+      "regression",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-041",
+    "title": "Bench B1 build failed after dependency version bump",
+    "created_date": "2025-04-05",
+    "bench_id": "B1",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Compilation error in a transitive dependency"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.9,
+      "humidity_pct": 42.6,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "1722",
+      "event_type": "build_failure",
+      "raw_log_line": "ERROR: pipeline #1722 reported build_failure"
+    },
+    "root_cause": "Unpinned transitive dependency introduced a breaking change",
+    "investigation_notes": "Diffing the lockfile against the last green build isolated the bumped package.",
+    "resolution": "Dependency pinned to the last known-good version.",
+    "preventive_action": "Lockfile drift check added as a pre-merge gate.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "build",
+      "dependency",
+      "regression",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-042",
+    "title": "Bench B2 build failed after dependency version bump",
+    "created_date": "2025-09-26",
+    "bench_id": "B2",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Compilation error in a transitive dependency"
+    ],
+    "physical_signals": {
+      "temperature_c": 23.5,
+      "humidity_pct": 39.5,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8007",
+      "event_type": "build_failure",
+      "raw_log_line": "ERROR: pipeline #8007 reported build_failure"
+    },
+    "root_cause": "Unpinned transitive dependency introduced a breaking change",
+    "investigation_notes": "Diffing the lockfile against the last green build isolated the bumped package.",
+    "resolution": "Dependency pinned to the last known-good version.",
+    "preventive_action": "Lockfile drift check added as a pre-merge gate.",
+    "time_to_resolution_hours": 1,
+    "tags": [
+      "build",
+      "dependency",
+      "regression",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-043",
+    "title": "Bench B2 job failed writing artifacts: disk full",
+    "created_date": "2025-02-06",
+    "bench_id": "B2",
+    "priority": "Critical",
+    "status": "Resolved",
+    "symptoms": [
+      "Artifact upload failed with ENOSPC"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.5,
+      "humidity_pct": 40.7,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "3426",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #3426 reported failure"
+    },
+    "root_cause": "CI runner disk filled by unrotated build caches",
+    "investigation_notes": "Disk usage audit found 40GB of stale caches from abandoned branches.",
+    "resolution": "Stale caches purged; runner disk freed.",
+    "preventive_action": "Automatic cache eviction policy added (14-day TTL).",
+    "time_to_resolution_hours": 1,
+    "tags": [
+      "storage",
+      "ci",
+      "disk-full",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-044",
+    "title": "Bench B3 job failed writing artifacts: disk full",
+    "created_date": "2026-01-09",
+    "bench_id": "B3",
+    "priority": "High",
+    "status": "Resolved",
+    "symptoms": [
+      "Artifact upload failed with ENOSPC"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.7,
+      "humidity_pct": 42.4,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "1653",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #1653 reported failure"
+    },
+    "root_cause": "CI runner disk filled by unrotated build caches",
+    "investigation_notes": "Disk usage audit found 40GB of stale caches from abandoned branches.",
+    "resolution": "Stale caches purged; runner disk freed.",
+    "preventive_action": "Automatic cache eviction policy added (14-day TTL).",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "storage",
+      "ci",
+      "disk-full",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-045",
+    "title": "Bench B2 job failed writing artifacts: disk full",
+    "created_date": "2025-04-16",
+    "bench_id": "B2",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Artifact upload failed with ENOSPC"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.1,
+      "humidity_pct": 40.5,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "7658",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #7658 reported failure"
+    },
+    "root_cause": "CI runner disk filled by unrotated build caches",
+    "investigation_notes": "Disk usage audit found 40GB of stale caches from abandoned branches.",
+    "resolution": "Stale caches purged; runner disk freed.",
+    "preventive_action": "Automatic cache eviction policy added (14-day TTL).",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "storage",
+      "ci",
+      "disk-full",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-046",
+    "title": "Bench B2 container failed to start in CI",
+    "created_date": "2025-07-01",
+    "bench_id": "B2",
+    "priority": "Critical",
+    "status": "Resolved",
+    "symptoms": [
+      "Container exited immediately with code 125"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.6,
+      "humidity_pct": 36.2,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "6442",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #6442 reported error"
+    },
+    "root_cause": "Docker daemon on the runner hit a corrupted layer cache",
+    "investigation_notes": "Daemon logs showed a layer checksum mismatch on pull.",
+    "resolution": "Runner's Docker layer cache cleared and daemon restarted.",
+    "preventive_action": "Periodic layer-cache integrity check added to runner maintenance.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "docker",
+      "ci",
+      "container",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-047",
+    "title": "Bench B2 container failed to start in CI",
+    "created_date": "2025-04-21",
+    "bench_id": "B2",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Container exited immediately with code 125"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.1,
+      "humidity_pct": 36.3,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8711",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #8711 reported error"
+    },
+    "root_cause": "Docker daemon on the runner hit a corrupted layer cache",
+    "investigation_notes": "Daemon logs showed a layer checksum mismatch on pull.",
+    "resolution": "Runner's Docker layer cache cleared and daemon restarted.",
+    "preventive_action": "Periodic layer-cache integrity check added to runner maintenance.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "docker",
+      "ci",
+      "container",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-048",
+    "title": "Bench B4 container failed to start in CI",
+    "created_date": "2025-12-25",
+    "bench_id": "B4",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Container exited immediately with code 125"
+    ],
+    "physical_signals": {
+      "temperature_c": 23.9,
+      "humidity_pct": 42.4,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "4728",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #4728 reported error"
+    },
+    "root_cause": "Docker daemon on the runner hit a corrupted layer cache",
+    "investigation_notes": "Daemon logs showed a layer checksum mismatch on pull.",
+    "resolution": "Runner's Docker layer cache cleared and daemon restarted.",
+    "preventive_action": "Periodic layer-cache integrity check added to runner maintenance.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "docker",
+      "ci",
+      "container",
+      "ci_cd"
+    ]
+  },
+  {
+    "ticket_id": "LAB-049",
+    "title": "Bench B2 lost communication with a lab instrument mid-sweep",
+    "created_date": "2026-02-13",
+    "bench_id": "B2",
+    "priority": "High",
+    "status": "Closed",
+    "symptoms": [
+      "GPIB/VISA timeout mid-measurement",
+      "Sweep aborted"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.3,
+      "humidity_pct": 43.6,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "5573",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #5573 reported error"
+    },
+    "root_cause": "USB-GPIB adapter dropped enumeration under electrical noise",
+    "investigation_notes": "Adapter re-enumeration events found in the host's device log at the failure time.",
+    "resolution": "Adapter moved to a shielded USB hub; sweep rerun successfully.",
+    "preventive_action": "Shielded hub standardized across all instrument racks.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "instrument",
+      "comm-loss",
+      "gpib",
+      "test_infra"
+    ]
+  },
+  {
+    "ticket_id": "LAB-050",
+    "title": "Bench B5 lost communication with a lab instrument mid-sweep",
+    "created_date": "2025-12-06",
+    "bench_id": "B5",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "GPIB/VISA timeout mid-measurement",
+      "Sweep aborted"
+    ],
+    "physical_signals": {
+      "temperature_c": 26.8,
+      "humidity_pct": 36.2,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "5279",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #5279 reported error"
+    },
+    "root_cause": "USB-GPIB adapter dropped enumeration under electrical noise",
+    "investigation_notes": "Adapter re-enumeration events found in the host's device log at the failure time.",
+    "resolution": "Adapter moved to a shielded USB hub; sweep rerun successfully.",
+    "preventive_action": "Shielded hub standardized across all instrument racks.",
+    "time_to_resolution_hours": 1,
+    "tags": [
+      "instrument",
+      "comm-loss",
+      "gpib",
+      "test_infra"
+    ]
+  },
+  {
+    "ticket_id": "LAB-051",
+    "title": "Bench B1 lost communication with a lab instrument mid-sweep",
+    "created_date": "2026-03-21",
+    "bench_id": "B1",
+    "priority": "Low",
+    "status": "Closed",
+    "symptoms": [
+      "GPIB/VISA timeout mid-measurement",
+      "Sweep aborted"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.4,
+      "humidity_pct": 42.9,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8149",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #8149 reported error"
+    },
+    "root_cause": "USB-GPIB adapter dropped enumeration under electrical noise",
+    "investigation_notes": "Adapter re-enumeration events found in the host's device log at the failure time.",
+    "resolution": "Adapter moved to a shielded USB hub; sweep rerun successfully.",
+    "preventive_action": "Shielded hub standardized across all instrument racks.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "instrument",
+      "comm-loss",
+      "gpib",
+      "test_infra"
+    ]
+  },
+  {
+    "ticket_id": "LAB-052",
+    "title": "Bench B2 automated data system job failed validation",
+    "created_date": "2025-09-18",
+    "bench_id": "B2",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "ADS job completed but output failed schema validation"
+    ],
+    "physical_signals": {
+      "temperature_c": 23.2,
+      "humidity_pct": 39.4,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9518",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #9518 reported failure"
+    },
+    "root_cause": "ADS template referenced a deprecated measurement macro",
+    "investigation_notes": "Job log showed the macro silently returning null instead of erroring.",
+    "resolution": "Template updated to the current macro; historical data reprocessed.",
+    "preventive_action": "Macro deprecation lint added to the ADS template review.",
+    "time_to_resolution_hours": 6,
+    "tags": [
+      "ads",
+      "validation",
+      "template",
+      "test_infra"
+    ]
+  },
+  {
+    "ticket_id": "LAB-053",
+    "title": "Bench B1 automated data system job failed validation",
+    "created_date": "2025-12-05",
+    "bench_id": "B1",
+    "priority": "High",
+    "status": "Resolved",
+    "symptoms": [
+      "ADS job completed but output failed schema validation"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.5,
+      "humidity_pct": 41.6,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "3041",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #3041 reported failure"
+    },
+    "root_cause": "ADS template referenced a deprecated measurement macro",
+    "investigation_notes": "Job log showed the macro silently returning null instead of erroring.",
+    "resolution": "Template updated to the current macro; historical data reprocessed.",
+    "preventive_action": "Macro deprecation lint added to the ADS template review.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "ads",
+      "validation",
+      "template",
+      "test_infra"
+    ]
+  },
+  {
+    "ticket_id": "LAB-054",
+    "title": "Bench B4 automated data system job failed validation",
+    "created_date": "2025-12-01",
+    "bench_id": "B4",
+    "priority": "Medium",
+    "status": "Closed",
+    "symptoms": [
+      "ADS job completed but output failed schema validation"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.6,
+      "humidity_pct": 38.0,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "3085",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #3085 reported failure"
+    },
+    "root_cause": "ADS template referenced a deprecated measurement macro",
+    "investigation_notes": "Job log showed the macro silently returning null instead of erroring.",
+    "resolution": "Template updated to the current macro; historical data reprocessed.",
+    "preventive_action": "Macro deprecation lint added to the ADS template review.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "ads",
+      "validation",
+      "template",
+      "test_infra"
+    ]
+  },
+  {
+    "ticket_id": "LAB-055",
+    "title": "Bench B4 simulation engine crashed on a large sweep",
+    "created_date": "2025-06-28",
+    "bench_id": "B4",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Simulation process terminated unexpectedly"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.8,
+      "humidity_pct": 38.4,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9977",
+      "event_type": "crash",
+      "raw_log_line": "ERROR: pipeline #9977 reported crash"
+    },
+    "root_cause": "Simulation engine memory leak triggered on sweeps over 10k points",
+    "investigation_notes": "Memory profiling showed linear growth with sweep point count, never released.",
+    "resolution": "Sweep chunked into smaller batches as a workaround pending a vendor patch.",
+    "preventive_action": "Sweep size capped in the job template until the vendor fix ships.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "simulation",
+      "crash",
+      "memory-leak",
+      "test_infra"
+    ]
+  },
+  {
+    "ticket_id": "LAB-056",
+    "title": "Bench B2 simulation engine crashed on a large sweep",
+    "created_date": "2026-03-17",
+    "bench_id": "B2",
+    "priority": "Critical",
+    "status": "Closed",
+    "symptoms": [
+      "Simulation process terminated unexpectedly"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.4,
+      "humidity_pct": 40.9,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "6279",
+      "event_type": "crash",
+      "raw_log_line": "ERROR: pipeline #6279 reported crash"
+    },
+    "root_cause": "Simulation engine memory leak triggered on sweeps over 10k points",
+    "investigation_notes": "Memory profiling showed linear growth with sweep point count, never released.",
+    "resolution": "Sweep chunked into smaller batches as a workaround pending a vendor patch.",
+    "preventive_action": "Sweep size capped in the job template until the vendor fix ships.",
+    "time_to_resolution_hours": 6,
+    "tags": [
+      "simulation",
+      "crash",
+      "memory-leak",
+      "test_infra"
+    ]
+  },
+  {
+    "ticket_id": "LAB-057",
+    "title": "Bench B2 simulation engine crashed on a large sweep",
+    "created_date": "2026-06-08",
+    "bench_id": "B2",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Simulation process terminated unexpectedly"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.4,
+      "humidity_pct": 43.2,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "3780",
+      "event_type": "crash",
+      "raw_log_line": "ERROR: pipeline #3780 reported crash"
+    },
+    "root_cause": "Simulation engine memory leak triggered on sweeps over 10k points",
+    "investigation_notes": "Memory profiling showed linear growth with sweep point count, never released.",
+    "resolution": "Sweep chunked into smaller batches as a workaround pending a vendor patch.",
+    "preventive_action": "Sweep size capped in the job template until the vendor fix ships.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "simulation",
+      "crash",
+      "memory-leak",
+      "test_infra"
+    ]
+  },
+  {
+    "ticket_id": "LAB-058",
+    "title": "Bench B5 measurement dataset failed integrity check",
+    "created_date": "2025-12-10",
+    "bench_id": "B5",
+    "priority": "High",
+    "status": "Resolved",
+    "symptoms": [
+      "Checksum mismatch on stored measurement data"
+    ],
+    "physical_signals": {
+      "temperature_c": 23.4,
+      "humidity_pct": 44.5,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "4848",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #4848 reported error"
+    },
+    "root_cause": "Network storage write was interrupted by a switch failover",
+    "investigation_notes": "Storage array logs showed a failover event during the write window.",
+    "resolution": "Corrupted dataset discarded; measurement rerun after failover resolved.",
+    "preventive_action": "Write-then-verify checksum step added to the data pipeline.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "data-corruption",
+      "storage",
+      "integrity",
+      "test_infra"
+    ]
+  },
+  {
+    "ticket_id": "LAB-059",
+    "title": "Bench B2 measurement dataset failed integrity check",
+    "created_date": "2025-05-31",
+    "bench_id": "B2",
+    "priority": "Low",
+    "status": "Closed",
+    "symptoms": [
+      "Checksum mismatch on stored measurement data"
+    ],
+    "physical_signals": {
+      "temperature_c": 23.1,
+      "humidity_pct": 37.4,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8784",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #8784 reported error"
+    },
+    "root_cause": "Network storage write was interrupted by a switch failover",
+    "investigation_notes": "Storage array logs showed a failover event during the write window.",
+    "resolution": "Corrupted dataset discarded; measurement rerun after failover resolved.",
+    "preventive_action": "Write-then-verify checksum step added to the data pipeline.",
+    "time_to_resolution_hours": 6,
+    "tags": [
+      "data-corruption",
+      "storage",
+      "integrity",
+      "test_infra"
+    ]
+  },
+  {
+    "ticket_id": "LAB-060",
+    "title": "Bench B5 measurement dataset failed integrity check",
+    "created_date": "2025-07-19",
+    "bench_id": "B5",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Checksum mismatch on stored measurement data"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.9,
+      "humidity_pct": 38.8,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "7547",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #7547 reported error"
+    },
+    "root_cause": "Network storage write was interrupted by a switch failover",
+    "investigation_notes": "Storage array logs showed a failover event during the write window.",
+    "resolution": "Corrupted dataset discarded; measurement rerun after failover resolved.",
+    "preventive_action": "Write-then-verify checksum step added to the data pipeline.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "data-corruption",
+      "storage",
+      "integrity",
+      "test_infra"
+    ]
+  },
+  {
+    "ticket_id": "LAB-061",
+    "title": "Bench B1 test failed due to stale bench configuration",
+    "created_date": "2025-04-20",
+    "bench_id": "B1",
+    "priority": "Critical",
+    "status": "Resolved",
+    "symptoms": [
+      "Test expected config version N, bench reported N-1"
+    ],
+    "physical_signals": {
+      "temperature_c": 26.1,
+      "humidity_pct": 37.2,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9486",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #9486 reported failure"
+    },
+    "root_cause": "Bench configuration sync job silently failed for one bench",
+    "investigation_notes": "Sync job logs showed a permissions error suppressed by a broad except clause.",
+    "resolution": "Configuration manually resynced; sync job's error handling fixed.",
+    "preventive_action": "Config sync now alerts on failure instead of swallowing errors.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "configuration",
+      "sync",
+      "software-bug",
+      "software"
+    ]
+  },
+  {
+    "ticket_id": "LAB-062",
+    "title": "Bench B2 test failed due to stale bench configuration",
+    "created_date": "2025-05-05",
+    "bench_id": "B2",
+    "priority": "High",
+    "status": "Closed",
+    "symptoms": [
+      "Test expected config version N, bench reported N-1"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.8,
+      "humidity_pct": 43.0,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9702",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #9702 reported failure"
+    },
+    "root_cause": "Bench configuration sync job silently failed for one bench",
+    "investigation_notes": "Sync job logs showed a permissions error suppressed by a broad except clause.",
+    "resolution": "Configuration manually resynced; sync job's error handling fixed.",
+    "preventive_action": "Config sync now alerts on failure instead of swallowing errors.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "configuration",
+      "sync",
+      "software-bug",
+      "software"
+    ]
+  },
+  {
+    "ticket_id": "LAB-063",
+    "title": "Bench B5 test failed due to stale bench configuration",
+    "created_date": "2026-03-13",
+    "bench_id": "B5",
+    "priority": "Critical",
+    "status": "Closed",
+    "symptoms": [
+      "Test expected config version N, bench reported N-1"
+    ],
+    "physical_signals": {
+      "temperature_c": 26.3,
+      "humidity_pct": 40.5,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "3607",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #3607 reported failure"
+    },
+    "root_cause": "Bench configuration sync job silently failed for one bench",
+    "investigation_notes": "Sync job logs showed a permissions error suppressed by a broad except clause.",
+    "resolution": "Configuration manually resynced; sync job's error handling fixed.",
+    "preventive_action": "Config sync now alerts on failure instead of swallowing errors.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "configuration",
+      "sync",
+      "software-bug",
+      "software"
+    ]
+  },
+  {
+    "ticket_id": "LAB-064",
+    "title": "Bench B2 instrument driver incompatible after OS patch",
+    "created_date": "2025-10-11",
+    "bench_id": "B2",
+    "priority": "High",
+    "status": "Closed",
+    "symptoms": [
+      "Driver failed to initialize after a Windows update"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.3,
+      "humidity_pct": 40.2,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "4919",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #4919 reported error"
+    },
+    "root_cause": "OS security patch broke a legacy driver's kernel interface",
+    "investigation_notes": "Driver vendor confirmed the incompatibility with the patch's KB number.",
+    "resolution": "Driver updated to the vendor's patched build.",
+    "preventive_action": "Patch staging environment added before lab-wide OS updates.",
+    "time_to_resolution_hours": 1,
+    "tags": [
+      "driver",
+      "os-patch",
+      "compatibility",
+      "software"
+    ]
+  },
+  {
+    "ticket_id": "LAB-065",
+    "title": "Bench B3 instrument driver incompatible after OS patch",
+    "created_date": "2025-08-29",
+    "bench_id": "B3",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Driver failed to initialize after a Windows update"
+    ],
+    "physical_signals": {
+      "temperature_c": 23.8,
+      "humidity_pct": 38.6,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9849",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #9849 reported error"
+    },
+    "root_cause": "OS security patch broke a legacy driver's kernel interface",
+    "investigation_notes": "Driver vendor confirmed the incompatibility with the patch's KB number.",
+    "resolution": "Driver updated to the vendor's patched build.",
+    "preventive_action": "Patch staging environment added before lab-wide OS updates.",
+    "time_to_resolution_hours": 2,
+    "tags": [
+      "driver",
+      "os-patch",
+      "compatibility",
+      "software"
+    ]
+  },
+  {
+    "ticket_id": "LAB-066",
+    "title": "Bench B2 instrument driver incompatible after OS patch",
+    "created_date": "2026-01-28",
+    "bench_id": "B2",
+    "priority": "Critical",
+    "status": "Closed",
+    "symptoms": [
+      "Driver failed to initialize after a Windows update"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.1,
+      "humidity_pct": 41.7,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "2052",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #2052 reported error"
+    },
+    "root_cause": "OS security patch broke a legacy driver's kernel interface",
+    "investigation_notes": "Driver vendor confirmed the incompatibility with the patch's KB number.",
+    "resolution": "Driver updated to the vendor's patched build.",
+    "preventive_action": "Patch staging environment added before lab-wide OS updates.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "driver",
+      "os-patch",
+      "compatibility",
+      "software"
+    ]
+  },
+  {
+    "ticket_id": "LAB-067",
+    "title": "Bench B5 test harness broke after a shared library update",
+    "created_date": "2026-04-23",
+    "bench_id": "B5",
+    "priority": "Critical",
+    "status": "Resolved",
+    "symptoms": [
+      "Import error at test harness startup"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.2,
+      "humidity_pct": 37.7,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "7883",
+      "event_type": "build_failure",
+      "raw_log_line": "ERROR: pipeline #7883 reported build_failure"
+    },
+    "root_cause": "Shared library updated lab-wide without a compatibility check",
+    "investigation_notes": "Stack trace pointed to a removed symbol in the updated library.",
+    "resolution": "Harness pinned to the previous library version until migrated.",
+    "preventive_action": "Shared library updates now require a compatibility test pass first.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "dependency",
+      "software-bug",
+      "regression",
+      "software"
+    ]
+  },
+  {
+    "ticket_id": "LAB-068",
+    "title": "Bench B5 test harness broke after a shared library update",
+    "created_date": "2026-01-25",
+    "bench_id": "B5",
+    "priority": "Critical",
+    "status": "Closed",
+    "symptoms": [
+      "Import error at test harness startup"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.4,
+      "humidity_pct": 43.5,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "5892",
+      "event_type": "build_failure",
+      "raw_log_line": "ERROR: pipeline #5892 reported build_failure"
+    },
+    "root_cause": "Shared library updated lab-wide without a compatibility check",
+    "investigation_notes": "Stack trace pointed to a removed symbol in the updated library.",
+    "resolution": "Harness pinned to the previous library version until migrated.",
+    "preventive_action": "Shared library updates now require a compatibility test pass first.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "dependency",
+      "software-bug",
+      "regression",
+      "software"
+    ]
+  },
+  {
+    "ticket_id": "LAB-069",
+    "title": "Bench B5 test harness broke after a shared library update",
+    "created_date": "2025-08-14",
+    "bench_id": "B5",
+    "priority": "Low",
+    "status": "Closed",
+    "symptoms": [
+      "Import error at test harness startup"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.5,
+      "humidity_pct": 38.2,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8956",
+      "event_type": "build_failure",
+      "raw_log_line": "ERROR: pipeline #8956 reported build_failure"
+    },
+    "root_cause": "Shared library updated lab-wide without a compatibility check",
+    "investigation_notes": "Stack trace pointed to a removed symbol in the updated library.",
+    "resolution": "Harness pinned to the previous library version until migrated.",
+    "preventive_action": "Shared library updates now require a compatibility test pass first.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "dependency",
+      "software-bug",
+      "regression",
+      "software"
+    ]
+  },
+  {
+    "ticket_id": "LAB-070",
+    "title": "Bench B4 DUT unresponsive after firmware deployment",
+    "created_date": "2025-06-19",
+    "bench_id": "B4",
+    "priority": "Low",
+    "status": "Closed",
+    "symptoms": [
+      "DUT failed to enumerate after flashing"
+    ],
+    "physical_signals": {
+      "temperature_c": 26.4,
+      "humidity_pct": 44.2,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9751",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #9751 reported error"
+    },
+    "root_cause": "Firmware image built for the wrong hardware revision",
+    "investigation_notes": "Image metadata confirmed a hardware-revision mismatch.",
+    "resolution": "Correct firmware image reflashed; DUT recovered.",
+    "preventive_action": "Firmware deploy script now checks hardware revision before flashing.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "firmware",
+      "deployment",
+      "dut",
+      "software"
+    ]
+  },
+  {
+    "ticket_id": "LAB-071",
+    "title": "Bench B5 DUT unresponsive after firmware deployment",
+    "created_date": "2025-01-28",
+    "bench_id": "B5",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "DUT failed to enumerate after flashing"
+    ],
+    "physical_signals": {
+      "temperature_c": 23.3,
+      "humidity_pct": 39.3,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8564",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #8564 reported error"
+    },
+    "root_cause": "Firmware image built for the wrong hardware revision",
+    "investigation_notes": "Image metadata confirmed a hardware-revision mismatch.",
+    "resolution": "Correct firmware image reflashed; DUT recovered.",
+    "preventive_action": "Firmware deploy script now checks hardware revision before flashing.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "firmware",
+      "deployment",
+      "dut",
+      "software"
+    ]
+  },
+  {
+    "ticket_id": "LAB-072",
+    "title": "Bench B4 DUT unresponsive after firmware deployment",
+    "created_date": "2025-12-02",
+    "bench_id": "B4",
+    "priority": "High",
+    "status": "Closed",
+    "symptoms": [
+      "DUT failed to enumerate after flashing"
+    ],
+    "physical_signals": {
+      "temperature_c": 23.8,
+      "humidity_pct": 38.3,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "7211",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #7211 reported error"
+    },
+    "root_cause": "Firmware image built for the wrong hardware revision",
+    "investigation_notes": "Image metadata confirmed a hardware-revision mismatch.",
+    "resolution": "Correct firmware image reflashed; DUT recovered.",
+    "preventive_action": "Firmware deploy script now checks hardware revision before flashing.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "firmware",
+      "deployment",
+      "dut",
+      "software"
+    ]
+  },
+  {
+    "ticket_id": "LAB-073",
+    "title": "Bench B1 PA thermal runaway during characterization",
+    "created_date": "2026-04-27",
+    "bench_id": "B1",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "PA case temperature climbing without stabilizing",
+      "Sweep timed out"
+    ],
+    "physical_signals": {
+      "temperature_c": 55.3,
+      "humidity_pct": 35.4,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "6733",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #6733 reported timeout"
+    },
+    "root_cause": "Power amplifier biased outside its safe operating area for the duty cycle used",
+    "investigation_notes": "Bias point compared against the datasheet SOA curve showed an out-of-spec setting.",
+    "resolution": "Bias point corrected to the datasheet-recommended value; PA recovered.",
+    "preventive_action": "SOA check added to the characterization job's pre-flight validation.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "pa",
+      "thermal-runaway",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-074",
+    "title": "Bench B1 PA thermal runaway during characterization",
+    "created_date": "2025-02-01",
+    "bench_id": "B1",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "PA case temperature climbing without stabilizing",
+      "Sweep timed out"
+    ],
+    "physical_signals": {
+      "temperature_c": 69.2,
+      "humidity_pct": 32.0,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "1333",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #1333 reported timeout"
+    },
+    "root_cause": "Power amplifier biased outside its safe operating area for the duty cycle used",
+    "investigation_notes": "Bias point compared against the datasheet SOA curve showed an out-of-spec setting.",
+    "resolution": "Bias point corrected to the datasheet-recommended value; PA recovered.",
+    "preventive_action": "SOA check added to the characterization job's pre-flight validation.",
+    "time_to_resolution_hours": 2,
+    "tags": [
+      "pa",
+      "thermal-runaway",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-075",
+    "title": "Bench B4 PA thermal runaway during characterization",
+    "created_date": "2025-04-28",
+    "bench_id": "B4",
+    "priority": "High",
+    "status": "Resolved",
+    "symptoms": [
+      "PA case temperature climbing without stabilizing",
+      "Sweep timed out"
+    ],
+    "physical_signals": {
+      "temperature_c": 63.5,
+      "humidity_pct": 32.2,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "5198",
+      "event_type": "timeout",
+      "raw_log_line": "ERROR: pipeline #5198 reported timeout"
+    },
+    "root_cause": "Power amplifier biased outside its safe operating area for the duty cycle used",
+    "investigation_notes": "Bias point compared against the datasheet SOA curve showed an out-of-spec setting.",
+    "resolution": "Bias point corrected to the datasheet-recommended value; PA recovered.",
+    "preventive_action": "SOA check added to the characterization job's pre-flight validation.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "pa",
+      "thermal-runaway",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-076",
+    "title": "Bench B5 VSA/VSG synchronization lost mid-measurement",
+    "created_date": "2025-04-28",
+    "bench_id": "B5",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Trigger sync error between VSA and VSG",
+      "Measurement flagged invalid"
+    ],
+    "physical_signals": {
+      "temperature_c": 26.1,
+      "humidity_pct": 36.6,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "6096",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #6096 reported error"
+    },
+    "root_cause": "LAN trigger cable degraded, causing intermittent sync loss",
+    "investigation_notes": "Swapping the trigger cable immediately resolved the sync error.",
+    "resolution": "Trigger cable replaced.",
+    "preventive_action": "Trigger cable added to the annual cable replacement schedule.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "vsa",
+      "vsg",
+      "sync",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-077",
+    "title": "Bench B5 VSA/VSG synchronization lost mid-measurement",
+    "created_date": "2026-01-20",
+    "bench_id": "B5",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Trigger sync error between VSA and VSG",
+      "Measurement flagged invalid"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.6,
+      "humidity_pct": 42.2,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "2245",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #2245 reported error"
+    },
+    "root_cause": "LAN trigger cable degraded, causing intermittent sync loss",
+    "investigation_notes": "Swapping the trigger cable immediately resolved the sync error.",
+    "resolution": "Trigger cable replaced.",
+    "preventive_action": "Trigger cable added to the annual cable replacement schedule.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "vsa",
+      "vsg",
+      "sync",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-078",
+    "title": "Bench B3 VSA/VSG synchronization lost mid-measurement",
+    "created_date": "2025-05-04",
+    "bench_id": "B3",
+    "priority": "High",
+    "status": "Closed",
+    "symptoms": [
+      "Trigger sync error between VSA and VSG",
+      "Measurement flagged invalid"
+    ],
+    "physical_signals": {
+      "temperature_c": 26.2,
+      "humidity_pct": 40.7,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "1672",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #1672 reported error"
+    },
+    "root_cause": "LAN trigger cable degraded, causing intermittent sync loss",
+    "investigation_notes": "Swapping the trigger cable immediately resolved the sync error.",
+    "resolution": "Trigger cable replaced.",
+    "preventive_action": "Trigger cable added to the annual cable replacement schedule.",
+    "time_to_resolution_hours": 12,
+    "tags": [
+      "vsa",
+      "vsg",
+      "sync",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-079",
+    "title": "Bench B3 measurement out of tolerance: calibration drift",
+    "created_date": "2025-03-12",
+    "bench_id": "B3",
+    "priority": "Critical",
+    "status": "Resolved",
+    "symptoms": [
+      "S-parameter measurement outside expected tolerance band"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.0,
+      "humidity_pct": 38.4,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "7882",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #7882 reported failure"
+    },
+    "root_cause": "VNA calibration drifted past its recommended recalibration interval",
+    "investigation_notes": "Cal-check standard measurement showed drift exceeding the tolerance band.",
+    "resolution": "VNA recalibrated with a fresh cal kit.",
+    "preventive_action": "Cal-check standard measurement automated before every measurement session.",
+    "time_to_resolution_hours": 6,
+    "tags": [
+      "calibration",
+      "vna",
+      "rf",
+      "drift",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-080",
+    "title": "Bench B3 measurement out of tolerance: calibration drift",
+    "created_date": "2026-04-16",
+    "bench_id": "B3",
+    "priority": "High",
+    "status": "Closed",
+    "symptoms": [
+      "S-parameter measurement outside expected tolerance band"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.8,
+      "humidity_pct": 39.4,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9548",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #9548 reported failure"
+    },
+    "root_cause": "VNA calibration drifted past its recommended recalibration interval",
+    "investigation_notes": "Cal-check standard measurement showed drift exceeding the tolerance band.",
+    "resolution": "VNA recalibrated with a fresh cal kit.",
+    "preventive_action": "Cal-check standard measurement automated before every measurement session.",
+    "time_to_resolution_hours": 6,
+    "tags": [
+      "calibration",
+      "vna",
+      "rf",
+      "drift",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-081",
+    "title": "Bench B4 measurement out of tolerance: calibration drift",
+    "created_date": "2025-10-02",
+    "bench_id": "B4",
+    "priority": "High",
+    "status": "Closed",
+    "symptoms": [
+      "S-parameter measurement outside expected tolerance band"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.3,
+      "humidity_pct": 37.5,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "2419",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #2419 reported failure"
+    },
+    "root_cause": "VNA calibration drifted past its recommended recalibration interval",
+    "investigation_notes": "Cal-check standard measurement showed drift exceeding the tolerance band.",
+    "resolution": "VNA recalibrated with a fresh cal kit.",
+    "preventive_action": "Cal-check standard measurement automated before every measurement session.",
+    "time_to_resolution_hours": 2,
+    "tags": [
+      "calibration",
+      "vna",
+      "rf",
+      "drift",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-082",
+    "title": "Bench B4 load-pull tuner failed to reach target impedance",
+    "created_date": "2026-01-24",
+    "bench_id": "B4",
+    "priority": "Medium",
+    "status": "Closed",
+    "symptoms": [
+      "Tuner position error",
+      "Load-pull sweep aborted"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.7,
+      "humidity_pct": 37.4,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "6325",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #6325 reported error"
+    },
+    "root_cause": "Mechanical tuner motor slipped, losing position calibration",
+    "investigation_notes": "Tuner self-test after the failure confirmed a position calibration fault.",
+    "resolution": "Tuner re-homed and position-calibrated.",
+    "preventive_action": "Tuner self-test added before every load-pull session.",
+    "time_to_resolution_hours": 2,
+    "tags": [
+      "load-pull",
+      "tuner",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-083",
+    "title": "Bench B3 load-pull tuner failed to reach target impedance",
+    "created_date": "2025-09-22",
+    "bench_id": "B3",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Tuner position error",
+      "Load-pull sweep aborted"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.7,
+      "humidity_pct": 40.9,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "5526",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #5526 reported error"
+    },
+    "root_cause": "Mechanical tuner motor slipped, losing position calibration",
+    "investigation_notes": "Tuner self-test after the failure confirmed a position calibration fault.",
+    "resolution": "Tuner re-homed and position-calibrated.",
+    "preventive_action": "Tuner self-test added before every load-pull session.",
+    "time_to_resolution_hours": 1,
+    "tags": [
+      "load-pull",
+      "tuner",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-084",
+    "title": "Bench B2 load-pull tuner failed to reach target impedance",
+    "created_date": "2026-02-21",
+    "bench_id": "B2",
+    "priority": "Critical",
+    "status": "Closed",
+    "symptoms": [
+      "Tuner position error",
+      "Load-pull sweep aborted"
+    ],
+    "physical_signals": {
+      "temperature_c": 26.4,
+      "humidity_pct": 39.8,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "8800",
+      "event_type": "error",
+      "raw_log_line": "ERROR: pipeline #8800 reported error"
+    },
+    "root_cause": "Mechanical tuner motor slipped, losing position calibration",
+    "investigation_notes": "Tuner self-test after the failure confirmed a position calibration fault.",
+    "resolution": "Tuner re-homed and position-calibrated.",
+    "preventive_action": "Tuner self-test added before every load-pull session.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "load-pull",
+      "tuner",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-085",
+    "title": "Bench B1 DPD training job crashed before convergence",
+    "created_date": "2025-04-06",
+    "bench_id": "B1",
+    "priority": "High",
+    "status": "Resolved",
+    "symptoms": [
+      "DPD training process terminated with no output model"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.8,
+      "humidity_pct": 36.6,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "4986",
+      "event_type": "crash",
+      "raw_log_line": "ERROR: pipeline #4986 reported crash"
+    },
+    "root_cause": "DPD training input capture included a transient outside the linear region",
+    "investigation_notes": "Capture buffer inspection found a transient spike from a nearby PA startup.",
+    "resolution": "Capture window re-triggered after the transient cleared; training completed.",
+    "preventive_action": "Transient guard added to the DPD capture trigger logic.",
+    "time_to_resolution_hours": 6,
+    "tags": [
+      "dpd",
+      "training",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-086",
+    "title": "Bench B5 DPD training job crashed before convergence",
+    "created_date": "2026-06-28",
+    "bench_id": "B5",
+    "priority": "High",
+    "status": "Closed",
+    "symptoms": [
+      "DPD training process terminated with no output model"
+    ],
+    "physical_signals": {
+      "temperature_c": 26.1,
+      "humidity_pct": 42.0,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "6419",
+      "event_type": "crash",
+      "raw_log_line": "ERROR: pipeline #6419 reported crash"
+    },
+    "root_cause": "DPD training input capture included a transient outside the linear region",
+    "investigation_notes": "Capture buffer inspection found a transient spike from a nearby PA startup.",
+    "resolution": "Capture window re-triggered after the transient cleared; training completed.",
+    "preventive_action": "Transient guard added to the DPD capture trigger logic.",
+    "time_to_resolution_hours": 4,
+    "tags": [
+      "dpd",
+      "training",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-087",
+    "title": "Bench B3 DPD training job crashed before convergence",
+    "created_date": "2025-09-15",
+    "bench_id": "B3",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "DPD training process terminated with no output model"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.4,
+      "humidity_pct": 39.5,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "6169",
+      "event_type": "crash",
+      "raw_log_line": "ERROR: pipeline #6169 reported crash"
+    },
+    "root_cause": "DPD training input capture included a transient outside the linear region",
+    "investigation_notes": "Capture buffer inspection found a transient spike from a nearby PA startup.",
+    "resolution": "Capture window re-triggered after the transient cleared; training completed.",
+    "preventive_action": "Transient guard added to the DPD capture trigger logic.",
+    "time_to_resolution_hours": 2,
+    "tags": [
+      "dpd",
+      "training",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-088",
+    "title": "Bench B2 multi-instrument measurement desynchronized",
+    "created_date": "2026-05-11",
+    "bench_id": "B2",
+    "priority": "High",
+    "status": "Resolved",
+    "symptoms": [
+      "Timestamp misalignment between instruments in a combined measurement"
+    ],
+    "physical_signals": {
+      "temperature_c": 24.1,
+      "humidity_pct": 40.9,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9595",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #9595 reported failure"
+    },
+    "root_cause": "Reference clock distribution amplifier had a marginal output on one port",
+    "investigation_notes": "Phase noise measurement isolated the marginal port on the distribution amp.",
+    "resolution": "Distribution amplifier replaced.",
+    "preventive_action": "Reference clock health check added to the monthly PM checklist.",
+    "time_to_resolution_hours": 24,
+    "tags": [
+      "sync",
+      "reference-clock",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-089",
+    "title": "Bench B2 multi-instrument measurement desynchronized",
+    "created_date": "2025-10-31",
+    "bench_id": "B2",
+    "priority": "Medium",
+    "status": "Resolved",
+    "symptoms": [
+      "Timestamp misalignment between instruments in a combined measurement"
+    ],
+    "physical_signals": {
+      "temperature_c": 23.9,
+      "humidity_pct": 36.8,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "1231",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #1231 reported failure"
+    },
+    "root_cause": "Reference clock distribution amplifier had a marginal output on one port",
+    "investigation_notes": "Phase noise measurement isolated the marginal port on the distribution amp.",
+    "resolution": "Distribution amplifier replaced.",
+    "preventive_action": "Reference clock health check added to the monthly PM checklist.",
+    "time_to_resolution_hours": 1,
+    "tags": [
+      "sync",
+      "reference-clock",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "ticket_id": "LAB-090",
+    "title": "Bench B1 multi-instrument measurement desynchronized",
+    "created_date": "2025-10-27",
+    "bench_id": "B1",
+    "priority": "Low",
+    "status": "Resolved",
+    "symptoms": [
+      "Timestamp misalignment between instruments in a combined measurement"
+    ],
+    "physical_signals": {
+      "temperature_c": 25.8,
+      "humidity_pct": 36.3,
+      "motion": false
+    },
+    "digital_signals": {
+      "pipeline_id": "9042",
+      "event_type": "failure",
+      "raw_log_line": "ERROR: pipeline #9042 reported failure"
+    },
+    "root_cause": "Reference clock distribution amplifier had a marginal output on one port",
+    "investigation_notes": "Phase noise measurement isolated the marginal port on the distribution amp.",
+    "resolution": "Distribution amplifier replaced.",
+    "preventive_action": "Reference clock health check added to the monthly PM checklist.",
+    "time_to_resolution_hours": 8,
+    "tags": [
+      "sync",
+      "reference-clock",
+      "rf",
+      "rf_lab"
+    ]
+  }
+]

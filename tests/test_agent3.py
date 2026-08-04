@@ -1,0 +1,65 @@
+"""Agent 3 must always produce the documented action set, use the
+right LED color/buzzer for severity, and only request recovery for
+critical incidents."""
+
+from __future__ import annotations
+
+import pytest
+
+from app.agents.agent3_respond import Agent3Responder
+from app.contracts import IncidentEvent, RootCauseReport, Severity
+from app.integrations.actuator_client import ActuatorClient
+from app.integrations.jira_client import JiraClient
+from app.integrations.slack_client import SlackClient
+
+
+def make_responder(settings):
+    actuator = ActuatorClient(settings)
+    responder = Agent3Responder(JiraClient(settings), SlackClient(settings), actuator)
+    return responder, actuator
+
+
+def make_report(incident_id: str) -> RootCauseReport:
+    return RootCauseReport(
+        incident_id=incident_id, root_cause="Cooling fan degradation", confidence=0.8, recommended_fix="Replace fan"
+    )
+
+
+@pytest.mark.parametrize(
+    "severity,expected_led,expected_buzzer,expects_recovery",
+    [
+        (Severity.CRITICAL, "red", True, True),
+        (Severity.WARNING, "yellow", False, False),
+        (Severity.FAILURE, "red", False, False),
+    ],
+)
+def test_response_matches_severity(settings, severity, expected_led, expected_buzzer, expects_recovery):
+    responder, actuator = make_responder(settings)
+    incident = IncidentEvent(bench_id="B3", severity=severity)
+    report = make_report(incident.incident_id)
+
+    plan = responder.respond(incident, report)
+
+    action_types = {a.type for a in plan.actions}
+    assert "dashboard_alert" in action_types
+    assert "jira_ticket" in action_types
+    assert "slack_alert" in action_types
+    assert "recovery_request" in action_types
+
+    recovery_action = next(a for a in plan.actions if a.type == "recovery_request")
+    assert (recovery_action.status == "requested") == expects_recovery
+
+    assert actuator._primary.led_color == expected_led
+    assert actuator._primary.buzzer_on == expected_buzzer
+
+
+def test_jira_ticket_is_drafted_with_a_realistic_id(settings):
+    responder, _ = make_responder(settings)
+    incident = IncidentEvent(bench_id="B3", severity=Severity.CRITICAL)
+    report = make_report(incident.incident_id)
+
+    plan = responder.respond(incident, report)
+
+    jira_action = next(a for a in plan.actions if a.type == "jira_ticket")
+    assert jira_action.status == "drafted"
+    assert jira_action.detail["ticket_id"].startswith("LAB-")

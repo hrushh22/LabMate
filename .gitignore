@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# Env / secrets
+.env
+
+# Runtime state (regenerate with scripts/generate_synthetic_data.py + scripts/seed_faiss.py)
+app/store/labmate.db
+app/rag/faiss_index.npz
+app/rag/faiss_index.meta.json
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Test artifacts
+.pytest_cache/

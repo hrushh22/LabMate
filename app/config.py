@@ -1,0 +1,75 @@
+"""Central configuration.
+
+Every external boundary (sensors, logs, LLM, Jira, Slack, actuator) is
+selected here by a single env-driven flag. Agent/service code depends
+only on `Settings`, never on `os.environ` directly, so the simulated <->
+real swap is always a config change, not a code change.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    # --- Backend selection (simulated is always the safe default) ---
+    sensor_source: str = "simulated"  # simulated | real
+    log_source: str = "simulated"  # simulated | real
+    llm_backend: str = "mock"  # mock | cirrascale | npu
+    jira_mode: str = "mock"  # mock | real
+    slack_mode: str = "mock"  # mock | real
+    actuator_mode: str = "simulated"  # simulated | real
+    embedding_backend: str = "hashing"  # hashing | sentence_transformers
+
+    # --- Cirrascale AI Suite (live LLM) ---
+    inference_cloud_api_key: str = ""
+    inference_cloud_endpoint: str = "https://aisuite.cirrascale.com/apis/v2"
+    inference_cloud_model: str = "Llama-3.3-70B"
+    llm_fallback_model: str = "Llama-3.1-8B"
+    llm_timeout_seconds: float = 30.0
+
+    # --- Real Jira (only used when jira_mode=real) ---
+    jira_base_url: str = ""
+    jira_api_token: str = ""
+    jira_project_key: str = "LAB"
+
+    # --- Real Slack (only used when slack_mode=real) ---
+    slack_webhook_url: str = ""
+
+    # --- Real Arduino UNO Q actuator/sensor (only used when *_mode=real) ---
+    arduino_serial_port: str = "COM3"
+    arduino_baud_rate: int = 115200
+
+    # --- Agent 1 anomaly thresholds ---
+    temperature_threshold_c: float = 38.0
+    humidity_threshold_pct: float = 60.0
+    correlation_window_seconds: float = 30.0
+    digital_failure_event_types: tuple[str, ...] = (
+        "timeout",
+        "error",
+        "crash",
+        "failure",
+        "build_failure",
+    )
+
+    # --- Storage ---
+    db_path: str = "app/store/labmate.db"
+
+    # --- RAG ---
+    rag_top_k: int = 3
+    faiss_index_path: str = "app/rag/faiss_index.npz"
+    seed_incidents_path: str = "app/rag/seed_incidents.json"
+
+    # --- Server ---
+    host: str = "0.0.0.0"
+    port: int = 8000
+    cors_allow_origins: tuple[str, ...] = ("*",)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

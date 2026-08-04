@@ -1,0 +1,1776 @@
+[
+  {
+    "id": "LAB-001",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 pipeline timeout during validation run",
+    "text": "Bench B1 pipeline timeout during validation run Pipeline timed out after 300 seconds Temperature exceeded threshold Cooling fan degradation reducing airflow across the DUT Temperature rise consistently precedes timeout events by 30-90s. Cooling fan replaced and airflow path cleaned. overheating timeout fan hardware",
+    "root_cause": "Cooling fan degradation reducing airflow across the DUT",
+    "resolution": "Cooling fan replaced and airflow path cleaned.",
+    "tags": [
+      "overheating",
+      "timeout",
+      "fan",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-002",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 pipeline timeout during validation run",
+    "text": "Bench B4 pipeline timeout during validation run Pipeline timed out after 300 seconds Temperature exceeded threshold Cooling fan degradation reducing airflow across the DUT Temperature rise consistently precedes timeout events by 30-90s. Cooling fan replaced and airflow path cleaned. overheating timeout fan hardware",
+    "root_cause": "Cooling fan degradation reducing airflow across the DUT",
+    "resolution": "Cooling fan replaced and airflow path cleaned.",
+    "tags": [
+      "overheating",
+      "timeout",
+      "fan",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-003",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 pipeline timeout during validation run",
+    "text": "Bench B5 pipeline timeout during validation run Pipeline timed out after 300 seconds Temperature exceeded threshold Cooling fan degradation reducing airflow across the DUT Temperature rise consistently precedes timeout events by 30-90s. Cooling fan replaced and airflow path cleaned. overheating timeout fan hardware",
+    "root_cause": "Cooling fan degradation reducing airflow across the DUT",
+    "resolution": "Cooling fan replaced and airflow path cleaned.",
+    "tags": [
+      "overheating",
+      "timeout",
+      "fan",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-004",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 test agent crash correlated with voltage rail sag",
+    "text": "Bench B3 test agent crash correlated with voltage rail sag Test agent process crashed mid-run Bench power rail dipped below spec Power supply unit instability under sustained load Crash timestamps align with PSU rail voltage dips logged by the bench PDU. PSU replaced with a higher-headroom unit. psu crash power hardware",
+    "root_cause": "Power supply unit instability under sustained load",
+    "resolution": "PSU replaced with a higher-headroom unit.",
+    "tags": [
+      "psu",
+      "crash",
+      "power",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-005",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 test agent crash correlated with voltage rail sag",
+    "text": "Bench B3 test agent crash correlated with voltage rail sag Test agent process crashed mid-run Bench power rail dipped below spec Power supply unit instability under sustained load Crash timestamps align with PSU rail voltage dips logged by the bench PDU. PSU replaced with a higher-headroom unit. psu crash power hardware",
+    "root_cause": "Power supply unit instability under sustained load",
+    "resolution": "PSU replaced with a higher-headroom unit.",
+    "tags": [
+      "psu",
+      "crash",
+      "power",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-006",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 test agent crash correlated with voltage rail sag",
+    "text": "Bench B5 test agent crash correlated with voltage rail sag Test agent process crashed mid-run Bench power rail dipped below spec Power supply unit instability under sustained load Crash timestamps align with PSU rail voltage dips logged by the bench PDU. PSU replaced with a higher-headroom unit. psu crash power hardware",
+    "root_cause": "Power supply unit instability under sustained load",
+    "resolution": "PSU replaced with a higher-headroom unit.",
+    "tags": [
+      "psu",
+      "crash",
+      "power",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-007",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 DUT communication lost mid-test",
+    "text": "Bench B2 DUT communication lost mid-test Instrument reported DUT not responding Test aborted with comm error Loose DUT interconnect due to thermal cycling Connector inspection found partial seating after repeated thermal cycles. Reseated connector and applied strain relief. dut connector comm-loss hardware",
+    "root_cause": "Loose DUT interconnect due to thermal cycling",
+    "resolution": "Reseated connector and applied strain relief.",
+    "tags": [
+      "dut",
+      "connector",
+      "comm-loss",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-008",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 DUT communication lost mid-test",
+    "text": "Bench B3 DUT communication lost mid-test Instrument reported DUT not responding Test aborted with comm error Loose DUT interconnect due to thermal cycling Connector inspection found partial seating after repeated thermal cycles. Reseated connector and applied strain relief. dut connector comm-loss hardware",
+    "root_cause": "Loose DUT interconnect due to thermal cycling",
+    "resolution": "Reseated connector and applied strain relief.",
+    "tags": [
+      "dut",
+      "connector",
+      "comm-loss",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-009",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 DUT communication lost mid-test",
+    "text": "Bench B2 DUT communication lost mid-test Instrument reported DUT not responding Test aborted with comm error Loose DUT interconnect due to thermal cycling Connector inspection found partial seating after repeated thermal cycles. Reseated connector and applied strain relief. dut connector comm-loss hardware",
+    "root_cause": "Loose DUT interconnect due to thermal cycling",
+    "resolution": "Reseated connector and applied strain relief.",
+    "tags": [
+      "dut",
+      "connector",
+      "comm-loss",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-010",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 intermittent signal integrity errors",
+    "text": "Bench B1 intermittent signal integrity errors Sporadic CRC errors on data link Retries spiking above baseline Degraded RF cable with intermittent shielding fault Time-domain reflectometry located a shield fault near the connector boot. Cable replaced with a certified low-loss assembly. cable signal-integrity intermittent hardware",
+    "root_cause": "Degraded RF cable with intermittent shielding fault",
+    "resolution": "Cable replaced with a certified low-loss assembly.",
+    "tags": [
+      "cable",
+      "signal-integrity",
+      "intermittent",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-011",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 intermittent signal integrity errors",
+    "text": "Bench B4 intermittent signal integrity errors Sporadic CRC errors on data link Retries spiking above baseline Degraded RF cable with intermittent shielding fault Time-domain reflectometry located a shield fault near the connector boot. Cable replaced with a certified low-loss assembly. cable signal-integrity intermittent hardware",
+    "root_cause": "Degraded RF cable with intermittent shielding fault",
+    "resolution": "Cable replaced with a certified low-loss assembly.",
+    "tags": [
+      "cable",
+      "signal-integrity",
+      "intermittent",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-012",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 intermittent signal integrity errors",
+    "text": "Bench B4 intermittent signal integrity errors Sporadic CRC errors on data link Retries spiking above baseline Degraded RF cable with intermittent shielding fault Time-domain reflectometry located a shield fault near the connector boot. Cable replaced with a certified low-loss assembly. cable signal-integrity intermittent hardware",
+    "root_cause": "Degraded RF cable with intermittent shielding fault",
+    "resolution": "Cable replaced with a certified low-loss assembly.",
+    "tags": [
+      "cable",
+      "signal-integrity",
+      "intermittent",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-013",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 bench sensor reporting implausible readings",
+    "text": "Bench B1 bench sensor reporting implausible readings Temperature sensor stuck at a fixed value Readings inconsistent with adjacent benches Failed temperature/humidity sensor module Cross-checked against a handheld reference meter; sensor confirmed dead. Sensor module replaced. sensor hardware-failure hardware",
+    "root_cause": "Failed temperature/humidity sensor module",
+    "resolution": "Sensor module replaced.",
+    "tags": [
+      "sensor",
+      "hardware-failure",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-014",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 bench sensor reporting implausible readings",
+    "text": "Bench B5 bench sensor reporting implausible readings Temperature sensor stuck at a fixed value Readings inconsistent with adjacent benches Failed temperature/humidity sensor module Cross-checked against a handheld reference meter; sensor confirmed dead. Sensor module replaced. sensor hardware-failure hardware",
+    "root_cause": "Failed temperature/humidity sensor module",
+    "resolution": "Sensor module replaced.",
+    "tags": [
+      "sensor",
+      "hardware-failure",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-015",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 bench sensor reporting implausible readings",
+    "text": "Bench B3 bench sensor reporting implausible readings Temperature sensor stuck at a fixed value Readings inconsistent with adjacent benches Failed temperature/humidity sensor module Cross-checked against a handheld reference meter; sensor confirmed dead. Sensor module replaced. sensor hardware-failure hardware",
+    "root_cause": "Failed temperature/humidity sensor module",
+    "resolution": "Sensor module replaced.",
+    "tags": [
+      "sensor",
+      "hardware-failure",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-016",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 board thermal shutdown during long-duration run",
+    "text": "Bench B1 board thermal shutdown during long-duration run Board triggered thermal shutdown Pipeline timed out waiting for board response Inadequate heatsink contact after a board swap Thermal camera showed a hot spot at the heatsink mounting point. Reapplied thermal paste and verified heatsink torque spec. overheating board thermal hardware",
+    "root_cause": "Inadequate heatsink contact after a board swap",
+    "resolution": "Reapplied thermal paste and verified heatsink torque spec.",
+    "tags": [
+      "overheating",
+      "board",
+      "thermal",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-017",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 board thermal shutdown during long-duration run",
+    "text": "Bench B2 board thermal shutdown during long-duration run Board triggered thermal shutdown Pipeline timed out waiting for board response Inadequate heatsink contact after a board swap Thermal camera showed a hot spot at the heatsink mounting point. Reapplied thermal paste and verified heatsink torque spec. overheating board thermal hardware",
+    "root_cause": "Inadequate heatsink contact after a board swap",
+    "resolution": "Reapplied thermal paste and verified heatsink torque spec.",
+    "tags": [
+      "overheating",
+      "board",
+      "thermal",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-018",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 board thermal shutdown during long-duration run",
+    "text": "Bench B3 board thermal shutdown during long-duration run Board triggered thermal shutdown Pipeline timed out waiting for board response Inadequate heatsink contact after a board swap Thermal camera showed a hot spot at the heatsink mounting point. Reapplied thermal paste and verified heatsink torque spec. overheating board thermal hardware",
+    "root_cause": "Inadequate heatsink contact after a board swap",
+    "resolution": "Reapplied thermal paste and verified heatsink torque spec.",
+    "tags": [
+      "overheating",
+      "board",
+      "thermal",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-019",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 performance regression traced to thermal throttling",
+    "text": "Bench B1 performance regression traced to thermal throttling Benchmark results below baseline Clock speed dropped mid-run Thermal throttling from a clogged intake filter Airflow measurement showed 60% reduction versus a clean-filter baseline. Intake filter cleaned and airflow verified. throttling airflow performance hardware",
+    "root_cause": "Thermal throttling from a clogged intake filter",
+    "resolution": "Intake filter cleaned and airflow verified.",
+    "tags": [
+      "throttling",
+      "airflow",
+      "performance",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-020",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 performance regression traced to thermal throttling",
+    "text": "Bench B5 performance regression traced to thermal throttling Benchmark results below baseline Clock speed dropped mid-run Thermal throttling from a clogged intake filter Airflow measurement showed 60% reduction versus a clean-filter baseline. Intake filter cleaned and airflow verified. throttling airflow performance hardware",
+    "root_cause": "Thermal throttling from a clogged intake filter",
+    "resolution": "Intake filter cleaned and airflow verified.",
+    "tags": [
+      "throttling",
+      "airflow",
+      "performance",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-021",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 performance regression traced to thermal throttling",
+    "text": "Bench B3 performance regression traced to thermal throttling Benchmark results below baseline Clock speed dropped mid-run Thermal throttling from a clogged intake filter Airflow measurement showed 60% reduction versus a clean-filter baseline. Intake filter cleaned and airflow verified. throttling airflow performance hardware",
+    "root_cause": "Thermal throttling from a clogged intake filter",
+    "resolution": "Intake filter cleaned and airflow verified.",
+    "tags": [
+      "throttling",
+      "airflow",
+      "performance",
+      "hardware"
+    ]
+  },
+  {
+    "id": "LAB-022",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 condensation-related contact failure",
+    "text": "Bench B1 condensation-related contact failure Intermittent contact resistance faults Lab humidity above spec overnight HVAC dehumidifier fault allowed condensation on exposed contacts Facilities logs confirmed a dehumidifier outage overnight. Contacts cleaned and dried; dehumidifier unit repaired. humidity condensation facilities environment",
+    "root_cause": "HVAC dehumidifier fault allowed condensation on exposed contacts",
+    "resolution": "Contacts cleaned and dried; dehumidifier unit repaired.",
+    "tags": [
+      "humidity",
+      "condensation",
+      "facilities",
+      "environment"
+    ]
+  },
+  {
+    "id": "LAB-023",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 condensation-related contact failure",
+    "text": "Bench B3 condensation-related contact failure Intermittent contact resistance faults Lab humidity above spec overnight HVAC dehumidifier fault allowed condensation on exposed contacts Facilities logs confirmed a dehumidifier outage overnight. Contacts cleaned and dried; dehumidifier unit repaired. humidity condensation facilities environment",
+    "root_cause": "HVAC dehumidifier fault allowed condensation on exposed contacts",
+    "resolution": "Contacts cleaned and dried; dehumidifier unit repaired.",
+    "tags": [
+      "humidity",
+      "condensation",
+      "facilities",
+      "environment"
+    ]
+  },
+  {
+    "id": "LAB-024",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 condensation-related contact failure",
+    "text": "Bench B5 condensation-related contact failure Intermittent contact resistance faults Lab humidity above spec overnight HVAC dehumidifier fault allowed condensation on exposed contacts Facilities logs confirmed a dehumidifier outage overnight. Contacts cleaned and dried; dehumidifier unit repaired. humidity condensation facilities environment",
+    "root_cause": "HVAC dehumidifier fault allowed condensation on exposed contacts",
+    "resolution": "Contacts cleaned and dried; dehumidifier unit repaired.",
+    "tags": [
+      "humidity",
+      "condensation",
+      "facilities",
+      "environment"
+    ]
+  },
+  {
+    "id": "LAB-025",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 ambient temperature spike causing cascading timeouts",
+    "text": "Bench B4 ambient temperature spike causing cascading timeouts Multiple benches reporting elevated temperature Several pipelines timing out together Lab HVAC failure raised ambient temperature lab-wide Facility ticket confirmed an AHU compressor fault during the incident window. HVAC serviced; benches given a cooldown period before rerun. hvac ambient overheating environment",
+    "root_cause": "Lab HVAC failure raised ambient temperature lab-wide",
+    "resolution": "HVAC serviced; benches given a cooldown period before rerun.",
+    "tags": [
+      "hvac",
+      "ambient",
+      "overheating",
+      "environment"
+    ]
+  },
+  {
+    "id": "LAB-026",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 ambient temperature spike causing cascading timeouts",
+    "text": "Bench B3 ambient temperature spike causing cascading timeouts Multiple benches reporting elevated temperature Several pipelines timing out together Lab HVAC failure raised ambient temperature lab-wide Facility ticket confirmed an AHU compressor fault during the incident window. HVAC serviced; benches given a cooldown period before rerun. hvac ambient overheating environment",
+    "root_cause": "Lab HVAC failure raised ambient temperature lab-wide",
+    "resolution": "HVAC serviced; benches given a cooldown period before rerun.",
+    "tags": [
+      "hvac",
+      "ambient",
+      "overheating",
+      "environment"
+    ]
+  },
+  {
+    "id": "LAB-027",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 ambient temperature spike causing cascading timeouts",
+    "text": "Bench B3 ambient temperature spike causing cascading timeouts Multiple benches reporting elevated temperature Several pipelines timing out together Lab HVAC failure raised ambient temperature lab-wide Facility ticket confirmed an AHU compressor fault during the incident window. HVAC serviced; benches given a cooldown period before rerun. hvac ambient overheating environment",
+    "root_cause": "Lab HVAC failure raised ambient temperature lab-wide",
+    "resolution": "HVAC serviced; benches given a cooldown period before rerun.",
+    "tags": [
+      "hvac",
+      "ambient",
+      "overheating",
+      "environment"
+    ]
+  },
+  {
+    "id": "LAB-028",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 unexpected bench disturbance during measurement",
+    "text": "Bench B5 unexpected bench disturbance during measurement Motion sensor triggered mid-measurement Measurement flagged as unstable Unauthorized bench access during a sensitive measurement window Badge logs correlated the motion event with an after-hours access. Measurement rerun after hours with restricted access. motion access-control measurement environment",
+    "root_cause": "Unauthorized bench access during a sensitive measurement window",
+    "resolution": "Measurement rerun after hours with restricted access.",
+    "tags": [
+      "motion",
+      "access-control",
+      "measurement",
+      "environment"
+    ]
+  },
+  {
+    "id": "LAB-029",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 unexpected bench disturbance during measurement",
+    "text": "Bench B4 unexpected bench disturbance during measurement Motion sensor triggered mid-measurement Measurement flagged as unstable Unauthorized bench access during a sensitive measurement window Badge logs correlated the motion event with an after-hours access. Measurement rerun after hours with restricted access. motion access-control measurement environment",
+    "root_cause": "Unauthorized bench access during a sensitive measurement window",
+    "resolution": "Measurement rerun after hours with restricted access.",
+    "tags": [
+      "motion",
+      "access-control",
+      "measurement",
+      "environment"
+    ]
+  },
+  {
+    "id": "LAB-030",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 unexpected bench disturbance during measurement",
+    "text": "Bench B3 unexpected bench disturbance during measurement Motion sensor triggered mid-measurement Measurement flagged as unstable Unauthorized bench access during a sensitive measurement window Badge logs correlated the motion event with an after-hours access. Measurement rerun after hours with restricted access. motion access-control measurement environment",
+    "root_cause": "Unauthorized bench access during a sensitive measurement window",
+    "resolution": "Measurement rerun after hours with restricted access.",
+    "tags": [
+      "motion",
+      "access-control",
+      "measurement",
+      "environment"
+    ]
+  },
+  {
+    "id": "LAB-031",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 airflow-sensitive test failed after door left open",
+    "text": "Bench B2 airflow-sensitive test failed after door left open Ambient temperature swing mid-run Calibration drift outside tolerance Lab door propped open, disrupting climate-controlled airflow Facilities badge log showed the door held open for 40 minutes. Test rerun after re-establishing climate control; door closed. airflow facilities calibration-drift environment",
+    "root_cause": "Lab door propped open, disrupting climate-controlled airflow",
+    "resolution": "Test rerun after re-establishing climate control; door closed.",
+    "tags": [
+      "airflow",
+      "facilities",
+      "calibration-drift",
+      "environment"
+    ]
+  },
+  {
+    "id": "LAB-032",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 airflow-sensitive test failed after door left open",
+    "text": "Bench B4 airflow-sensitive test failed after door left open Ambient temperature swing mid-run Calibration drift outside tolerance Lab door propped open, disrupting climate-controlled airflow Facilities badge log showed the door held open for 40 minutes. Test rerun after re-establishing climate control; door closed. airflow facilities calibration-drift environment",
+    "root_cause": "Lab door propped open, disrupting climate-controlled airflow",
+    "resolution": "Test rerun after re-establishing climate control; door closed.",
+    "tags": [
+      "airflow",
+      "facilities",
+      "calibration-drift",
+      "environment"
+    ]
+  },
+  {
+    "id": "LAB-033",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 airflow-sensitive test failed after door left open",
+    "text": "Bench B5 airflow-sensitive test failed after door left open Ambient temperature swing mid-run Calibration drift outside tolerance Lab door propped open, disrupting climate-controlled airflow Facilities badge log showed the door held open for 40 minutes. Test rerun after re-establishing climate control; door closed. airflow facilities calibration-drift environment",
+    "root_cause": "Lab door propped open, disrupting climate-controlled airflow",
+    "resolution": "Test rerun after re-establishing climate control; door closed.",
+    "tags": [
+      "airflow",
+      "facilities",
+      "calibration-drift",
+      "environment"
+    ]
+  },
+  {
+    "id": "LAB-034",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 pipeline exceeded maximum runtime",
+    "text": "Bench B1 pipeline exceeded maximum runtime Pipeline killed by CI timeout watchdog Upstream dependency service degraded, slowing every stage Stage timing breakdown showed the artifact-fetch stage 8x slower than baseline. Pipeline rerun once the upstream service recovered. timeout ci dependency ci_cd",
+    "root_cause": "Upstream dependency service degraded, slowing every stage",
+    "resolution": "Pipeline rerun once the upstream service recovered.",
+    "tags": [
+      "timeout",
+      "ci",
+      "dependency",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-035",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 pipeline exceeded maximum runtime",
+    "text": "Bench B3 pipeline exceeded maximum runtime Pipeline killed by CI timeout watchdog Upstream dependency service degraded, slowing every stage Stage timing breakdown showed the artifact-fetch stage 8x slower than baseline. Pipeline rerun once the upstream service recovered. timeout ci dependency ci_cd",
+    "root_cause": "Upstream dependency service degraded, slowing every stage",
+    "resolution": "Pipeline rerun once the upstream service recovered.",
+    "tags": [
+      "timeout",
+      "ci",
+      "dependency",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-036",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 pipeline exceeded maximum runtime",
+    "text": "Bench B1 pipeline exceeded maximum runtime Pipeline killed by CI timeout watchdog Upstream dependency service degraded, slowing every stage Stage timing breakdown showed the artifact-fetch stage 8x slower than baseline. Pipeline rerun once the upstream service recovered. timeout ci dependency ci_cd",
+    "root_cause": "Upstream dependency service degraded, slowing every stage",
+    "resolution": "Pipeline rerun once the upstream service recovered.",
+    "tags": [
+      "timeout",
+      "ci",
+      "dependency",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-037",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 CI agent process crashed mid-job",
+    "text": "Bench B3 CI agent process crashed mid-job Job marked failed with no logs after a fixed point Out-of-memory kill on the CI agent host Host syslog showed an OOM-killer event matching the crash timestamp. Job resource limits reduced; agent host memory increased. crash ci oom ci_cd",
+    "root_cause": "Out-of-memory kill on the CI agent host",
+    "resolution": "Job resource limits reduced; agent host memory increased.",
+    "tags": [
+      "crash",
+      "ci",
+      "oom",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-038",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 CI agent process crashed mid-job",
+    "text": "Bench B4 CI agent process crashed mid-job Job marked failed with no logs after a fixed point Out-of-memory kill on the CI agent host Host syslog showed an OOM-killer event matching the crash timestamp. Job resource limits reduced; agent host memory increased. crash ci oom ci_cd",
+    "root_cause": "Out-of-memory kill on the CI agent host",
+    "resolution": "Job resource limits reduced; agent host memory increased.",
+    "tags": [
+      "crash",
+      "ci",
+      "oom",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-039",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 CI agent process crashed mid-job",
+    "text": "Bench B1 CI agent process crashed mid-job Job marked failed with no logs after a fixed point Out-of-memory kill on the CI agent host Host syslog showed an OOM-killer event matching the crash timestamp. Job resource limits reduced; agent host memory increased. crash ci oom ci_cd",
+    "root_cause": "Out-of-memory kill on the CI agent host",
+    "resolution": "Job resource limits reduced; agent host memory increased.",
+    "tags": [
+      "crash",
+      "ci",
+      "oom",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-040",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 build failed after dependency version bump",
+    "text": "Bench B2 build failed after dependency version bump Compilation error in a transitive dependency Unpinned transitive dependency introduced a breaking change Diffing the lockfile against the last green build isolated the bumped package. Dependency pinned to the last known-good version. build dependency regression ci_cd",
+    "root_cause": "Unpinned transitive dependency introduced a breaking change",
+    "resolution": "Dependency pinned to the last known-good version.",
+    "tags": [
+      "build",
+      "dependency",
+      "regression",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-041",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 build failed after dependency version bump",
+    "text": "Bench B1 build failed after dependency version bump Compilation error in a transitive dependency Unpinned transitive dependency introduced a breaking change Diffing the lockfile against the last green build isolated the bumped package. Dependency pinned to the last known-good version. build dependency regression ci_cd",
+    "root_cause": "Unpinned transitive dependency introduced a breaking change",
+    "resolution": "Dependency pinned to the last known-good version.",
+    "tags": [
+      "build",
+      "dependency",
+      "regression",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-042",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 build failed after dependency version bump",
+    "text": "Bench B2 build failed after dependency version bump Compilation error in a transitive dependency Unpinned transitive dependency introduced a breaking change Diffing the lockfile against the last green build isolated the bumped package. Dependency pinned to the last known-good version. build dependency regression ci_cd",
+    "root_cause": "Unpinned transitive dependency introduced a breaking change",
+    "resolution": "Dependency pinned to the last known-good version.",
+    "tags": [
+      "build",
+      "dependency",
+      "regression",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-043",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 job failed writing artifacts: disk full",
+    "text": "Bench B2 job failed writing artifacts: disk full Artifact upload failed with ENOSPC CI runner disk filled by unrotated build caches Disk usage audit found 40GB of stale caches from abandoned branches. Stale caches purged; runner disk freed. storage ci disk-full ci_cd",
+    "root_cause": "CI runner disk filled by unrotated build caches",
+    "resolution": "Stale caches purged; runner disk freed.",
+    "tags": [
+      "storage",
+      "ci",
+      "disk-full",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-044",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 job failed writing artifacts: disk full",
+    "text": "Bench B3 job failed writing artifacts: disk full Artifact upload failed with ENOSPC CI runner disk filled by unrotated build caches Disk usage audit found 40GB of stale caches from abandoned branches. Stale caches purged; runner disk freed. storage ci disk-full ci_cd",
+    "root_cause": "CI runner disk filled by unrotated build caches",
+    "resolution": "Stale caches purged; runner disk freed.",
+    "tags": [
+      "storage",
+      "ci",
+      "disk-full",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-045",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 job failed writing artifacts: disk full",
+    "text": "Bench B2 job failed writing artifacts: disk full Artifact upload failed with ENOSPC CI runner disk filled by unrotated build caches Disk usage audit found 40GB of stale caches from abandoned branches. Stale caches purged; runner disk freed. storage ci disk-full ci_cd",
+    "root_cause": "CI runner disk filled by unrotated build caches",
+    "resolution": "Stale caches purged; runner disk freed.",
+    "tags": [
+      "storage",
+      "ci",
+      "disk-full",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-046",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 container failed to start in CI",
+    "text": "Bench B2 container failed to start in CI Container exited immediately with code 125 Docker daemon on the runner hit a corrupted layer cache Daemon logs showed a layer checksum mismatch on pull. Runner's Docker layer cache cleared and daemon restarted. docker ci container ci_cd",
+    "root_cause": "Docker daemon on the runner hit a corrupted layer cache",
+    "resolution": "Runner's Docker layer cache cleared and daemon restarted.",
+    "tags": [
+      "docker",
+      "ci",
+      "container",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-047",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 container failed to start in CI",
+    "text": "Bench B2 container failed to start in CI Container exited immediately with code 125 Docker daemon on the runner hit a corrupted layer cache Daemon logs showed a layer checksum mismatch on pull. Runner's Docker layer cache cleared and daemon restarted. docker ci container ci_cd",
+    "root_cause": "Docker daemon on the runner hit a corrupted layer cache",
+    "resolution": "Runner's Docker layer cache cleared and daemon restarted.",
+    "tags": [
+      "docker",
+      "ci",
+      "container",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-048",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 container failed to start in CI",
+    "text": "Bench B4 container failed to start in CI Container exited immediately with code 125 Docker daemon on the runner hit a corrupted layer cache Daemon logs showed a layer checksum mismatch on pull. Runner's Docker layer cache cleared and daemon restarted. docker ci container ci_cd",
+    "root_cause": "Docker daemon on the runner hit a corrupted layer cache",
+    "resolution": "Runner's Docker layer cache cleared and daemon restarted.",
+    "tags": [
+      "docker",
+      "ci",
+      "container",
+      "ci_cd"
+    ]
+  },
+  {
+    "id": "LAB-049",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 lost communication with a lab instrument mid-sweep",
+    "text": "Bench B2 lost communication with a lab instrument mid-sweep GPIB/VISA timeout mid-measurement Sweep aborted USB-GPIB adapter dropped enumeration under electrical noise Adapter re-enumeration events found in the host's device log at the failure time. Adapter moved to a shielded USB hub; sweep rerun successfully. instrument comm-loss gpib test_infra",
+    "root_cause": "USB-GPIB adapter dropped enumeration under electrical noise",
+    "resolution": "Adapter moved to a shielded USB hub; sweep rerun successfully.",
+    "tags": [
+      "instrument",
+      "comm-loss",
+      "gpib",
+      "test_infra"
+    ]
+  },
+  {
+    "id": "LAB-050",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 lost communication with a lab instrument mid-sweep",
+    "text": "Bench B5 lost communication with a lab instrument mid-sweep GPIB/VISA timeout mid-measurement Sweep aborted USB-GPIB adapter dropped enumeration under electrical noise Adapter re-enumeration events found in the host's device log at the failure time. Adapter moved to a shielded USB hub; sweep rerun successfully. instrument comm-loss gpib test_infra",
+    "root_cause": "USB-GPIB adapter dropped enumeration under electrical noise",
+    "resolution": "Adapter moved to a shielded USB hub; sweep rerun successfully.",
+    "tags": [
+      "instrument",
+      "comm-loss",
+      "gpib",
+      "test_infra"
+    ]
+  },
+  {
+    "id": "LAB-051",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 lost communication with a lab instrument mid-sweep",
+    "text": "Bench B1 lost communication with a lab instrument mid-sweep GPIB/VISA timeout mid-measurement Sweep aborted USB-GPIB adapter dropped enumeration under electrical noise Adapter re-enumeration events found in the host's device log at the failure time. Adapter moved to a shielded USB hub; sweep rerun successfully. instrument comm-loss gpib test_infra",
+    "root_cause": "USB-GPIB adapter dropped enumeration under electrical noise",
+    "resolution": "Adapter moved to a shielded USB hub; sweep rerun successfully.",
+    "tags": [
+      "instrument",
+      "comm-loss",
+      "gpib",
+      "test_infra"
+    ]
+  },
+  {
+    "id": "LAB-052",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 automated data system job failed validation",
+    "text": "Bench B2 automated data system job failed validation ADS job completed but output failed schema validation ADS template referenced a deprecated measurement macro Job log showed the macro silently returning null instead of erroring. Template updated to the current macro; historical data reprocessed. ads validation template test_infra",
+    "root_cause": "ADS template referenced a deprecated measurement macro",
+    "resolution": "Template updated to the current macro; historical data reprocessed.",
+    "tags": [
+      "ads",
+      "validation",
+      "template",
+      "test_infra"
+    ]
+  },
+  {
+    "id": "LAB-053",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 automated data system job failed validation",
+    "text": "Bench B1 automated data system job failed validation ADS job completed but output failed schema validation ADS template referenced a deprecated measurement macro Job log showed the macro silently returning null instead of erroring. Template updated to the current macro; historical data reprocessed. ads validation template test_infra",
+    "root_cause": "ADS template referenced a deprecated measurement macro",
+    "resolution": "Template updated to the current macro; historical data reprocessed.",
+    "tags": [
+      "ads",
+      "validation",
+      "template",
+      "test_infra"
+    ]
+  },
+  {
+    "id": "LAB-054",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 automated data system job failed validation",
+    "text": "Bench B4 automated data system job failed validation ADS job completed but output failed schema validation ADS template referenced a deprecated measurement macro Job log showed the macro silently returning null instead of erroring. Template updated to the current macro; historical data reprocessed. ads validation template test_infra",
+    "root_cause": "ADS template referenced a deprecated measurement macro",
+    "resolution": "Template updated to the current macro; historical data reprocessed.",
+    "tags": [
+      "ads",
+      "validation",
+      "template",
+      "test_infra"
+    ]
+  },
+  {
+    "id": "LAB-055",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 simulation engine crashed on a large sweep",
+    "text": "Bench B4 simulation engine crashed on a large sweep Simulation process terminated unexpectedly Simulation engine memory leak triggered on sweeps over 10k points Memory profiling showed linear growth with sweep point count, never released. Sweep chunked into smaller batches as a workaround pending a vendor patch. simulation crash memory-leak test_infra",
+    "root_cause": "Simulation engine memory leak triggered on sweeps over 10k points",
+    "resolution": "Sweep chunked into smaller batches as a workaround pending a vendor patch.",
+    "tags": [
+      "simulation",
+      "crash",
+      "memory-leak",
+      "test_infra"
+    ]
+  },
+  {
+    "id": "LAB-056",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 simulation engine crashed on a large sweep",
+    "text": "Bench B2 simulation engine crashed on a large sweep Simulation process terminated unexpectedly Simulation engine memory leak triggered on sweeps over 10k points Memory profiling showed linear growth with sweep point count, never released. Sweep chunked into smaller batches as a workaround pending a vendor patch. simulation crash memory-leak test_infra",
+    "root_cause": "Simulation engine memory leak triggered on sweeps over 10k points",
+    "resolution": "Sweep chunked into smaller batches as a workaround pending a vendor patch.",
+    "tags": [
+      "simulation",
+      "crash",
+      "memory-leak",
+      "test_infra"
+    ]
+  },
+  {
+    "id": "LAB-057",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 simulation engine crashed on a large sweep",
+    "text": "Bench B2 simulation engine crashed on a large sweep Simulation process terminated unexpectedly Simulation engine memory leak triggered on sweeps over 10k points Memory profiling showed linear growth with sweep point count, never released. Sweep chunked into smaller batches as a workaround pending a vendor patch. simulation crash memory-leak test_infra",
+    "root_cause": "Simulation engine memory leak triggered on sweeps over 10k points",
+    "resolution": "Sweep chunked into smaller batches as a workaround pending a vendor patch.",
+    "tags": [
+      "simulation",
+      "crash",
+      "memory-leak",
+      "test_infra"
+    ]
+  },
+  {
+    "id": "LAB-058",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 measurement dataset failed integrity check",
+    "text": "Bench B5 measurement dataset failed integrity check Checksum mismatch on stored measurement data Network storage write was interrupted by a switch failover Storage array logs showed a failover event during the write window. Corrupted dataset discarded; measurement rerun after failover resolved. data-corruption storage integrity test_infra",
+    "root_cause": "Network storage write was interrupted by a switch failover",
+    "resolution": "Corrupted dataset discarded; measurement rerun after failover resolved.",
+    "tags": [
+      "data-corruption",
+      "storage",
+      "integrity",
+      "test_infra"
+    ]
+  },
+  {
+    "id": "LAB-059",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 measurement dataset failed integrity check",
+    "text": "Bench B2 measurement dataset failed integrity check Checksum mismatch on stored measurement data Network storage write was interrupted by a switch failover Storage array logs showed a failover event during the write window. Corrupted dataset discarded; measurement rerun after failover resolved. data-corruption storage integrity test_infra",
+    "root_cause": "Network storage write was interrupted by a switch failover",
+    "resolution": "Corrupted dataset discarded; measurement rerun after failover resolved.",
+    "tags": [
+      "data-corruption",
+      "storage",
+      "integrity",
+      "test_infra"
+    ]
+  },
+  {
+    "id": "LAB-060",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 measurement dataset failed integrity check",
+    "text": "Bench B5 measurement dataset failed integrity check Checksum mismatch on stored measurement data Network storage write was interrupted by a switch failover Storage array logs showed a failover event during the write window. Corrupted dataset discarded; measurement rerun after failover resolved. data-corruption storage integrity test_infra",
+    "root_cause": "Network storage write was interrupted by a switch failover",
+    "resolution": "Corrupted dataset discarded; measurement rerun after failover resolved.",
+    "tags": [
+      "data-corruption",
+      "storage",
+      "integrity",
+      "test_infra"
+    ]
+  },
+  {
+    "id": "LAB-061",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 test failed due to stale bench configuration",
+    "text": "Bench B1 test failed due to stale bench configuration Test expected config version N, bench reported N-1 Bench configuration sync job silently failed for one bench Sync job logs showed a permissions error suppressed by a broad except clause. Configuration manually resynced; sync job's error handling fixed. configuration sync software-bug software",
+    "root_cause": "Bench configuration sync job silently failed for one bench",
+    "resolution": "Configuration manually resynced; sync job's error handling fixed.",
+    "tags": [
+      "configuration",
+      "sync",
+      "software-bug",
+      "software"
+    ]
+  },
+  {
+    "id": "LAB-062",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 test failed due to stale bench configuration",
+    "text": "Bench B2 test failed due to stale bench configuration Test expected config version N, bench reported N-1 Bench configuration sync job silently failed for one bench Sync job logs showed a permissions error suppressed by a broad except clause. Configuration manually resynced; sync job's error handling fixed. configuration sync software-bug software",
+    "root_cause": "Bench configuration sync job silently failed for one bench",
+    "resolution": "Configuration manually resynced; sync job's error handling fixed.",
+    "tags": [
+      "configuration",
+      "sync",
+      "software-bug",
+      "software"
+    ]
+  },
+  {
+    "id": "LAB-063",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 test failed due to stale bench configuration",
+    "text": "Bench B5 test failed due to stale bench configuration Test expected config version N, bench reported N-1 Bench configuration sync job silently failed for one bench Sync job logs showed a permissions error suppressed by a broad except clause. Configuration manually resynced; sync job's error handling fixed. configuration sync software-bug software",
+    "root_cause": "Bench configuration sync job silently failed for one bench",
+    "resolution": "Configuration manually resynced; sync job's error handling fixed.",
+    "tags": [
+      "configuration",
+      "sync",
+      "software-bug",
+      "software"
+    ]
+  },
+  {
+    "id": "LAB-064",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 instrument driver incompatible after OS patch",
+    "text": "Bench B2 instrument driver incompatible after OS patch Driver failed to initialize after a Windows update OS security patch broke a legacy driver's kernel interface Driver vendor confirmed the incompatibility with the patch's KB number. Driver updated to the vendor's patched build. driver os-patch compatibility software",
+    "root_cause": "OS security patch broke a legacy driver's kernel interface",
+    "resolution": "Driver updated to the vendor's patched build.",
+    "tags": [
+      "driver",
+      "os-patch",
+      "compatibility",
+      "software"
+    ]
+  },
+  {
+    "id": "LAB-065",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 instrument driver incompatible after OS patch",
+    "text": "Bench B3 instrument driver incompatible after OS patch Driver failed to initialize after a Windows update OS security patch broke a legacy driver's kernel interface Driver vendor confirmed the incompatibility with the patch's KB number. Driver updated to the vendor's patched build. driver os-patch compatibility software",
+    "root_cause": "OS security patch broke a legacy driver's kernel interface",
+    "resolution": "Driver updated to the vendor's patched build.",
+    "tags": [
+      "driver",
+      "os-patch",
+      "compatibility",
+      "software"
+    ]
+  },
+  {
+    "id": "LAB-066",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 instrument driver incompatible after OS patch",
+    "text": "Bench B2 instrument driver incompatible after OS patch Driver failed to initialize after a Windows update OS security patch broke a legacy driver's kernel interface Driver vendor confirmed the incompatibility with the patch's KB number. Driver updated to the vendor's patched build. driver os-patch compatibility software",
+    "root_cause": "OS security patch broke a legacy driver's kernel interface",
+    "resolution": "Driver updated to the vendor's patched build.",
+    "tags": [
+      "driver",
+      "os-patch",
+      "compatibility",
+      "software"
+    ]
+  },
+  {
+    "id": "LAB-067",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 test harness broke after a shared library update",
+    "text": "Bench B5 test harness broke after a shared library update Import error at test harness startup Shared library updated lab-wide without a compatibility check Stack trace pointed to a removed symbol in the updated library. Harness pinned to the previous library version until migrated. dependency software-bug regression software",
+    "root_cause": "Shared library updated lab-wide without a compatibility check",
+    "resolution": "Harness pinned to the previous library version until migrated.",
+    "tags": [
+      "dependency",
+      "software-bug",
+      "regression",
+      "software"
+    ]
+  },
+  {
+    "id": "LAB-068",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 test harness broke after a shared library update",
+    "text": "Bench B5 test harness broke after a shared library update Import error at test harness startup Shared library updated lab-wide without a compatibility check Stack trace pointed to a removed symbol in the updated library. Harness pinned to the previous library version until migrated. dependency software-bug regression software",
+    "root_cause": "Shared library updated lab-wide without a compatibility check",
+    "resolution": "Harness pinned to the previous library version until migrated.",
+    "tags": [
+      "dependency",
+      "software-bug",
+      "regression",
+      "software"
+    ]
+  },
+  {
+    "id": "LAB-069",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 test harness broke after a shared library update",
+    "text": "Bench B5 test harness broke after a shared library update Import error at test harness startup Shared library updated lab-wide without a compatibility check Stack trace pointed to a removed symbol in the updated library. Harness pinned to the previous library version until migrated. dependency software-bug regression software",
+    "root_cause": "Shared library updated lab-wide without a compatibility check",
+    "resolution": "Harness pinned to the previous library version until migrated.",
+    "tags": [
+      "dependency",
+      "software-bug",
+      "regression",
+      "software"
+    ]
+  },
+  {
+    "id": "LAB-070",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 DUT unresponsive after firmware deployment",
+    "text": "Bench B4 DUT unresponsive after firmware deployment DUT failed to enumerate after flashing Firmware image built for the wrong hardware revision Image metadata confirmed a hardware-revision mismatch. Correct firmware image reflashed; DUT recovered. firmware deployment dut software",
+    "root_cause": "Firmware image built for the wrong hardware revision",
+    "resolution": "Correct firmware image reflashed; DUT recovered.",
+    "tags": [
+      "firmware",
+      "deployment",
+      "dut",
+      "software"
+    ]
+  },
+  {
+    "id": "LAB-071",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 DUT unresponsive after firmware deployment",
+    "text": "Bench B5 DUT unresponsive after firmware deployment DUT failed to enumerate after flashing Firmware image built for the wrong hardware revision Image metadata confirmed a hardware-revision mismatch. Correct firmware image reflashed; DUT recovered. firmware deployment dut software",
+    "root_cause": "Firmware image built for the wrong hardware revision",
+    "resolution": "Correct firmware image reflashed; DUT recovered.",
+    "tags": [
+      "firmware",
+      "deployment",
+      "dut",
+      "software"
+    ]
+  },
+  {
+    "id": "LAB-072",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 DUT unresponsive after firmware deployment",
+    "text": "Bench B4 DUT unresponsive after firmware deployment DUT failed to enumerate after flashing Firmware image built for the wrong hardware revision Image metadata confirmed a hardware-revision mismatch. Correct firmware image reflashed; DUT recovered. firmware deployment dut software",
+    "root_cause": "Firmware image built for the wrong hardware revision",
+    "resolution": "Correct firmware image reflashed; DUT recovered.",
+    "tags": [
+      "firmware",
+      "deployment",
+      "dut",
+      "software"
+    ]
+  },
+  {
+    "id": "LAB-073",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 PA thermal runaway during characterization",
+    "text": "Bench B1 PA thermal runaway during characterization PA case temperature climbing without stabilizing Sweep timed out Power amplifier biased outside its safe operating area for the duty cycle used Bias point compared against the datasheet SOA curve showed an out-of-spec setting. Bias point corrected to the datasheet-recommended value; PA recovered. pa thermal-runaway rf rf_lab",
+    "root_cause": "Power amplifier biased outside its safe operating area for the duty cycle used",
+    "resolution": "Bias point corrected to the datasheet-recommended value; PA recovered.",
+    "tags": [
+      "pa",
+      "thermal-runaway",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-074",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 PA thermal runaway during characterization",
+    "text": "Bench B1 PA thermal runaway during characterization PA case temperature climbing without stabilizing Sweep timed out Power amplifier biased outside its safe operating area for the duty cycle used Bias point compared against the datasheet SOA curve showed an out-of-spec setting. Bias point corrected to the datasheet-recommended value; PA recovered. pa thermal-runaway rf rf_lab",
+    "root_cause": "Power amplifier biased outside its safe operating area for the duty cycle used",
+    "resolution": "Bias point corrected to the datasheet-recommended value; PA recovered.",
+    "tags": [
+      "pa",
+      "thermal-runaway",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-075",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 PA thermal runaway during characterization",
+    "text": "Bench B4 PA thermal runaway during characterization PA case temperature climbing without stabilizing Sweep timed out Power amplifier biased outside its safe operating area for the duty cycle used Bias point compared against the datasheet SOA curve showed an out-of-spec setting. Bias point corrected to the datasheet-recommended value; PA recovered. pa thermal-runaway rf rf_lab",
+    "root_cause": "Power amplifier biased outside its safe operating area for the duty cycle used",
+    "resolution": "Bias point corrected to the datasheet-recommended value; PA recovered.",
+    "tags": [
+      "pa",
+      "thermal-runaway",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-076",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 VSA/VSG synchronization lost mid-measurement",
+    "text": "Bench B5 VSA/VSG synchronization lost mid-measurement Trigger sync error between VSA and VSG Measurement flagged invalid LAN trigger cable degraded, causing intermittent sync loss Swapping the trigger cable immediately resolved the sync error. Trigger cable replaced. vsa vsg sync rf rf_lab",
+    "root_cause": "LAN trigger cable degraded, causing intermittent sync loss",
+    "resolution": "Trigger cable replaced.",
+    "tags": [
+      "vsa",
+      "vsg",
+      "sync",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-077",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 VSA/VSG synchronization lost mid-measurement",
+    "text": "Bench B5 VSA/VSG synchronization lost mid-measurement Trigger sync error between VSA and VSG Measurement flagged invalid LAN trigger cable degraded, causing intermittent sync loss Swapping the trigger cable immediately resolved the sync error. Trigger cable replaced. vsa vsg sync rf rf_lab",
+    "root_cause": "LAN trigger cable degraded, causing intermittent sync loss",
+    "resolution": "Trigger cable replaced.",
+    "tags": [
+      "vsa",
+      "vsg",
+      "sync",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-078",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 VSA/VSG synchronization lost mid-measurement",
+    "text": "Bench B3 VSA/VSG synchronization lost mid-measurement Trigger sync error between VSA and VSG Measurement flagged invalid LAN trigger cable degraded, causing intermittent sync loss Swapping the trigger cable immediately resolved the sync error. Trigger cable replaced. vsa vsg sync rf rf_lab",
+    "root_cause": "LAN trigger cable degraded, causing intermittent sync loss",
+    "resolution": "Trigger cable replaced.",
+    "tags": [
+      "vsa",
+      "vsg",
+      "sync",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-079",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 measurement out of tolerance: calibration drift",
+    "text": "Bench B3 measurement out of tolerance: calibration drift S-parameter measurement outside expected tolerance band VNA calibration drifted past its recommended recalibration interval Cal-check standard measurement showed drift exceeding the tolerance band. VNA recalibrated with a fresh cal kit. calibration vna rf drift rf_lab",
+    "root_cause": "VNA calibration drifted past its recommended recalibration interval",
+    "resolution": "VNA recalibrated with a fresh cal kit.",
+    "tags": [
+      "calibration",
+      "vna",
+      "rf",
+      "drift",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-080",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 measurement out of tolerance: calibration drift",
+    "text": "Bench B3 measurement out of tolerance: calibration drift S-parameter measurement outside expected tolerance band VNA calibration drifted past its recommended recalibration interval Cal-check standard measurement showed drift exceeding the tolerance band. VNA recalibrated with a fresh cal kit. calibration vna rf drift rf_lab",
+    "root_cause": "VNA calibration drifted past its recommended recalibration interval",
+    "resolution": "VNA recalibrated with a fresh cal kit.",
+    "tags": [
+      "calibration",
+      "vna",
+      "rf",
+      "drift",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-081",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 measurement out of tolerance: calibration drift",
+    "text": "Bench B4 measurement out of tolerance: calibration drift S-parameter measurement outside expected tolerance band VNA calibration drifted past its recommended recalibration interval Cal-check standard measurement showed drift exceeding the tolerance band. VNA recalibrated with a fresh cal kit. calibration vna rf drift rf_lab",
+    "root_cause": "VNA calibration drifted past its recommended recalibration interval",
+    "resolution": "VNA recalibrated with a fresh cal kit.",
+    "tags": [
+      "calibration",
+      "vna",
+      "rf",
+      "drift",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-082",
+    "source": "ticket",
+    "bench_id": "B4",
+    "title": "Bench B4 load-pull tuner failed to reach target impedance",
+    "text": "Bench B4 load-pull tuner failed to reach target impedance Tuner position error Load-pull sweep aborted Mechanical tuner motor slipped, losing position calibration Tuner self-test after the failure confirmed a position calibration fault. Tuner re-homed and position-calibrated. load-pull tuner rf rf_lab",
+    "root_cause": "Mechanical tuner motor slipped, losing position calibration",
+    "resolution": "Tuner re-homed and position-calibrated.",
+    "tags": [
+      "load-pull",
+      "tuner",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-083",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 load-pull tuner failed to reach target impedance",
+    "text": "Bench B3 load-pull tuner failed to reach target impedance Tuner position error Load-pull sweep aborted Mechanical tuner motor slipped, losing position calibration Tuner self-test after the failure confirmed a position calibration fault. Tuner re-homed and position-calibrated. load-pull tuner rf rf_lab",
+    "root_cause": "Mechanical tuner motor slipped, losing position calibration",
+    "resolution": "Tuner re-homed and position-calibrated.",
+    "tags": [
+      "load-pull",
+      "tuner",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-084",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 load-pull tuner failed to reach target impedance",
+    "text": "Bench B2 load-pull tuner failed to reach target impedance Tuner position error Load-pull sweep aborted Mechanical tuner motor slipped, losing position calibration Tuner self-test after the failure confirmed a position calibration fault. Tuner re-homed and position-calibrated. load-pull tuner rf rf_lab",
+    "root_cause": "Mechanical tuner motor slipped, losing position calibration",
+    "resolution": "Tuner re-homed and position-calibrated.",
+    "tags": [
+      "load-pull",
+      "tuner",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-085",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 DPD training job crashed before convergence",
+    "text": "Bench B1 DPD training job crashed before convergence DPD training process terminated with no output model DPD training input capture included a transient outside the linear region Capture buffer inspection found a transient spike from a nearby PA startup. Capture window re-triggered after the transient cleared; training completed. dpd training rf rf_lab",
+    "root_cause": "DPD training input capture included a transient outside the linear region",
+    "resolution": "Capture window re-triggered after the transient cleared; training completed.",
+    "tags": [
+      "dpd",
+      "training",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-086",
+    "source": "ticket",
+    "bench_id": "B5",
+    "title": "Bench B5 DPD training job crashed before convergence",
+    "text": "Bench B5 DPD training job crashed before convergence DPD training process terminated with no output model DPD training input capture included a transient outside the linear region Capture buffer inspection found a transient spike from a nearby PA startup. Capture window re-triggered after the transient cleared; training completed. dpd training rf rf_lab",
+    "root_cause": "DPD training input capture included a transient outside the linear region",
+    "resolution": "Capture window re-triggered after the transient cleared; training completed.",
+    "tags": [
+      "dpd",
+      "training",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-087",
+    "source": "ticket",
+    "bench_id": "B3",
+    "title": "Bench B3 DPD training job crashed before convergence",
+    "text": "Bench B3 DPD training job crashed before convergence DPD training process terminated with no output model DPD training input capture included a transient outside the linear region Capture buffer inspection found a transient spike from a nearby PA startup. Capture window re-triggered after the transient cleared; training completed. dpd training rf rf_lab",
+    "root_cause": "DPD training input capture included a transient outside the linear region",
+    "resolution": "Capture window re-triggered after the transient cleared; training completed.",
+    "tags": [
+      "dpd",
+      "training",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-088",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 multi-instrument measurement desynchronized",
+    "text": "Bench B2 multi-instrument measurement desynchronized Timestamp misalignment between instruments in a combined measurement Reference clock distribution amplifier had a marginal output on one port Phase noise measurement isolated the marginal port on the distribution amp. Distribution amplifier replaced. sync reference-clock rf rf_lab",
+    "root_cause": "Reference clock distribution amplifier had a marginal output on one port",
+    "resolution": "Distribution amplifier replaced.",
+    "tags": [
+      "sync",
+      "reference-clock",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-089",
+    "source": "ticket",
+    "bench_id": "B2",
+    "title": "Bench B2 multi-instrument measurement desynchronized",
+    "text": "Bench B2 multi-instrument measurement desynchronized Timestamp misalignment between instruments in a combined measurement Reference clock distribution amplifier had a marginal output on one port Phase noise measurement isolated the marginal port on the distribution amp. Distribution amplifier replaced. sync reference-clock rf rf_lab",
+    "root_cause": "Reference clock distribution amplifier had a marginal output on one port",
+    "resolution": "Distribution amplifier replaced.",
+    "tags": [
+      "sync",
+      "reference-clock",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "LAB-090",
+    "source": "ticket",
+    "bench_id": "B1",
+    "title": "Bench B1 multi-instrument measurement desynchronized",
+    "text": "Bench B1 multi-instrument measurement desynchronized Timestamp misalignment between instruments in a combined measurement Reference clock distribution amplifier had a marginal output on one port Phase noise measurement isolated the marginal port on the distribution amp. Distribution amplifier replaced. sync reference-clock rf rf_lab",
+    "root_cause": "Reference clock distribution amplifier had a marginal output on one port",
+    "resolution": "Distribution amplifier replaced.",
+    "tags": [
+      "sync",
+      "reference-clock",
+      "rf",
+      "rf_lab"
+    ]
+  },
+  {
+    "id": "RB-001",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing fan degradation",
+    "text": "Diagnosing fan degradation Pipeline timed out after 300 seconds Temperature exceeded threshold Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: temperature rise consistently precedes timeout events by 30-90s. Likely root cause if confirmed: Cooling fan degradation reducing airflow across the DUT Pause the affected pipeline. Cooling fan replaced and airflow path cleaned. Verify with a rerun before closing the incident.",
+    "root_cause": "Cooling fan degradation reducing airflow across the DUT",
+    "resolution": "Cooling fan replaced and airflow path cleaned.",
+    "tags": [
+      "overheating",
+      "timeout",
+      "fan"
+    ]
+  },
+  {
+    "id": "RB-002",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing psu instability",
+    "text": "Diagnosing psu instability Test agent process crashed mid-run Bench power rail dipped below spec Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: crash timestamps align with psu rail voltage dips logged by the bench pdu. Likely root cause if confirmed: Power supply unit instability under sustained load Pause the affected pipeline. PSU replaced with a higher-headroom unit. Verify with a rerun before closing the incident.",
+    "root_cause": "Power supply unit instability under sustained load",
+    "resolution": "PSU replaced with a higher-headroom unit.",
+    "tags": [
+      "psu",
+      "crash",
+      "power"
+    ]
+  },
+  {
+    "id": "RB-003",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing dut disconnect",
+    "text": "Diagnosing dut disconnect Instrument reported DUT not responding Test aborted with comm error Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: connector inspection found partial seating after repeated thermal cycles. Likely root cause if confirmed: Loose DUT interconnect due to thermal cycling Pause the affected pipeline. Reseated connector and applied strain relief. Verify with a rerun before closing the incident.",
+    "root_cause": "Loose DUT interconnect due to thermal cycling",
+    "resolution": "Reseated connector and applied strain relief.",
+    "tags": [
+      "dut",
+      "connector",
+      "comm-loss"
+    ]
+  },
+  {
+    "id": "RB-004",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing cable issues",
+    "text": "Diagnosing cable issues Sporadic CRC errors on data link Retries spiking above baseline Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: time-domain reflectometry located a shield fault near the connector boot. Likely root cause if confirmed: Degraded RF cable with intermittent shielding fault Pause the affected pipeline. Cable replaced with a certified low-loss assembly. Verify with a rerun before closing the incident.",
+    "root_cause": "Degraded RF cable with intermittent shielding fault",
+    "resolution": "Cable replaced with a certified low-loss assembly.",
+    "tags": [
+      "cable",
+      "signal-integrity",
+      "intermittent"
+    ]
+  },
+  {
+    "id": "RB-005",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing sensor failure",
+    "text": "Diagnosing sensor failure Temperature sensor stuck at a fixed value Readings inconsistent with adjacent benches Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: cross-checked against a handheld reference meter; sensor confirmed dead. Likely root cause if confirmed: Failed temperature/humidity sensor module Pause the affected pipeline. Sensor module replaced. Verify with a rerun before closing the incident.",
+    "root_cause": "Failed temperature/humidity sensor module",
+    "resolution": "Sensor module replaced.",
+    "tags": [
+      "sensor",
+      "hardware-failure"
+    ]
+  },
+  {
+    "id": "RB-006",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing board overheating",
+    "text": "Diagnosing board overheating Board triggered thermal shutdown Pipeline timed out waiting for board response Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: thermal camera showed a hot spot at the heatsink mounting point. Likely root cause if confirmed: Inadequate heatsink contact after a board swap Pause the affected pipeline. Reapplied thermal paste and verified heatsink torque spec. Verify with a rerun before closing the incident.",
+    "root_cause": "Inadequate heatsink contact after a board swap",
+    "resolution": "Reapplied thermal paste and verified heatsink torque spec.",
+    "tags": [
+      "overheating",
+      "board",
+      "thermal"
+    ]
+  },
+  {
+    "id": "RB-007",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing thermal throttling",
+    "text": "Diagnosing thermal throttling Benchmark results below baseline Clock speed dropped mid-run Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: airflow measurement showed 60% reduction versus a clean-filter baseline. Likely root cause if confirmed: Thermal throttling from a clogged intake filter Pause the affected pipeline. Intake filter cleaned and airflow verified. Verify with a rerun before closing the incident.",
+    "root_cause": "Thermal throttling from a clogged intake filter",
+    "resolution": "Intake filter cleaned and airflow verified.",
+    "tags": [
+      "throttling",
+      "airflow",
+      "performance"
+    ]
+  },
+  {
+    "id": "RB-008",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing high humidity",
+    "text": "Diagnosing high humidity Intermittent contact resistance faults Lab humidity above spec overnight Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: facilities logs confirmed a dehumidifier outage overnight. Likely root cause if confirmed: HVAC dehumidifier fault allowed condensation on exposed contacts Pause the affected pipeline. Contacts cleaned and dried; dehumidifier unit repaired. Verify with a rerun before closing the incident.",
+    "root_cause": "HVAC dehumidifier fault allowed condensation on exposed contacts",
+    "resolution": "Contacts cleaned and dried; dehumidifier unit repaired.",
+    "tags": [
+      "humidity",
+      "condensation",
+      "facilities"
+    ]
+  },
+  {
+    "id": "RB-009",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing excessive temperature",
+    "text": "Diagnosing excessive temperature Multiple benches reporting elevated temperature Several pipelines timing out together Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: facility ticket confirmed an ahu compressor fault during the incident window. Likely root cause if confirmed: Lab HVAC failure raised ambient temperature lab-wide Pause the affected pipeline. HVAC serviced; benches given a cooldown period before rerun. Verify with a rerun before closing the incident.",
+    "root_cause": "Lab HVAC failure raised ambient temperature lab-wide",
+    "resolution": "HVAC serviced; benches given a cooldown period before rerun.",
+    "tags": [
+      "hvac",
+      "ambient",
+      "overheating"
+    ]
+  },
+  {
+    "id": "RB-010",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing unexpected motion",
+    "text": "Diagnosing unexpected motion Motion sensor triggered mid-measurement Measurement flagged as unstable Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: badge logs correlated the motion event with an after-hours access. Likely root cause if confirmed: Unauthorized bench access during a sensitive measurement window Pause the affected pipeline. Measurement rerun after hours with restricted access. Verify with a rerun before closing the incident.",
+    "root_cause": "Unauthorized bench access during a sensitive measurement window",
+    "resolution": "Measurement rerun after hours with restricted access.",
+    "tags": [
+      "motion",
+      "access-control",
+      "measurement"
+    ]
+  },
+  {
+    "id": "RB-011",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing lab door left open",
+    "text": "Diagnosing lab door left open Ambient temperature swing mid-run Calibration drift outside tolerance Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: facilities badge log showed the door held open for 40 minutes. Likely root cause if confirmed: Lab door propped open, disrupting climate-controlled airflow Pause the affected pipeline. Test rerun after re-establishing climate control; door closed. Verify with a rerun before closing the incident.",
+    "root_cause": "Lab door propped open, disrupting climate-controlled airflow",
+    "resolution": "Test rerun after re-establishing climate control; door closed.",
+    "tags": [
+      "airflow",
+      "facilities",
+      "calibration-drift"
+    ]
+  },
+  {
+    "id": "RB-012",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing pipeline timeout",
+    "text": "Diagnosing pipeline timeout Pipeline killed by CI timeout watchdog Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: stage timing breakdown showed the artifact-fetch stage 8x slower than baseline. Likely root cause if confirmed: Upstream dependency service degraded, slowing every stage Pause the affected pipeline. Pipeline rerun once the upstream service recovered. Verify with a rerun before closing the incident.",
+    "root_cause": "Upstream dependency service degraded, slowing every stage",
+    "resolution": "Pipeline rerun once the upstream service recovered.",
+    "tags": [
+      "timeout",
+      "ci",
+      "dependency"
+    ]
+  },
+  {
+    "id": "RB-013",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing agent crash",
+    "text": "Diagnosing agent crash Job marked failed with no logs after a fixed point Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: host syslog showed an oom-killer event matching the crash timestamp. Likely root cause if confirmed: Out-of-memory kill on the CI agent host Pause the affected pipeline. Job resource limits reduced; agent host memory increased. Verify with a rerun before closing the incident.",
+    "root_cause": "Out-of-memory kill on the CI agent host",
+    "resolution": "Job resource limits reduced; agent host memory increased.",
+    "tags": [
+      "crash",
+      "ci",
+      "oom"
+    ]
+  },
+  {
+    "id": "RB-014",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing build failure",
+    "text": "Diagnosing build failure Compilation error in a transitive dependency Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: diffing the lockfile against the last green build isolated the bumped package. Likely root cause if confirmed: Unpinned transitive dependency introduced a breaking change Pause the affected pipeline. Dependency pinned to the last known-good version. Verify with a rerun before closing the incident.",
+    "root_cause": "Unpinned transitive dependency introduced a breaking change",
+    "resolution": "Dependency pinned to the last known-good version.",
+    "tags": [
+      "build",
+      "dependency",
+      "regression"
+    ]
+  },
+  {
+    "id": "RB-015",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing storage exhaustion",
+    "text": "Diagnosing storage exhaustion Artifact upload failed with ENOSPC Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: disk usage audit found 40gb of stale caches from abandoned branches. Likely root cause if confirmed: CI runner disk filled by unrotated build caches Pause the affected pipeline. Stale caches purged; runner disk freed. Verify with a rerun before closing the incident.",
+    "root_cause": "CI runner disk filled by unrotated build caches",
+    "resolution": "Stale caches purged; runner disk freed.",
+    "tags": [
+      "storage",
+      "ci",
+      "disk-full"
+    ]
+  },
+  {
+    "id": "RB-016",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing docker failure",
+    "text": "Diagnosing docker failure Container exited immediately with code 125 Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: daemon logs showed a layer checksum mismatch on pull. Likely root cause if confirmed: Docker daemon on the runner hit a corrupted layer cache Pause the affected pipeline. Runner's Docker layer cache cleared and daemon restarted. Verify with a rerun before closing the incident.",
+    "root_cause": "Docker daemon on the runner hit a corrupted layer cache",
+    "resolution": "Runner's Docker layer cache cleared and daemon restarted.",
+    "tags": [
+      "docker",
+      "ci",
+      "container"
+    ]
+  },
+  {
+    "id": "RB-017",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing instrument comm loss",
+    "text": "Diagnosing instrument comm loss GPIB/VISA timeout mid-measurement Sweep aborted Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: adapter re-enumeration events found in the host's device log at the failure time. Likely root cause if confirmed: USB-GPIB adapter dropped enumeration under electrical noise Pause the affected pipeline. Adapter moved to a shielded USB hub; sweep rerun successfully. Verify with a rerun before closing the incident.",
+    "root_cause": "USB-GPIB adapter dropped enumeration under electrical noise",
+    "resolution": "Adapter moved to a shielded USB hub; sweep rerun successfully.",
+    "tags": [
+      "instrument",
+      "comm-loss",
+      "gpib"
+    ]
+  },
+  {
+    "id": "RB-018",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing ads job failure",
+    "text": "Diagnosing ads job failure ADS job completed but output failed schema validation Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: job log showed the macro silently returning null instead of erroring. Likely root cause if confirmed: ADS template referenced a deprecated measurement macro Pause the affected pipeline. Template updated to the current macro; historical data reprocessed. Verify with a rerun before closing the incident.",
+    "root_cause": "ADS template referenced a deprecated measurement macro",
+    "resolution": "Template updated to the current macro; historical data reprocessed.",
+    "tags": [
+      "ads",
+      "validation",
+      "template"
+    ]
+  },
+  {
+    "id": "RB-019",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing simulation crash",
+    "text": "Diagnosing simulation crash Simulation process terminated unexpectedly Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: memory profiling showed linear growth with sweep point count, never released. Likely root cause if confirmed: Simulation engine memory leak triggered on sweeps over 10k points Pause the affected pipeline. Sweep chunked into smaller batches as a workaround pending a vendor patch. Verify with a rerun before closing the incident.",
+    "root_cause": "Simulation engine memory leak triggered on sweeps over 10k points",
+    "resolution": "Sweep chunked into smaller batches as a workaround pending a vendor patch.",
+    "tags": [
+      "simulation",
+      "crash",
+      "memory-leak"
+    ]
+  },
+  {
+    "id": "RB-020",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing data corruption",
+    "text": "Diagnosing data corruption Checksum mismatch on stored measurement data Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: storage array logs showed a failover event during the write window. Likely root cause if confirmed: Network storage write was interrupted by a switch failover Pause the affected pipeline. Corrupted dataset discarded; measurement rerun after failover resolved. Verify with a rerun before closing the incident.",
+    "root_cause": "Network storage write was interrupted by a switch failover",
+    "resolution": "Corrupted dataset discarded; measurement rerun after failover resolved.",
+    "tags": [
+      "data-corruption",
+      "storage",
+      "integrity"
+    ]
+  },
+  {
+    "id": "RB-021",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing configuration mismatch",
+    "text": "Diagnosing configuration mismatch Test expected config version N, bench reported N-1 Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: sync job logs showed a permissions error suppressed by a broad except clause. Likely root cause if confirmed: Bench configuration sync job silently failed for one bench Pause the affected pipeline. Configuration manually resynced; sync job's error handling fixed. Verify with a rerun before closing the incident.",
+    "root_cause": "Bench configuration sync job silently failed for one bench",
+    "resolution": "Configuration manually resynced; sync job's error handling fixed.",
+    "tags": [
+      "configuration",
+      "sync",
+      "software-bug"
+    ]
+  },
+  {
+    "id": "RB-022",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing driver incompatibility",
+    "text": "Diagnosing driver incompatibility Driver failed to initialize after a Windows update Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: driver vendor confirmed the incompatibility with the patch's kb number. Likely root cause if confirmed: OS security patch broke a legacy driver's kernel interface Pause the affected pipeline. Driver updated to the vendor's patched build. Verify with a rerun before closing the incident.",
+    "root_cause": "OS security patch broke a legacy driver's kernel interface",
+    "resolution": "Driver updated to the vendor's patched build.",
+    "tags": [
+      "driver",
+      "os-patch",
+      "compatibility"
+    ]
+  },
+  {
+    "id": "RB-023",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing broken dependency",
+    "text": "Diagnosing broken dependency Import error at test harness startup Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: stack trace pointed to a removed symbol in the updated library. Likely root cause if confirmed: Shared library updated lab-wide without a compatibility check Pause the affected pipeline. Harness pinned to the previous library version until migrated. Verify with a rerun before closing the incident.",
+    "root_cause": "Shared library updated lab-wide without a compatibility check",
+    "resolution": "Harness pinned to the previous library version until migrated.",
+    "tags": [
+      "dependency",
+      "software-bug",
+      "regression"
+    ]
+  },
+  {
+    "id": "RB-024",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing invalid firmware deployment",
+    "text": "Diagnosing invalid firmware deployment DUT failed to enumerate after flashing Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: image metadata confirmed a hardware-revision mismatch. Likely root cause if confirmed: Firmware image built for the wrong hardware revision Pause the affected pipeline. Correct firmware image reflashed; DUT recovered. Verify with a rerun before closing the incident.",
+    "root_cause": "Firmware image built for the wrong hardware revision",
+    "resolution": "Correct firmware image reflashed; DUT recovered.",
+    "tags": [
+      "firmware",
+      "deployment",
+      "dut"
+    ]
+  },
+  {
+    "id": "RB-025",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing pa thermal runaway",
+    "text": "Diagnosing pa thermal runaway PA case temperature climbing without stabilizing Sweep timed out Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: bias point compared against the datasheet soa curve showed an out-of-spec setting. Likely root cause if confirmed: Power amplifier biased outside its safe operating area for the duty cycle used Pause the affected pipeline. Bias point corrected to the datasheet-recommended value; PA recovered. Verify with a rerun before closing the incident.",
+    "root_cause": "Power amplifier biased outside its safe operating area for the duty cycle used",
+    "resolution": "Bias point corrected to the datasheet-recommended value; PA recovered.",
+    "tags": [
+      "pa",
+      "thermal-runaway",
+      "rf"
+    ]
+  },
+  {
+    "id": "RB-026",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing vsa vsg comm failure",
+    "text": "Diagnosing vsa vsg comm failure Trigger sync error between VSA and VSG Measurement flagged invalid Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: swapping the trigger cable immediately resolved the sync error. Likely root cause if confirmed: LAN trigger cable degraded, causing intermittent sync loss Pause the affected pipeline. Trigger cable replaced. Verify with a rerun before closing the incident.",
+    "root_cause": "LAN trigger cable degraded, causing intermittent sync loss",
+    "resolution": "Trigger cable replaced.",
+    "tags": [
+      "vsa",
+      "vsg",
+      "sync",
+      "rf"
+    ]
+  },
+  {
+    "id": "RB-027",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing calibration drift",
+    "text": "Diagnosing calibration drift S-parameter measurement outside expected tolerance band Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: cal-check standard measurement showed drift exceeding the tolerance band. Likely root cause if confirmed: VNA calibration drifted past its recommended recalibration interval Pause the affected pipeline. VNA recalibrated with a fresh cal kit. Verify with a rerun before closing the incident.",
+    "root_cause": "VNA calibration drifted past its recommended recalibration interval",
+    "resolution": "VNA recalibrated with a fresh cal kit.",
+    "tags": [
+      "calibration",
+      "vna",
+      "rf",
+      "drift"
+    ]
+  },
+  {
+    "id": "RB-028",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing load pull setup failure",
+    "text": "Diagnosing load pull setup failure Tuner position error Load-pull sweep aborted Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: tuner self-test after the failure confirmed a position calibration fault. Likely root cause if confirmed: Mechanical tuner motor slipped, losing position calibration Pause the affected pipeline. Tuner re-homed and position-calibrated. Verify with a rerun before closing the incident.",
+    "root_cause": "Mechanical tuner motor slipped, losing position calibration",
+    "resolution": "Tuner re-homed and position-calibrated.",
+    "tags": [
+      "load-pull",
+      "tuner",
+      "rf"
+    ]
+  },
+  {
+    "id": "RB-029",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing dpd training job crash",
+    "text": "Diagnosing dpd training job crash DPD training process terminated with no output model Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: capture buffer inspection found a transient spike from a nearby pa startup. Likely root cause if confirmed: DPD training input capture included a transient outside the linear region Pause the affected pipeline. Capture window re-triggered after the transient cleared; training completed. Verify with a rerun before closing the incident.",
+    "root_cause": "DPD training input capture included a transient outside the linear region",
+    "resolution": "Capture window re-triggered after the transient cleared; training completed.",
+    "tags": [
+      "dpd",
+      "training",
+      "rf"
+    ]
+  },
+  {
+    "id": "RB-030",
+    "source": "runbook",
+    "bench_id": null,
+    "title": "Diagnosing measurement sync failure",
+    "text": "Diagnosing measurement sync failure Timestamp misalignment between instruments in a combined measurement Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench. Look for: phase noise measurement isolated the marginal port on the distribution amp. Likely root cause if confirmed: Reference clock distribution amplifier had a marginal output on one port Pause the affected pipeline. Distribution amplifier replaced. Verify with a rerun before closing the incident.",
+    "root_cause": "Reference clock distribution amplifier had a marginal output on one port",
+    "resolution": "Distribution amplifier replaced.",
+    "tags": [
+      "sync",
+      "reference-clock",
+      "rf"
+    ]
+  }
+]

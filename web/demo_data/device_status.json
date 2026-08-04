@@ -1,0 +1,68 @@
+[
+  {
+    "device_id": "arduino-unoq",
+    "display_name": "Arduino UNO Q",
+    "type": "sensor_node",
+    "status": "simulated",
+    "role": "Streams bench temperature/humidity/motion; drives LED + buzzer",
+    "mode": "simulated",
+    "last_seen": "2026-08-04T01:20:18.705399Z",
+    "metrics": {},
+    "notes": ""
+  },
+  {
+    "device_id": "ai-pc",
+    "display_name": "AI PC (this host)",
+    "type": "compute",
+    "status": "online",
+    "role": "Runs Agents 1-4, orchestration, dashboard backend",
+    "mode": "real",
+    "last_seen": "2026-08-04T01:20:18.705399Z",
+    "metrics": {},
+    "notes": ""
+  },
+  {
+    "device_id": "cirrascale-llm",
+    "display_name": "Cirrascale AI Suite (Llama-3.3-70B)",
+    "type": "llm_provider",
+    "status": "simulated",
+    "role": "Grounded root-cause reasoning (Agent 2) and response drafting (Agent 3)",
+    "mode": "simulated",
+    "last_seen": "2026-08-04T01:20:18.705399Z",
+    "metrics": {},
+    "notes": ""
+  },
+  {
+    "device_id": "cloud-ai-100",
+    "display_name": "Qualcomm Cloud AI 100",
+    "type": "cloud_accelerator",
+    "status": "simulated",
+    "role": "Deferred deep-reasoning pass (stretch goal, not wired yet)",
+    "mode": "simulated",
+    "last_seen": "2026-08-04T01:20:18.705399Z",
+    "metrics": {},
+    "notes": ""
+  },
+  {
+    "device_id": "web-dashboard",
+    "display_name": "GitHub Web Dashboard",
+    "type": "dashboard",
+    "status": "online",
+    "role": "Live + demo-replay command center",
+    "mode": "real",
+    "last_seen": "2026-08-04T01:20:18.705399Z",
+    "metrics": {},
+    "notes": ""
+  },
+  {
+    "device_id": "actuator",
+    "display_name": "LED / Buzzer Actuator",
+    "type": "actuator",
+    "status": "simulated",
+    "role": "Physical incident signaling",
+    "mode": "simulated",
+    "last_seen": "2026-08-04T01:20:18.705399Z",
+    "metrics": {},
+    "notes": ""
+  }
+]
