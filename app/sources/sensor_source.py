@@ -8,11 +8,14 @@ interface, never on which backend is active (`config.sensor_source`).
 from __future__ import annotations
 
 import abc
+import logging
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from app.config import Settings
 from app.contracts import SensorReading
+
+logger = logging.getLogger("labmate.sensor")
 
 DEFAULT_BENCH_IDS = ("B1", "B2", "B3")
 
@@ -123,35 +126,64 @@ class SimulatedSensorSource(SensorSource):
 
 
 class RealSensorSource(SensorSource):
-    """Reads `SensorReading` JSON lines streamed by the UNO Q sketch.
+    """Reads sensor_reading frames from the UNO Q firmware JSON protocol.
 
-    See `arduino/labmate_sensor_node/labmate_sensor_node.ino` -- it prints
-    one JSON object per line over serial matching this contract exactly.
+    The firmware emits newline-delimited JSON with a versioned envelope:
+      {"v":1,"type":"sensor_reading","bench_id":"B3","temperature_c":24.6,...}
+
+    Frames with null temperature/humidity (DHT failure) are stored with
+    the last known good values so Agent 1 still gets a reading -- the
+    degraded status is logged but doesn't drop the frame entirely.
     """
 
     def __init__(self, port: str, baud_rate: int) -> None:
         try:
             import serial  # type: ignore[import-untyped]
-        except ImportError as exc:  # pragma: no cover - exercised only with real hardware
+            _ = serial  # confirm import works
+        except ImportError as exc:  # pragma: no cover
             raise RuntimeError(
                 "RealSensorSource requires pyserial ('pip install pyserial') and a "
                 "connected Arduino UNO Q. Set SENSOR_SOURCE=simulated to run without hardware."
             ) from exc
-        self._serial = serial.Serial(port, baud_rate, timeout=1)
+        from app.sources.arduino_connection import get_connection
+        self._conn = get_connection(port, baud_rate)
+        self._pending: list[SensorReading] = []
+        self._last_temp: float = 24.0
+        self._last_humidity: float = 40.0
+        self._conn.add_sensor_callback(self._on_frame)
+
+    def _on_frame(self, frame: dict) -> None:
+        """Called by ArduinoConnection for every sensor_reading frame."""
+        bench_id = frame.get("bench_id", "B3")
+        temp = frame.get("temperature_c")
+        humidity = frame.get("humidity_pct")
+        motion = bool(frame.get("motion", False))
+
+        # DHT failure -> null values; keep last known good so Agent 1
+        # still has a reading to evaluate.
+        if temp is None or humidity is None:
+            logger.warning("arduino DHT degraded bench=%s errors=%s",
+                           bench_id, frame.get("errors", []))
+            temp = self._last_temp
+            humidity = self._last_humidity
+        else:
+            self._last_temp = float(temp)
+            self._last_humidity = float(humidity)
+
+        self._pending.append(SensorReading(
+            bench_id=bench_id,
+            temperature_c=round(float(temp), 2),
+            humidity_pct=round(float(humidity), 2),
+            motion=motion,
+        ))
 
     def tick(self) -> list[SensorReading]:
-        import json
-
-        readings: list[SensorReading] = []
-        while self._serial.in_waiting:
-            line = self._serial.readline().decode("utf-8", errors="ignore").strip()
-            if not line:
-                continue
-            try:
-                readings.append(SensorReading.model_validate(json.loads(line)))
-            except (ValueError, TypeError):
-                continue  # malformed line from the board -- skip, don't crash the loop
+        self._conn.drain()
+        readings, self._pending = self._pending, []
         return readings
+
+    def is_connected(self) -> bool:
+        return self._conn.is_connected()
 
 
 def get_sensor_source(settings: Settings) -> SensorSource:

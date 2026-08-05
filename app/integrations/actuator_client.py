@@ -48,30 +48,35 @@ class ConsoleActuatorProvider:
 
 
 class ArduinoActuatorProvider:
-    """Sends `LED <COLOR>` / `BUZZER <ON|OFF>` commands over serial,
-    matching the command grammar the UNO Q sketch parses."""
+    """Sends set_actuator JSON commands to the UNO Q firmware and waits
+    for the command_ack response. Uses the shared ArduinoConnection so
+    sensor reads and actuator writes share one serial port."""
 
     name = "arduino"
 
     def __init__(self, port: str, baud_rate: int) -> None:
         try:
             import serial  # type: ignore[import-untyped]
-        except ImportError as exc:  # pragma: no cover - exercised only with real hardware
+            _ = serial
+        except ImportError as exc:  # pragma: no cover
             raise RuntimeError(
                 "ArduinoActuatorProvider requires pyserial ('pip install pyserial') and a "
                 "connected Arduino UNO Q. Set ACTUATOR_MODE=simulated to run without hardware."
             ) from exc
-        self._serial = serial.Serial(port, baud_rate, timeout=1)
+        from app.sources.arduino_connection import get_connection
+        self._conn = get_connection(port, baud_rate)
 
     def set_led(self, color: str) -> dict:
         if color not in VALID_LED_COLORS:
             raise ValueError(f"invalid LED color: {color!r}")
-        self._serial.write(f"LED {color.upper()}\n".encode("utf-8"))
-        return {"status": "triggered", "color": color}
+        ack = self._conn.send_set_actuator(led=color)
+        status = "triggered" if ack.get("status") == "applied" else ack.get("status", "error")
+        return {"status": status, "color": color, "ack": ack}
 
     def set_buzzer(self, on: bool) -> dict:
-        self._serial.write(f"BUZZER {'ON' if on else 'OFF'}\n".encode("utf-8"))
-        return {"status": "triggered", "buzzer": "on" if on else "off"}
+        ack = self._conn.send_set_actuator(buzzer=on)
+        status = "triggered" if ack.get("status") == "applied" else ack.get("status", "error")
+        return {"status": status, "buzzer": "on" if on else "off", "ack": ack}
 
 
 def get_actuator_provider(settings: Settings) -> ActuatorProvider:

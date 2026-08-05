@@ -8,6 +8,8 @@ it directly.
 from __future__ import annotations
 
 import logging
+import threading
+import time
 
 from app.agents.agent1_detect import Agent1Detector
 from app.agents.agent2_investigate import Agent2Investigator
@@ -38,6 +40,7 @@ logger = logging.getLogger("labmate.orchestrator")
 
 BENCH_IDS = ("B1", "B2", "B3")
 _INCIDENT_COOLDOWN_SECONDS = 60.0
+_BACKGROUND_POLL_SECONDS = 2.0  # real-hardware polling interval
 
 # Severity ordering for cooldown upgrade logic (higher index = higher severity)
 _SEVERITY_RANK = {Severity.INFO: 0, Severity.WARNING: 1, Severity.FAILURE: 2, Severity.CRITICAL: 3}
@@ -82,6 +85,59 @@ class Orchestrator:
 
         self._register_devices()
         self.health_service.recompute_all(list(BENCH_IDS))
+
+        # Background polling: when real hardware is connected the dashboard
+        # updates continuously without needing the "Run Investigation" button.
+        # Only start if we actually got a real sensor source (not a fallback).
+        self._stop_bg = threading.Event()
+        self._bg_thread: threading.Thread | None = None
+        from app.sources.sensor_source import RealSensorSource
+        if isinstance(self.sensor_source, RealSensorSource):
+            self._start_background_poll()
+
+    # -- background polling (real hardware mode) ----------------------------
+
+    def _start_background_poll(self) -> None:
+        def _loop() -> None:
+            while not self._stop_bg.is_set():
+                try:
+                    self.tick()
+                except Exception as exc:
+                    logger.warning("background tick error: %s", exc)
+                self._refresh_hardware_device_status()
+                time.sleep(_BACKGROUND_POLL_SECONDS)
+
+        self._bg_thread = threading.Thread(target=_loop, daemon=True, name="labmate-bg-poll")
+        self._bg_thread.start()
+        logger.info("background polling started interval=%.1fs", _BACKGROUND_POLL_SECONDS)
+
+    def stop(self) -> None:
+        """Cleanly stop the background polling thread (called on app shutdown)."""
+        self._stop_bg.set()
+
+    def _refresh_hardware_device_status(self) -> None:
+        """Re-checks the real Arduino connection every poll and updates the
+        dashboard's device roster accordingly, instead of leaving it frozen
+        at whatever was true when the orchestrator started. Covers both the
+        sensor node entry and the actuator entry, since they share one
+        physical connection."""
+        is_live = self.sensor_source.is_connected()
+        new_status = "online" if is_live else "offline"
+
+        device = self.store.get("device", "arduino-unoq", DeviceStatus)
+        if device is not None and device.status != new_status:
+            device.status = new_status
+            if is_live:
+                device.last_seen = utcnow()
+            self.store.save_device(device)
+
+        if self.settings.actuator_mode == "real":
+            actuator = self.store.get("device", "actuator", DeviceStatus)
+            if actuator is not None and actuator.status != new_status:
+                actuator.status = new_status
+                if is_live:
+                    actuator.last_seen = utcnow()
+                self.store.save_device(actuator)
 
     # -- device roster ------------------------------------------------------
 

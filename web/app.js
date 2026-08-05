@@ -141,15 +141,38 @@ async function refreshAll() {
 
 // -- mode + polling -----------------------------------------------------------
 
+let _sseSource = null;
+
+function _startSse() {
+  if (_sseSource) { _sseSource.close(); _sseSource = null; }
+  _sseSource = new EventSource(apiUrl("/api/sensors/stream"));
+  _sseSource.onmessage = (e) => {
+    try {
+      state.sensors = JSON.parse(e.data);
+      renderSensors();
+    } catch (_) {}
+  };
+  _sseSource.onerror = () => {
+    _sseSource.close();
+    _sseSource = null;
+  };
+}
+
+function _stopSse() {
+  if (_sseSource) { _sseSource.close(); _sseSource = null; }
+}
+
 function setMode(mode) {
   state.mode = mode;
   localStorage.setItem("labmate_mode", mode);
   document.getElementById("mode-demo-btn").classList.toggle("active", mode === "demo");
   document.getElementById("mode-live-btn").classList.toggle("active", mode === "live");
   if (pollHandle) clearInterval(pollHandle);
+  _stopSse();
   refreshAll();
   if (mode === "live") {
     pollHandle = setInterval(refreshAll, window.LABMATE_CONFIG.pollIntervalMs);
+    _startSse();
   }
 }
 
@@ -185,6 +208,7 @@ function render() {
   renderBenchHealth();
   renderSensors();
   renderCurrentIncident();
+  renderExplainability();
   renderTimeline();
   renderRootCause();
   renderSimilar();
@@ -261,6 +285,45 @@ function renderSensors() {
     )
     .join("");
   el.innerHTML = `<table><thead><tr><th>Bench</th><th>Temp</th><th>Humidity</th><th>Motion</th><th>At</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderExplainability() {
+  const el = document.getElementById("explainability");
+  const ex = state.explanation;
+  if (!ex) {
+    el.innerHTML = `<div class="empty-state">No explanation yet -- run an investigation first.</div>`;
+    return;
+  }
+  const factors = ex.confidence_factors || {};
+  const factorRows = Object.entries(factors)
+    .map(([k, v]) => `<tr><td>${k.replace(/_/g, " ")}</td><td>${(v * 100).toFixed(0)}%</td></tr>`)
+    .join("");
+  const evidence = (ex.rag_evidence || []).map(e => `<li>${e}</li>`).join("");
+  el.innerHTML = `
+    <p><strong>Severity reason:</strong> ${ex.severity_reason || "--"}</p>
+    <div class="explain-row">
+      <span class="explain-label">Physical signal</span>
+      <span>${ex.physical_reason || "none"}</span>
+    </div>
+    <div class="explain-row">
+      <span class="explain-label">Digital signal</span>
+      <span>${ex.digital_reason || "none"}</span>
+    </div>
+    <div class="explain-row">
+      <span class="explain-label">Time gap</span>
+      <span>${ex.time_gap_seconds != null ? ex.time_gap_seconds.toFixed(1) + "s" : "--"}</span>
+    </div>
+    <div class="explain-row">
+      <span class="explain-label">Bench match</span>
+      <span>${ex.bench_match ? "yes" : "no"}</span>
+    </div>
+    <div class="explain-row">
+      <span class="explain-label">Correlation confidence</span>
+      <span>${(ex.correlation_confidence * 100).toFixed(0)}%</span>
+    </div>
+    ${factorRows ? `<table style="margin-top:8px"><thead><tr><th>Factor</th><th>Score</th></tr></thead><tbody>${factorRows}</tbody></table>` : ""}
+    ${evidence ? `<p style="margin-top:8px"><strong>RAG evidence used:</strong></p><ul style="font-size:0.8rem;color:var(--muted);padding-left:16px">${evidence}</ul>` : ""}
+  `;
 }
 
 function renderCurrentIncident() {

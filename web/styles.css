@@ -216,6 +216,15 @@ pre.json-view {
 
 .empty-state { color: var(--muted); font-size: 0.85rem; font-style: italic; }
 
+.explain-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.83rem;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--panel-border);
+}
+.explain-label { color: var(--muted); }
+
 footer {
   text-align: center;
   padding: 20px;

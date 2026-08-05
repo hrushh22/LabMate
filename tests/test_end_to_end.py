@@ -145,6 +145,7 @@ def test_bug5_sensor_source_failure_falls_back_to_simulated(settings):
     o = Orchestrator(bad_settings)
     from app.sources.sensor_source import SimulatedSensorSource
     assert isinstance(o.sensor_source, SimulatedSensorSource)
+    o.stop()
     o.store.close()
 
 

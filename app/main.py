@@ -6,11 +6,13 @@ database and mock LLM backend without touching a shared global.
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -53,7 +55,17 @@ class FeedbackRequest(BaseModel):
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    app = FastAPI(title="LabMate", description="Autonomous AI Incident Commander for Engineering Labs")
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        yield
+        app.state.orchestrator.stop()
+
+    app = FastAPI(
+        title="LabMate",
+        description="Autonomous AI Incident Commander for Engineering Labs",
+        lifespan=lifespan,
+    )
     app.state.orchestrator = Orchestrator(settings)
 
     app.add_middleware(
@@ -110,6 +122,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             latest_by_bench.setdefault(reading.bench_id, reading)
         return [r.model_dump(mode="json") for r in latest_by_bench.values()]
 
+    @app.get("/api/sensors/stream")
+    def stream_sensors(request: Request):
+        """Server-Sent Events stream of live sensor readings.
+        The dashboard subscribes to this in Live mode so the Sensor panel
+        updates in real time without polling."""
+        import asyncio, json as _json
+
+        o = orch(request)
+
+        async def _generate():
+            while True:
+                if await request.is_disconnected():
+                    break
+                latest_by_bench = {}
+                for reading in o.store.latest_sensor_readings(limit=200):
+                    latest_by_bench.setdefault(reading.bench_id, reading)
+                data = _json.dumps([r.model_dump(mode="json") for r in latest_by_bench.values()])
+                yield f"data: {data}\n\n"
+                await asyncio.sleep(2)
+
+        return StreamingResponse(_generate(), media_type="text/event-stream")
+
     @app.get("/api/logs/latest")
     def get_latest_logs(request: Request, limit: int = 20):
         return [e.model_dump(mode="json") for e in orch(request).store.latest_log_events(limit=limit)]
@@ -117,9 +151,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/demo/inject/sensor")
     def inject_sensor(body: InjectSensorRequest, request: Request):
         o = orch(request)
-        reading = o.inject_sensor_anomaly(
-            body.bench_id, temperature_c=body.temperature_c, humidity_pct=body.humidity_pct, motion=body.motion
-        )
+        try:
+            reading = o.inject_sensor_anomaly(
+                body.bench_id, temperature_c=body.temperature_c, humidity_pct=body.humidity_pct, motion=body.motion
+            )
+        except NotImplementedError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         return reading.model_dump(mode="json")
 
     @app.post("/api/demo/inject/log")
