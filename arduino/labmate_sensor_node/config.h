@@ -19,10 +19,11 @@
 #define LABMATE_PIN_PIR_INPUT D3
 #define LABMATE_PIN_LED_RED D5
 #define LABMATE_PIN_LED_GREEN D6
-#define LABMATE_PIN_LED_BLUE D9
+#define LABMATE_PIN_LED_YELLOW D9
 #define LABMATE_PIN_BUZZER D10
 
-// 0: common-cathode (HIGH is on); 1: common-anode (LOW is on).
+// 0: active-high LEDs (long leg through resistor to pin, short leg to GND).
+// 1: active-low outputs. The default is correct for separate status LEDs.
 #define LABMATE_LED_COMMON_ANODE 0
 
 // Override after the UNO Q MCU-to-MPU bridge Stream has been confirmed.

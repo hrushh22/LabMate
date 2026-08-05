@@ -1,9 +1,10 @@
 # LabMate sensor node firmware
 
 This sketch is LabMate's deterministic hardware boundary for Bench B3. It reads
-a DHT22 and HC-SR501 PIR, drives an RGB LED (and optional buzzer), and exchanges
-newline-delimited JSON with the host. Incident thresholds, correlation, recovery
-policy, networking, and wall-clock timestamps remain host responsibilities.
+a DHT22 and HC-SR501 PIR, drives separate red, green, and yellow status LEDs (and
+an optional buzzer), and exchanges newline-delimited JSON with the host. Incident
+thresholds, correlation, recovery policy, networking, and wall-clock timestamps
+remain host responsibilities.
 
 ## Target and transport note
 
@@ -37,14 +38,15 @@ first power-up.
 |---|---|---:|---|
 | DHT22 | data | D2 | Add a 4.7-10 kOhm pull-up to 3.3 V if absent on the module. |
 | HC-SR501 | output | D3 | Confirm the module output does not exceed 3.3 V. |
-| RGB LED | red | D5 | Use a separate 220-330 Ohm resistor. |
-| RGB LED | green | D6 | Use a separate 220-330 Ohm resistor. |
-| RGB LED | blue | D9 | Use a separate 220-330 Ohm resistor. |
+| Red LED | anode (long leg) | D5 | Use a separate 220-330 Ohm resistor; cathode goes to GND. |
+| Green LED | anode (long leg) | D6 | Use a separate 220-330 Ohm resistor; cathode goes to GND. |
+| Yellow LED | anode (long leg) | D9 | Use a separate 220-330 Ohm resistor; cathode goes to GND. |
 | Buzzer | signal | D10 | Disabled by default; add a driver transistor if required. |
 
-UNO Q GPIO uses 3.3 V logic. Verify sensor supply and signal levels, RGB LED
-polarity, resistor values, and buzzer current before wiring. The default LED is
-common-cathode; set `LABMATE_LED_COMMON_ANODE` to `1` for common-anode wiring.
+UNO Q GPIO uses 3.3 V logic. Verify sensor supply and signal levels, LED
+polarity, resistor values, and buzzer current before wiring. The default is
+active-high for separate LEDs: each long leg connects to its configured pin
+through its own resistor and each short leg connects to GND.
 
 ## Configuration
 
@@ -52,7 +54,7 @@ Edit `config.h` for normal board configuration:
 
 - identity: `LABMATE_BENCH_ID`, `LABMATE_DEVICE_ID`;
 - pins: the `LABMATE_PIN_*` definitions;
-- capabilities: DHT22, PIR, RGB LED, buzzer, and JSON debug flags;
+- capabilities: DHT22, PIR, status LEDs, buzzer, and JSON debug flags;
 - polarity, serial baud, sample intervals, debounce, and protocol limits.
 
 The buzzer is set safe/off before other outputs. Debug output is disabled by

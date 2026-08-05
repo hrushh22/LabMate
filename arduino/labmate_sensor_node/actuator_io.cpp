@@ -15,7 +15,7 @@ void ActuatorIO::begin() {
 #if LABMATE_ENABLE_RGB_LED
   pinMode(LABMATE_PIN_LED_RED, OUTPUT);
   pinMode(LABMATE_PIN_LED_GREEN, OUTPUT);
-  pinMode(LABMATE_PIN_LED_BLUE, OUTPUT);
+  pinMode(LABMATE_PIN_LED_YELLOW, OUTPUT);
 #endif
   setLed(LedState::Off);
 }
@@ -32,11 +32,9 @@ void ActuatorIO::writeLedChannel(uint8_t pin, bool enabled) {
 
 void ActuatorIO::setLed(LedState state) {
 #if LABMATE_ENABLE_RGB_LED
-  const bool red = state == LedState::Red || state == LedState::Yellow;
-  const bool green = state == LedState::Green || state == LedState::Yellow;
-  writeLedChannel(LABMATE_PIN_LED_RED, red);
-  writeLedChannel(LABMATE_PIN_LED_GREEN, green);
-  writeLedChannel(LABMATE_PIN_LED_BLUE, false);
+  writeLedChannel(LABMATE_PIN_LED_RED, state == LedState::Red);
+  writeLedChannel(LABMATE_PIN_LED_GREEN, state == LedState::Green);
+  writeLedChannel(LABMATE_PIN_LED_YELLOW, state == LedState::Yellow);
 #endif
   ledState_ = state;
 }
