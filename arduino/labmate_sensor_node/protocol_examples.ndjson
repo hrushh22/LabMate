@@ -1,0 +1,5 @@
+{"v":1,"type":"device_status","device_id":"labmate-b3-stm32-01","bench_id":"B3","uptime_ms":500,"firmware_version":"0.1.0","state":"ready","enabled":{"dht22":true,"pir":true,"rgb_led":true,"buzzer":false},"status":"ok","errors":[]}
+{"v":1,"type":"sensor_reading","device_id":"labmate-b3-stm32-01","bench_id":"B3","seq":0,"uptime_ms":2000,"temperature_c":24.6,"humidity_pct":43.1,"motion":false,"status":"ok","errors":[]}
+{"v":1,"type":"sensor_reading","device_id":"labmate-b3-stm32-01","bench_id":"B3","seq":1,"uptime_ms":4000,"temperature_c":null,"humidity_pct":null,"motion":false,"status":"degraded","errors":["DHT_READ_FAILED"]}
+{"v":1,"type":"set_actuator","command_id":"resp-inc-0007-01","led":"red","buzzer":false}
+{"v":1,"type":"command_ack","device_id":"labmate-b3-stm32-01","bench_id":"B3","command_id":"resp-inc-0007-01","status":"applied","led":"red","buzzer":false,"error":null}

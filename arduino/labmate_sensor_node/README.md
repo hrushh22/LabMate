@@ -1,60 +1,138 @@
-# LabMate Sensor Node -- Arduino UNO Q
+# LabMate sensor node firmware
 
-Hand-written sketch (see `labmate_sensor_node.ino` for why -- QUAD's
-Arduino codegen has a known gap, tracked as G6). Streams bench telemetry
-over serial and accepts LED/buzzer commands from the host.
+This sketch is LabMate's deterministic hardware boundary for Bench B3. It reads
+a DHT22 and HC-SR501 PIR, drives an RGB LED (and optional buzzer), and exchanges
+newline-delimited JSON with the host. Incident thresholds, correlation, recovery
+policy, networking, and wall-clock timestamps remain host responsibilities.
 
-## Wiring
+## Target and transport note
 
-| Component | Pin | Notes |
-|---|---|---|
-| DHT22 temperature/humidity | D2 | needs a 10k pull-up resistor to 5V on the data line |
-| PIR motion sensor (OUT) | D3 | tie low via the module's own pull-down if unused, or a floating pin will report spurious motion |
-| RGB LED, red leg | D5 (PWM) | through a ~220 ohm resistor |
-| RGB LED, green leg | D6 (PWM) | through a ~220 ohm resistor |
-| RGB LED, blue leg | D9 (PWM) | through a ~220 ohm resistor |
-| Active buzzer | D8 | |
+The draft PRD names an STM32H5. [Current Arduino UNO Q documentation](https://docs.arduino.cc/hardware/uno-q/)
+identifies the board MCU as an **STM32U585** running Arduino sketches over Zephyr. This code
+therefore uses portable Arduino APIs and logical UNO header pin names; do not
+select a generic STM32H5 board target for an UNO Q.
 
-None of the sensors are strictly required to run the sketch -- if the
-DHT22 isn't wired, reads fail closed to a safe baseline (24.0C / 40%)
-rather than blocking, so the rest of the pipeline still works.
+The exact MCU-to-MPU transport remains an integration decision in the PRD.
+`LABMATE_SERIAL` defaults to `Serial` for bring-up. Override it in `config.h` (or
+as a build definition) after confirming the UNO Q bridge Stream. JSON framing
+and payloads stay unchanged.
 
-## Library dependency
+## Dependencies and build
 
-Install **"DHT sensor library" by Adafruit** via the Arduino IDE's
-Library Manager (also pulls in **Adafruit Unified Sensor**).
+- ArduinoJson 7.x
+- DHT sensor library by Adafruit 1.4.x
+- Adafruit Unified Sensor, pulled in by most library managers
 
-## Build / upload
+Use the current Arduino App Lab/Arduino IDE UNO Q support, add the dependencies,
+open `labmate_sensor_node.ino`, select the UNO Q target, then build and deploy the
+MCU sketch. This repository intentionally does not pin a generic STM32 FQBN
+because the UNO Q MCU application is managed by its App Lab/Zephyr board package.
 
-```
-arduino-cli compile --fqbn qualcomm:arm:unoq labmate_sensor_node
-arduino-cli upload --fqbn qualcomm:arm:unoq -p /dev/ttyUSB0 labmate_sensor_node
-```
+## Default wiring
 
-## Protocol
+All assignments are centralized in `config.h` and must be verified before the
+first power-up.
 
-**Board -> host**, one line every 2s:
+| Device | Signal | Logical pin | Notes |
+|---|---|---:|---|
+| DHT22 | data | D2 | Add a 4.7-10 kOhm pull-up to 3.3 V if absent on the module. |
+| HC-SR501 | output | D3 | Confirm the module output does not exceed 3.3 V. |
+| RGB LED | red | D5 | Use a separate 220-330 Ohm resistor. |
+| RGB LED | green | D6 | Use a separate 220-330 Ohm resistor. |
+| RGB LED | blue | D9 | Use a separate 220-330 Ohm resistor. |
+| Buzzer | signal | D10 | Disabled by default; add a driver transistor if required. |
+
+UNO Q GPIO uses 3.3 V logic. Verify sensor supply and signal levels, RGB LED
+polarity, resistor values, and buzzer current before wiring. The default LED is
+common-cathode; set `LABMATE_LED_COMMON_ANODE` to `1` for common-anode wiring.
+
+## Configuration
+
+Edit `config.h` for normal board configuration:
+
+- identity: `LABMATE_BENCH_ID`, `LABMATE_DEVICE_ID`;
+- pins: the `LABMATE_PIN_*` definitions;
+- capabilities: DHT22, PIR, RGB LED, buzzer, and JSON debug flags;
+- polarity, serial baud, sample intervals, debounce, and protocol limits.
+
+The buzzer is set safe/off before other outputs. Debug output is disabled by
+default; enabling it still emits valid JSON records with `type: "debug"`.
+
+## Runtime behavior
+
+- The boot indicator blinks yellow without blocking, then defaults to green.
+- PIR is sampled every 25 ms and requires 75 ms of stable input.
+- DHT22 is read every 2 seconds; failed values are reported as JSON `null`.
+- DHT failure does not stop PIR polling, serial parsing, or actuator commands.
+- Health changes set the default LED green/yellow only until a host LED command
+  takes ownership. A sensor failure never overrides a host-selected red LED.
+- Serial work is bounded per loop iteration and all `millis()` comparisons are
+  safe across timer wraparound.
+
+## Serial protocol
+
+The default transport is 115200 baud, 8-N-1. Every frame is one minified JSON
+object terminated by `\n`; no plain-text production logs are emitted. Complete
+machine-readable examples are in `protocol_examples.ndjson`.
+
+Normal telemetry:
+
 ```json
-{"bench_id":"B3","temperature_c":24.10,"humidity_pct":40.30,"motion":false}
-```
-(No `timestamp` field -- this board has no RTC; the host stamps receipt
-time instead. `app/contracts.py::SensorReading.timestamp` defaults to
-"now" for exactly this reason.)
-
-**Host -> board**, one command per line:
-```
-LED RED
-LED YELLOW
-LED GREEN
-BUZZER ON
-BUZZER OFF
+{"v":1,"type":"sensor_reading","device_id":"labmate-b3-stm32-01","bench_id":"B3","seq":0,"uptime_ms":2000,"temperature_c":24.6,"humidity_pct":43.1,"motion":false,"status":"ok","errors":[]}
 ```
 
-To use this board for real (instead of the default simulator), set in
-`.env`:
+DHT failure never reuses a stale sample:
+
+```json
+{"v":1,"type":"sensor_reading","device_id":"labmate-b3-stm32-01","bench_id":"B3","seq":1,"uptime_ms":4000,"temperature_c":null,"humidity_pct":null,"motion":false,"status":"degraded","errors":["DHT_READ_FAILED"]}
 ```
-SENSOR_SOURCE=real
-ACTUATOR_MODE=real
-ARDUINO_SERIAL_PORT=COM3   # or /dev/ttyUSB0, etc.
-ARDUINO_BAUD_RATE=115200
+
+Send a command as one line:
+
+```json
+{"v":1,"type":"set_actuator","command_id":"resp-inc-0007-01","led":"red"}
 ```
+
+Successful acknowledgement:
+
+```json
+{"v":1,"type":"command_ack","device_id":"labmate-b3-stm32-01","bench_id":"B3","command_id":"resp-inc-0007-01","status":"applied","led":"red","buzzer":false,"error":null}
+```
+
+`led` accepts `off`, `green`, `yellow`, or `red`; `buzzer` is optional. Commands
+are transactional: if any requested capability is unavailable, nothing in that
+command changes and the acknowledgement is `unsupported`. Malformed/overlong
+input receives a rejected acknowledgement with `command_id: null`.
+
+The eight most recent identified acknowledgements are cached. Reusing one of
+those command IDs returns the original acknowledgement without reapplying the
+outputs. Unknown fields are ignored for forward compatibility.
+
+## Bring-up and verification
+
+1. Build with the buzzer disabled and inspect the selected board/pin map.
+2. Flash, reset, and confirm boot status appears within five seconds.
+3. Confirm every serial-monitor line parses as JSON.
+4. Observe at least ten DHT cycles at roughly two-second intervals.
+5. Trigger/clear PIR and confirm the debounced state appears within 250 ms.
+6. Exercise LED `off`, `green`, `yellow`, and `red` commands.
+7. Send an invalid color, malformed JSON, and a line over 256 bytes; then verify
+   a valid command still succeeds.
+8. Disconnect/reconnect DHT data and verify degraded/null telemetry followed by
+   automatic recovery.
+9. Replay a recent command ID and confirm the output is not applied twice.
+10. Run the PRD's 24-hour endurance test on the final hardware.
+
+## Troubleshooting
+
+- No JSON: confirm the selected Stream and 115200 baud, then verify whether the
+  deployment uses `Serial` or a different MCU-to-MPU bridge endpoint.
+- Always-degraded DHT: verify the data pin, shared ground, supply, pull-up, and
+  that `DHT22` (not DHT11) is selected by the firmware.
+- Wrong LED colors: verify per-channel wiring and change the polarity flag.
+- No motion: allow the HC-SR501 warm-up period and verify its output voltage.
+- Buzzer command unsupported: expected while `LABMATE_ENABLE_BUZZER` is `0`.
+
+Known limitations match the PRD: a low PIR signal cannot prove physical
+connection, the bridge endpoint and final pins require hardware confirmation,
+and firmware has no network, persistence, anomaly policy, or wall clock.
