@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import time
 
-from app.contracts import RecoveryPlanStatus
+from app.contracts import RecoveryPlanStatus, TestOutcome, TestRun
 from app.orchestrator import Orchestrator
 
 BENCH_ID = "B3"
+PIPELINE_ID = "4421"
 
 
 class DemoService:
@@ -33,14 +34,28 @@ class DemoService:
             if step_delay_seconds:
                 time.sleep(step_delay_seconds)
 
-        note(f"Bench {BENCH_ID} starts healthy")
+        note(f"Thermal validation pipeline #{PIPELINE_ID} starts on Bench {BENCH_ID}")
+        test_run = o.create_test_run(
+            TestRun(
+                test_run_id="RUN-B3-DEMO",
+                pipeline_id=PIPELINE_ID,
+                bench_id=BENCH_ID,
+                test_type="thermal_validation",
+                metadata={"demo_story": "bench_b3_overheating"},
+            )
+        )
+
+        note(f"Bench {BENCH_ID} starts healthy with a high success estimate")
         o.inject_sensor_anomaly(BENCH_ID, temperature_c=24.0, humidity_pct=40.0, motion=False)
+
+        note("Temperature begins rising before the warning threshold")
+        o.inject_sensor_anomaly(BENCH_ID, temperature_c=33.0, humidity_pct=42.0, motion=False)
 
         note("Temperature rises to 41.2C")
         o.inject_sensor_anomaly(BENCH_ID, temperature_c=41.2, humidity_pct=38.0)
 
-        note("Pipeline #4421 times out")
-        o.inject_log_failure(BENCH_ID, event_type="timeout")
+        note(f"Pipeline #{PIPELINE_ID} times out")
+        o.inject_log_failure(BENCH_ID, event_type="timeout", pipeline_id=PIPELINE_ID)
 
         note("Agent 1 correlates physical and digital anomaly")
         new_incidents = o.tick()
@@ -57,16 +72,28 @@ class DemoService:
         response_plan = o.store.get_response_plan(incident.incident_id)
 
         note("User authorizes recovery")
-        recovery_plan = o.store.get_recovery_plan(incident.incident_id)
-        recovery_plan = o.agent4.authorize(recovery_plan)
-        o.store.save_recovery_plan(recovery_plan)
+        recovery_plan = o.authorize_recovery(incident.incident_id)
 
-        note("LabMate simulates cooldown and pipeline rerun")
+        note("LabMate begins cooldown and pipeline rerun")
         while recovery_plan.status == RecoveryPlanStatus.IN_PROGRESS:
-            recovery_plan = o.agent4.execute_next_step(recovery_plan)
-            o.store.save_recovery_plan(recovery_plan)
+            recovery_plan = o.step_recovery(incident.incident_id)
+            completed_action = next(
+                (step.action for step in reversed(recovery_plan.steps) if step.completed_at is not None),
+                None,
+            )
+            if completed_action == "wait_for_cooldown":
+                note("Temperature falls to 31.0C during cooldown")
+                o.inject_sensor_anomaly(BENCH_ID, temperature_c=31.0, humidity_pct=39.0, motion=False)
+            elif completed_action == "rerun_pipeline":
+                note("Temperature returns to 26.0C while the pipeline reruns")
+                o.inject_sensor_anomaly(BENCH_ID, temperature_c=26.0, humidity_pct=40.0, motion=False)
 
         note("Recovery succeeds" if recovery_plan.final_result == "recovered" else "Recovery did not complete")
+
+        if recovery_plan.status == RecoveryPlanStatus.SUCCEEDED:
+            o.close_incident(incident.incident_id)
+            note("The rerun passes and the actual outcome is recorded")
+            test_run = o.update_test_run(test_run.test_run_id, outcome=TestOutcome.PASSED)
 
         note("User confirms recommendation was correct")
         feedback = o.learning_service.submit_feedback(
@@ -77,6 +104,9 @@ class DemoService:
 
         note("Incident memory updates and bench health score improves")
         bench_health = o.health_service.recompute(BENCH_ID)
+
+        prediction_current = o.prediction_service.current_envelope(BENCH_ID, test_run.test_run_id)
+        prediction_history = o.prediction_service.history_envelope(BENCH_ID, minutes=15, test_run_id=test_run.test_run_id)
 
         return {
             "log": log,
@@ -90,4 +120,7 @@ class DemoService:
             "recovery": [recovery_plan.model_dump(mode="json")],
             "feedback": [feedback.model_dump(mode="json")],
             "bench_health_final": bench_health.model_dump(mode="json"),
+            "test_runs": [run.model_dump(mode="json") for run in o.store.list_test_runs(BENCH_ID)],
+            "prediction_current": prediction_current,
+            "prediction_history": prediction_history,
         }

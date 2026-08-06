@@ -6,21 +6,24 @@ database and mock LLM backend without touching a shared global.
 from __future__ import annotations
 
 import logging
+import time
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import Settings, get_settings
-from app.contracts import RecoveryPlanStatus, utcnow
+from app.contracts import TestOutcome, TestRun, TestRunStatus, utcnow
 from app.orchestrator import BENCH_IDS, Orchestrator
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("labmate.api")
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
@@ -40,6 +43,7 @@ class InjectSensorRequest(BaseModel):
 class InjectLogRequest(BaseModel):
     bench_id: str
     event_type: str = "timeout"
+    pipeline_id: Optional[str] = None
 
 
 class FeedbackRequest(BaseModel):
@@ -50,6 +54,15 @@ class FeedbackRequest(BaseModel):
 
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1)
+
+
+class TestRunPatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Optional[TestRunStatus] = None
+    outcome: Optional[TestOutcome] = None
+    completed_at: Optional[datetime] = None
+    metadata: Optional[dict[str, Any]] = None
 
 
 # ---------------------------------------------------------------------------
@@ -152,6 +165,112 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def get_latest_logs(request: Request, limit: int = 20):
         return [e.model_dump(mode="json") for e in orch(request).store.latest_log_events(limit=limit)]
 
+    # -- Live test-success predictions ------------------------------------
+
+    @app.get("/api/benches/{bench_id}/prediction")
+    def get_current_prediction(bench_id: str, request: Request, test_run_id: Optional[str] = None):
+        return orch(request).prediction_service.current_envelope(bench_id, test_run_id)
+
+    @app.get("/api/benches/{bench_id}/prediction/history")
+    def get_prediction_history(
+        bench_id: str,
+        request: Request,
+        minutes: int = Query(default=15, ge=5, le=60),
+        test_run_id: Optional[str] = None,
+    ):
+        try:
+            return orch(request).prediction_service.history_envelope(bench_id, minutes, test_run_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.get("/api/predictions/evaluation")
+    def get_prediction_evaluation(request: Request):
+        return orch(request).prediction_service.evaluation_bins()
+
+    @app.post("/api/test-runs", status_code=201)
+    def create_test_run(body: TestRun, request: Request):
+        o = orch(request)
+        try:
+            run = o.create_test_run(body)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return run.model_dump(mode="json")
+
+    @app.patch("/api/test-runs/{test_run_id}")
+    def update_test_run(test_run_id: str, body: TestRunPatchRequest, request: Request):
+        o = orch(request)
+        try:
+            run = o.update_test_run(
+                test_run_id,
+                status=body.status,
+                outcome=body.outcome,
+                completed_at=body.completed_at,
+                metadata=body.metadata,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"test run {test_run_id!r} not found") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return run.model_dump(mode="json")
+
+    @app.get("/api/predictions/stream")
+    def stream_predictions(request: Request):
+        """SSE journal of prediction/context changes plus five-second heartbeats."""
+        import asyncio
+        import json as _json
+
+        service = orch(request).prediction_service
+        last_event_id = request.headers.get("last-event-id")
+
+        async def _generate():
+            cursor = last_event_id or "0"
+            request_client = getattr(request, "client", None)
+            client_label = request_client.host if request_client is not None else "unknown"
+            logger.info("prediction_stream_connected client=%s cursor=%s", client_label, cursor)
+            try:
+                yield "retry: 2000\n\n"
+
+                # A fresh connection receives a snapshot even when no inputs
+                # have changed since process start. Reconnects resume by ID.
+                if cursor == "0":
+                    for bench_id in BENCH_IDS:
+                        service.publish_snapshot(bench_id)
+
+                last_heartbeat = time.monotonic()
+                while True:
+                    if await request.is_disconnected():
+                        break
+                    pending = service.stream_events_after(cursor)
+                    for event in pending:
+                        cursor = event["event_id"]
+                        data = _json.dumps(event, separators=(",", ":"))
+                        yield f"id: {cursor}\nevent: prediction\ndata: {data}\n\n"
+
+                    now_monotonic = time.monotonic()
+                    if now_monotonic - last_heartbeat >= 5.0:
+                        heartbeat = _json.dumps(service.heartbeat_payload(), separators=(",", ":"))
+                        yield f"event: heartbeat\ndata: {heartbeat}\n\n"
+                        last_heartbeat = now_monotonic
+                    await asyncio.sleep(0.25)
+            except asyncio.CancelledError:
+                logger.info("prediction_stream_cancelled client=%s cursor=%s", client_label, cursor)
+                raise
+            except Exception:
+                logger.exception("prediction_stream_delivery_error client=%s cursor=%s", client_label, cursor)
+                raise
+            finally:
+                logger.info("prediction_stream_disconnected client=%s cursor=%s", client_label, cursor)
+
+        return StreamingResponse(
+            _generate(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache, no-transform",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            },
+        )
+
     @app.post("/api/demo/inject/sensor")
     def inject_sensor(body: InjectSensorRequest, request: Request):
         o = orch(request)
@@ -166,7 +285,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/demo/inject/log")
     def inject_log(body: InjectLogRequest, request: Request):
         o = orch(request)
-        event = o.inject_log_failure(body.bench_id, body.event_type)
+        event = o.inject_log_failure(body.bench_id, body.event_type, pipeline_id=body.pipeline_id)
         return event.model_dump(mode="json")
 
     @app.post("/api/demo/run")
@@ -213,7 +332,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def close_incident(incident_id: str, request: Request):
         o = orch(request)
         _incident_or_404(o, incident_id)
-        o.store.mark_incident_closed(incident_id)
+        o.close_incident(incident_id)
         return {"incident_id": incident_id, "closed": True}
 
     @app.get("/api/incidents/{incident_id}/explanation")
@@ -277,36 +396,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/incidents/{incident_id}/recovery/plan")
     def create_recovery_plan(incident_id: str, request: Request):
         o = orch(request)
-        incident = _incident_or_404(o, incident_id)
-        existing = o.store.get_recovery_plan(incident_id)
-        if existing is not None:
-            return existing.model_dump(mode="json")
-        plan = o.agent4.create_plan(incident)
-        o.store.save_recovery_plan(plan)
+        _incident_or_404(o, incident_id)
+        plan = o.create_recovery_plan(incident_id)
         return plan.model_dump(mode="json")
 
     @app.post("/api/incidents/{incident_id}/recovery/authorize")
     def authorize_recovery(incident_id: str, request: Request):
         o = orch(request)
         _incident_or_404(o, incident_id)
-        plan = o.store.get_recovery_plan(incident_id)
-        if plan is None:
+        if o.store.get_recovery_plan(incident_id) is None:
             raise HTTPException(status_code=404, detail="recovery plan not found; create one first")
-        plan = o.agent4.authorize(plan)
-        o.store.save_recovery_plan(plan)
+        plan = o.authorize_recovery(incident_id)
         return plan.model_dump(mode="json")
 
     @app.post("/api/incidents/{incident_id}/recovery/step")
     def step_recovery(incident_id: str, request: Request):
         o = orch(request)
-        incident = _incident_or_404(o, incident_id)
-        plan = o.store.get_recovery_plan(incident_id)
-        if plan is None:
+        _incident_or_404(o, incident_id)
+        if o.store.get_recovery_plan(incident_id) is None:
             raise HTTPException(status_code=404, detail="recovery plan not found; create one first")
-        plan = o.agent4.execute_next_step(plan)
-        o.store.save_recovery_plan(plan)
-        if plan.status == RecoveryPlanStatus.SUCCEEDED:
-            o.health_service.recompute(incident.bench_id)
+        plan = o.step_recovery(incident_id)
         return plan.model_dump(mode="json")
 
     @app.get("/api/incidents/{incident_id}/recovery")

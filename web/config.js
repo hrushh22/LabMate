@@ -11,4 +11,7 @@ window.LABMATE_CONFIG = {
   apiBaseUrl: "http://localhost:8000",
   demoDataPath: "./demo_data",
   pollIntervalMs: 4000,
+  predictionStaleAfterMs: 10000,
+  predictionMaxHistoryPoints: 720,
+  predictionMaxRenderedPoints: 240,
 };

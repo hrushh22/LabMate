@@ -6,6 +6,16 @@
 // object, and everything below renders from `state` alone -- the render
 // functions never know or care which mode produced the data.
 
+const PredictionBoard = window.LabMatePrediction;
+const escapeHtml = PredictionBoard.escapeHtml;
+
+function safeClassToken(value) {
+  return String(value == null ? "unknown" : value)
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "") || "unknown";
+}
+
 const state = {
   mode: localStorage.getItem("labmate_mode") || window.LABMATE_CONFIG.mode,
   status: null,
@@ -29,9 +39,28 @@ const state = {
   // full Reset) or the user explicitly asks to follow the live one.
   chatIncidentId: null,
   chatHistory: [],
+  prediction: {
+    selectedBenchId: "B3",
+    selectedTestRunId: null,
+    windowMinutes: 15,
+    envelope: { state: "collecting", bench_id: "B3", test_run: null, prediction: null, available_test_runs: [] },
+    history: [],
+    events: [],
+    testRuns: [],
+    dataMode: "demo",
+    lastReceivedAt: null,
+    lastOrderKey: null,
+    streamConnected: false,
+    streamFailed: false,
+    error: null,
+    renderedState: null,
+    chartModel: null,
+    inspectedPointIndex: null,
+  },
 };
 
 let pollHandle = null;
+let predictionResizeHandle = null;
 
 // -- fetch helpers ----------------------------------------------------------
 
@@ -62,8 +91,82 @@ async function postJson(path, body) {
 
 // -- data loading -------------------------------------------------------------
 
+function normalizeTestRuns(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (payload && Array.isArray(payload.test_runs)) return payload.test_runs;
+  if (payload && Array.isArray(payload.available_test_runs)) return payload.available_test_runs;
+  return [];
+}
+
+function setPredictionEnvelope(payload, options = {}) {
+  const predictionState = state.prediction;
+  const envelope = payload && typeof payload === "object" ? payload : {};
+  predictionState.envelope = {
+    state: envelope.state || (envelope.prediction ? "live" : "collecting"),
+    bench_id: envelope.bench_id || predictionState.selectedBenchId,
+    test_run: envelope.test_run || null,
+    prediction: envelope.prediction || null,
+    available_test_runs: normalizeTestRuns(envelope.available_test_runs || envelope.test_runs),
+  };
+  const available = normalizeTestRuns(envelope.available_test_runs || envelope.test_runs);
+  if (
+    Object.prototype.hasOwnProperty.call(envelope, "available_test_runs") ||
+    Object.prototype.hasOwnProperty.call(envelope, "test_runs")
+  ) {
+    predictionState.testRuns = available;
+  }
+  if (options.received) predictionState.lastReceivedAt = Date.now();
+}
+
+function setPredictionHistory(payload, replace = true) {
+  const predictionState = state.prediction;
+  const history = payload && typeof payload === "object" ? payload : {};
+  const points = Array.isArray(payload) ? payload : Array.isArray(history.points) ? history.points : [];
+  const events = Array.isArray(history.events) ? history.events : [];
+  predictionState.history = replace
+    ? PredictionBoard.mergeHistory([], points, window.LABMATE_CONFIG.predictionMaxHistoryPoints)
+    : PredictionBoard.mergeHistory(
+        predictionState.history,
+        points,
+        window.LABMATE_CONFIG.predictionMaxHistoryPoints
+      );
+  if (replace) {
+    predictionState.events = events.slice(-window.LABMATE_CONFIG.predictionMaxHistoryPoints);
+  } else if (events.length) {
+    appendPredictionEvents(events);
+  }
+}
+
+function appendPredictionEvents(events) {
+  const predictionState = state.prediction;
+  const merged = new Map();
+  [...predictionState.events, ...(Array.isArray(events) ? events : [events])].forEach((event) => {
+    if (!event || typeof event !== "object") return;
+    const timestamp = PredictionBoard.eventTimestamp(event);
+    if (timestamp == null) return;
+    const key = event.event_id || `${timestamp}:${event.event_type || event.type || event.label || "event"}`;
+    merged.set(String(key), event);
+  });
+  predictionState.events = [...merged.values()]
+    .sort((left, right) => PredictionBoard.eventTimestamp(left) - PredictionBoard.eventTimestamp(right))
+    .slice(-window.LABMATE_CONFIG.predictionMaxHistoryPoints);
+}
+
 async function loadDemoData() {
-  const [devices, benchHealth, sensors, logs, incidents, rootCauses, responses, recoveries, timeline] =
+  const [
+    devices,
+    benchHealth,
+    sensors,
+    logs,
+    incidents,
+    rootCauses,
+    responses,
+    recoveries,
+    timeline,
+    predictionCurrent,
+    predictionHistory,
+    testRuns,
+  ] =
     await Promise.all([
       getJson(demoUrl("device_status.json")),
       getJson(demoUrl("bench_health.json")),
@@ -74,6 +177,9 @@ async function loadDemoData() {
       getJson(demoUrl("response_plans.json")),
       getJson(demoUrl("recovery.json")),
       getJson(demoUrl("demo_timeline.json")),
+      getJson(demoUrl("prediction_current.json")),
+      getJson(demoUrl("prediction_history.json")),
+      getJson(demoUrl("test_runs.json")),
     ]);
 
   state.status = { service: "labmate", status: "ok (demo)", backends: { mode: "demo -- static snapshot, no backend" } };
@@ -90,6 +196,51 @@ async function loadDemoData() {
   state.feedback = null;
   state.demoTimeline = timeline;
   state.chatHistory = []; // chat needs a live backend -- not part of the static demo_data set
+  state.prediction.dataMode = "demo";
+  if (predictionCurrent && predictionCurrent.bench_id) {
+    state.prediction.selectedBenchId = String(predictionCurrent.bench_id);
+    state.prediction.selectedTestRunId = null;
+  }
+  state.prediction.error = predictionCurrent ? null : "Static prediction data is unavailable.";
+  state.prediction.streamConnected = false;
+  state.prediction.streamFailed = false;
+  state.prediction.lastOrderKey = null;
+  state.prediction.lastReceivedAt = Date.now();
+  setPredictionEnvelope(
+    predictionCurrent || {
+      state: "error",
+      bench_id: state.prediction.selectedBenchId,
+      test_run: null,
+      prediction: null,
+      available_test_runs: [],
+    }
+  );
+  setPredictionHistory(predictionHistory || { points: [], events: [] });
+  state.prediction.testRuns = normalizeTestRuns(testRuns).length
+    ? normalizeTestRuns(testRuns)
+    : normalizeTestRuns(predictionCurrent && predictionCurrent.available_test_runs);
+}
+
+async function loadLivePrediction() {
+  const predictionState = state.prediction;
+  const benchId = predictionState.selectedBenchId || "B3";
+  const runSuffix = predictionState.selectedTestRunId
+    ? `?test_run_id=${encodeURIComponent(predictionState.selectedTestRunId)}`
+    : "";
+  const historyParams = new URLSearchParams({ minutes: String(predictionState.windowMinutes) });
+  if (predictionState.selectedTestRunId) historyParams.set("test_run_id", predictionState.selectedTestRunId);
+
+  const [current, history] = await Promise.all([
+    getJson(apiUrl(`/api/benches/${encodeURIComponent(benchId)}/prediction${runSuffix}`)),
+    getJson(apiUrl(`/api/benches/${encodeURIComponent(benchId)}/prediction/history?${historyParams.toString()}`)),
+  ]);
+  if (!current) throw new Error(`No prediction response for Bench ${benchId}`);
+
+  predictionState.dataMode = "live";
+  predictionState.error = null;
+  predictionState.streamFailed = false;
+  setPredictionEnvelope(current, { received: true });
+  setPredictionHistory(history || { points: [], events: [] });
 }
 
 async function loadLiveData() {
@@ -117,11 +268,11 @@ async function loadLiveData() {
   if (state.currentIncidentId) {
     const id = state.currentIncidentId;
     const [explanation, rootCause, responsePlan, recovery, feedback] = await Promise.all([
-      getJson(apiUrl(`/api/incidents/${id}/explanation`)),
-      getJson(apiUrl(`/api/incidents/${id}/root-cause`)),
-      getJson(apiUrl(`/api/incidents/${id}/response`)),
-      getJson(apiUrl(`/api/incidents/${id}/recovery`)),
-      getJson(apiUrl(`/api/incidents/${id}/feedback`)),
+      getJson(apiUrl(`/api/incidents/${encodeURIComponent(id)}/explanation`)),
+      getJson(apiUrl(`/api/incidents/${encodeURIComponent(id)}/root-cause`)),
+      getJson(apiUrl(`/api/incidents/${encodeURIComponent(id)}/response`)),
+      getJson(apiUrl(`/api/incidents/${encodeURIComponent(id)}/recovery`)),
+      getJson(apiUrl(`/api/incidents/${encodeURIComponent(id)}/feedback`)),
     ]);
     state.explanation = explanation;
     state.rootCause = rootCause;
@@ -140,8 +291,28 @@ async function loadLiveData() {
     state.chatIncidentId = state.currentIncidentId;
   }
   state.chatHistory = state.chatIncidentId
-    ? (await getJson(apiUrl(`/api/incidents/${state.chatIncidentId}/chat`))) || []
+    ? (await getJson(apiUrl(`/api/incidents/${encodeURIComponent(state.chatIncidentId)}/chat`))) || []
     : [];
+
+  // Prediction is deliberately a panel-local concern: if its API is down,
+  // keep every existing live sensor/incident/chat panel intact instead of
+  // triggering refreshAll()'s whole-dashboard Demo fallback.
+  try {
+    await loadLivePrediction();
+  } catch (error) {
+    console.warn("prediction refresh failed:", error);
+    state.prediction.dataMode = "live";
+    state.prediction.error = error && error.message ? error.message : "Prediction data is unavailable.";
+    if (!state.prediction.envelope.prediction) {
+      state.prediction.envelope = {
+        state: "error",
+        bench_id: state.prediction.selectedBenchId,
+        test_run: null,
+        prediction: null,
+        available_test_runs: [],
+      };
+    }
+  }
 }
 
 async function refreshAll() {
@@ -166,6 +337,122 @@ async function refreshAll() {
 // -- mode + polling -----------------------------------------------------------
 
 let _sseSource = null;
+let _predictionSseSource = null;
+let _predictionFreshnessHandle = null;
+
+function _handlePredictionStreamEvent(event, explicitType) {
+  let parsed;
+  try {
+    parsed = JSON.parse(event.data);
+  } catch (error) {
+    state.prediction.error = "A live prediction update could not be read.";
+    renderPrediction();
+    return;
+  }
+
+  const payload = parsed && typeof parsed.data === "object" && parsed.data !== null ? parsed.data : parsed;
+  const eventType = String(parsed.type || payload.type || explicitType || "prediction").toLowerCase();
+  if (eventType === "heartbeat" || payload.heartbeat === true) {
+    state.prediction.lastReceivedAt = Date.now();
+    state.prediction.streamConnected = true;
+    state.prediction.streamFailed = false;
+    state.prediction.error = null;
+    renderPrediction();
+    return;
+  }
+
+  const orderKey = PredictionBoard.eventOrderKey(parsed, event.lastEventId);
+  if (!PredictionBoard.isNewerOrder(orderKey, state.prediction.lastOrderKey)) return;
+
+  const incomingPrediction = payload.prediction ||
+    (payload.success_probability != null ? payload : null);
+  const incomingBenchId = payload.bench_id ||
+    (payload.test_run && payload.test_run.bench_id) ||
+    (incomingPrediction && incomingPrediction.bench_id);
+  if (incomingBenchId && incomingBenchId !== state.prediction.selectedBenchId) return;
+
+  state.prediction.lastOrderKey = orderKey;
+  state.prediction.lastReceivedAt = Date.now();
+  state.prediction.streamConnected = true;
+  state.prediction.streamFailed = false;
+  state.prediction.error = null;
+
+  if (incomingPrediction) {
+    state.prediction.history = PredictionBoard.mergeHistory(
+      state.prediction.history,
+      incomingPrediction,
+      window.LABMATE_CONFIG.predictionMaxHistoryPoints
+    );
+  }
+  const timelineEvents = [];
+  if (payload.timeline_event) timelineEvents.push(payload.timeline_event);
+  if (payload.event && typeof payload.event === "object") timelineEvents.push(payload.event);
+  if (Array.isArray(payload.events)) timelineEvents.push(...payload.events);
+  if (timelineEvents.length) appendPredictionEvents(timelineEvents);
+
+  const hasPredictionField = Object.prototype.hasOwnProperty.call(payload, "prediction");
+  const hasTestRunField = Object.prototype.hasOwnProperty.call(payload, "test_run");
+  const hasRunsField = Object.prototype.hasOwnProperty.call(payload, "available_test_runs");
+  if (hasPredictionField || hasTestRunField || payload.state || hasRunsField) {
+    setPredictionEnvelope(
+      {
+        state: payload.state || state.prediction.envelope.state,
+        bench_id: payload.bench_id || state.prediction.selectedBenchId,
+        test_run: hasTestRunField ? payload.test_run : state.prediction.envelope.test_run,
+        prediction: hasPredictionField ? incomingPrediction : state.prediction.envelope.prediction,
+        available_test_runs: hasRunsField
+          ? payload.available_test_runs
+          : state.prediction.envelope.available_test_runs,
+      },
+      { received: true }
+    );
+  } else if (incomingPrediction) {
+    setPredictionEnvelope(
+      {
+        ...state.prediction.envelope,
+        state: state.prediction.envelope.state === "collecting" ? "live" : state.prediction.envelope.state,
+        prediction: incomingPrediction,
+      },
+      { received: true }
+    );
+  }
+  renderPrediction();
+}
+
+function _startPredictionSse() {
+  if (_predictionSseSource) _predictionSseSource.close();
+  try {
+    _predictionSseSource = new EventSource(apiUrl("/api/predictions/stream"));
+  } catch (error) {
+    state.prediction.streamFailed = true;
+    state.prediction.error = error && error.message ? error.message : "Prediction stream could not start.";
+    renderPrediction();
+    return;
+  }
+
+  _predictionSseSource.onopen = () => {
+    state.prediction.streamConnected = true;
+    // Opening a socket is not itself fresh evidence; stale clears on the
+    // first prediction or heartbeat delivered through the stream.
+    renderPrediction();
+  };
+  _predictionSseSource.onmessage = (event) => _handlePredictionStreamEvent(event, "prediction");
+  _predictionSseSource.addEventListener("prediction", (event) => _handlePredictionStreamEvent(event, "prediction"));
+  _predictionSseSource.addEventListener("prediction_update", (event) => _handlePredictionStreamEvent(event, "prediction"));
+  _predictionSseSource.addEventListener("context", (event) => _handlePredictionStreamEvent(event, "context"));
+  _predictionSseSource.addEventListener("heartbeat", (event) => _handlePredictionStreamEvent(event, "heartbeat"));
+  _predictionSseSource.onerror = () => {
+    state.prediction.streamConnected = false;
+    state.prediction.streamFailed = true;
+    // Do not close: native EventSource retries and sends Last-Event-ID.
+    renderPrediction();
+  };
+
+  if (_predictionFreshnessHandle) clearInterval(_predictionFreshnessHandle);
+  _predictionFreshnessHandle = setInterval(() => {
+    if (state.mode === "live") renderPrediction();
+  }, 1000);
+}
 
 function _startSse() {
   if (_sseSource) { _sseSource.close(); _sseSource = null; }
@@ -180,10 +467,17 @@ function _startSse() {
     _sseSource.close();
     _sseSource = null;
   };
+  _startPredictionSse();
 }
 
 function _stopSse() {
   if (_sseSource) { _sseSource.close(); _sseSource = null; }
+  if (_predictionSseSource) { _predictionSseSource.close(); _predictionSseSource = null; }
+  if (_predictionFreshnessHandle) {
+    clearInterval(_predictionFreshnessHandle);
+    _predictionFreshnessHandle = null;
+  }
+  state.prediction.streamConnected = false;
 }
 
 function setMode(mode) {
@@ -218,22 +512,20 @@ function hideBanner() {
 // -- rendering ------------------------------------------------------------------
 
 function badge(text) {
-  const safe = (text || "unknown").toString().toLowerCase().replace(/\s+/g, "_");
-  return `<span class="badge ${safe}">${text}</span>`;
+  const label = text == null || text === "" ? "unknown" : String(text);
+  return `<span class="badge ${safeClassToken(label)}">${escapeHtml(label)}</span>`;
 }
 
 function fmtTime(iso) {
   if (!iso) return "--";
-  try {
-    return new Date(iso).toLocaleTimeString();
-  } catch {
-    return iso;
-  }
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "--" : date.toLocaleTimeString();
 }
 
 function render() {
   renderStatus();
   renderDevices();
+  renderPrediction();
   renderBenchHealth();
   renderSensors();
   renderCurrentIncident();
@@ -250,12 +542,574 @@ function render() {
   renderChatHistory();
 }
 
+function predictionRunId(testRun) {
+  return testRun && (testRun.test_run_id || testRun.id) ? String(testRun.test_run_id || testRun.id) : null;
+}
+
+function predictionAvailableBenches() {
+  const ids = new Set([state.prediction.selectedBenchId]);
+  state.benchHealth.forEach((item) => item && item.bench_id && ids.add(String(item.bench_id)));
+  state.sensors.forEach((item) => item && item.bench_id && ids.add(String(item.bench_id)));
+  state.prediction.testRuns.forEach((item) => item && item.bench_id && ids.add(String(item.bench_id)));
+  if (state.prediction.envelope.bench_id) ids.add(String(state.prediction.envelope.bench_id));
+  return [...ids].filter(Boolean).sort((left, right) => left.localeCompare(right, undefined, { numeric: true }));
+}
+
+function predictionRunsForSelectedBench() {
+  const combined = [
+    ...state.prediction.testRuns,
+    ...normalizeTestRuns(state.prediction.envelope.available_test_runs),
+  ];
+  if (state.prediction.envelope.test_run) combined.push(state.prediction.envelope.test_run);
+  const unique = new Map();
+  combined.forEach((run) => {
+    const id = predictionRunId(run);
+    if (id && (!run.bench_id || String(run.bench_id) === state.prediction.selectedBenchId)) unique.set(id, run);
+  });
+  return [...unique.values()].sort((left, right) => {
+    const leftTime = PredictionBoard.toTimestamp(left.started_at) || 0;
+    const rightTime = PredictionBoard.toTimestamp(right.started_at) || 0;
+    return rightTime - leftTime;
+  });
+}
+
+function predictionEffectiveEnvelope() {
+  const predictionState = state.prediction;
+  const envelope = predictionState.envelope || {};
+  if (envelope.bench_id && String(envelope.bench_id) !== predictionState.selectedBenchId) {
+    return {
+      state: "no_active_test",
+      bench_id: predictionState.selectedBenchId,
+      test_run: null,
+      prediction: null,
+      available_test_runs: [],
+    };
+  }
+
+  if (!predictionState.selectedTestRunId) return envelope;
+  const currentRunId = predictionRunId(envelope.test_run);
+  if (currentRunId === predictionState.selectedTestRunId) return envelope;
+  const selectedRun = predictionRunsForSelectedBench().find(
+    (run) => predictionRunId(run) === predictionState.selectedTestRunId
+  );
+  const points = state.prediction.history.filter(
+    (point) => String(point.test_run_id || "") === predictionState.selectedTestRunId
+  );
+  const prediction = points.length ? points[points.length - 1] : null;
+  const runStatus = selectedRun && selectedRun.status;
+  return {
+    state: runStatus === "completed" || runStatus === "aborted" ? "completed" : prediction ? "live" : "collecting",
+    bench_id: predictionState.selectedBenchId,
+    test_run: selectedRun || null,
+    prediction,
+    available_test_runs: envelope.available_test_runs || [],
+  };
+}
+
+function predictionVisibleHistory(envelope) {
+  const selectedRunId = state.prediction.selectedTestRunId || predictionRunId(envelope.test_run);
+  let points = state.prediction.history.filter((point) => {
+    if (point.bench_id && String(point.bench_id) !== state.prediction.selectedBenchId) return false;
+    return !selectedRunId || !point.test_run_id || String(point.test_run_id) === selectedRunId;
+  });
+  if (envelope.prediction) {
+    points = PredictionBoard.mergeHistory(
+      points,
+      envelope.prediction,
+      window.LABMATE_CONFIG.predictionMaxHistoryPoints
+    );
+  }
+  return points;
+}
+
+function predictionVisibleEvents(envelope) {
+  const selectedRunId = state.prediction.selectedTestRunId || predictionRunId(envelope.test_run);
+  return state.prediction.events.filter((event) => {
+    if (event.bench_id && String(event.bench_id) !== state.prediction.selectedBenchId) return false;
+    return !selectedRunId || !event.test_run_id || String(event.test_run_id) === selectedRunId;
+  });
+}
+
+function renderPredictionSelectors() {
+  const predictionState = state.prediction;
+  const benchSelect = document.getElementById("prediction-bench-select");
+  const activeBench = predictionState.selectedBenchId;
+  benchSelect.replaceChildren();
+  predictionAvailableBenches().forEach((benchId) => {
+    const option = document.createElement("option");
+    option.value = benchId;
+    option.textContent = `Bench ${benchId}`;
+    option.selected = benchId === activeBench;
+    benchSelect.append(option);
+  });
+
+  const runs = predictionRunsForSelectedBench();
+  const selectableRuns = runs.filter((run) => run.status === "running" || run.status === "queued");
+  const runOptions = selectableRuns.length > 1 ? selectableRuns : runs.length > 1 ? runs : [];
+  const testControl = document.getElementById("prediction-test-control");
+  const testSelect = document.getElementById("prediction-test-select");
+  testControl.hidden = runOptions.length <= 1;
+  testSelect.replaceChildren();
+  if (runOptions.length <= 1) predictionState.selectedTestRunId = null;
+  if (runOptions.length > 1) {
+    const currentId = predictionRunId(state.prediction.envelope.test_run);
+    if (!predictionState.selectedTestRunId || !runOptions.some((run) => predictionRunId(run) === predictionState.selectedTestRunId)) {
+      predictionState.selectedTestRunId = currentId || predictionRunId(runOptions[0]);
+    }
+    runOptions.forEach((run) => {
+      const id = predictionRunId(run);
+      const option = document.createElement("option");
+      option.value = id;
+      const pipeline = run.pipeline_id ? `Pipeline ${run.pipeline_id}` : `Run ${id}`;
+      const testType = run.test_type ? ` · ${String(run.test_type).replace(/_/g, " ")}` : "";
+      option.textContent = `${pipeline}${testType}`;
+      option.selected = id === predictionState.selectedTestRunId;
+      testSelect.append(option);
+    });
+  }
+
+  document.querySelectorAll("[data-prediction-window]").forEach((button) => {
+    button.setAttribute(
+      "aria-pressed",
+      String(Number(button.dataset.predictionWindow) === predictionState.windowMinutes)
+    );
+  });
+}
+
+function predictionPanelState(envelope) {
+  return PredictionBoard.derivePanelState(envelope, {
+    mode: state.prediction.dataMode,
+    nowMs: Date.now(),
+    lastReceivedAt: state.prediction.lastReceivedAt,
+    staleAfterMs: window.LABMATE_CONFIG.predictionStaleAfterMs,
+    streamFailed: state.mode === "live" && state.prediction.streamFailed,
+    error: state.prediction.error,
+  });
+}
+
+function predictionStateCopy(panelState, envelope) {
+  if (panelState === "live") return "Live";
+  if (panelState === "stale") return "Stale";
+  if (panelState === "collecting") return "Collecting";
+  if (panelState === "no-active-test") return "Waiting";
+  if (panelState === "error") return "Error";
+  const outcome = envelope.test_run && envelope.test_run.outcome;
+  return outcome && outcome !== "unknown" ? `Completed · ${outcome}` : "Completed";
+}
+
+function predictionEmptyCopy(panelState) {
+  if (panelState === "collecting") return "Collecting readings...";
+  if (panelState === "no-active-test") return "Waiting for an active test";
+  return "Prediction data is unavailable.";
+}
+
+function formatPredictionFreshness(prediction, panelState) {
+  const generatedAt = PredictionBoard.predictionTimestamp(prediction);
+  if (generatedAt == null) return "Unknown";
+  const time = new Date(generatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+  if (state.prediction.dataMode === "demo") return `Demo replay · ${time}`;
+  const seconds = Math.max(0, Math.floor((Date.now() - generatedAt) / 1000));
+  if (panelState === "completed") return `Final estimate · ${time}`;
+  if (panelState === "stale") return `${seconds}s old · stale`;
+  return seconds < 2 ? "Just now" : `${seconds}s ago`;
+}
+
+function predictionDisplayFactors(prediction, direction) {
+  return (Array.isArray(prediction && prediction.contributing_factors)
+    ? prediction.contributing_factors
+    : [])
+    .filter((factor) => {
+      const name = String((factor && factor.name) || "").toLowerCase();
+      if (name === "baseline") return false;
+      if (name === "sensor_freshness" && factor.direction === "neutral") return false;
+      return factor.direction === direction;
+    })
+    .sort(
+      (left, right) =>
+        Math.abs(Number(right.impact_percentage_points) || 0) -
+        Math.abs(Number(left.impact_percentage_points) || 0)
+    )
+    .slice(0, 2);
+}
+
+function renderPredictionDriverList(elementId, factors, direction) {
+  const element = document.getElementById(elementId);
+  if (!factors.length) {
+    element.innerHTML = `<li><span aria-hidden="true">—</span><span>No material ${escapeHtml(direction)} driver</span></li>`;
+    return;
+  }
+  element.innerHTML = factors
+    .map((factor) => {
+      const impact = Number(factor.impact_percentage_points);
+      const impactLabel = Number.isFinite(impact)
+        ? `${impact > 0 ? "+" : ""}${impact.toFixed(1)} pp`
+        : "--";
+      const displayName = factor.display_name || factor.name || "Unknown factor";
+      let observed = factor.observed_value;
+      if (observed && typeof observed === "object") observed = JSON.stringify(observed);
+      const observedLabel = observed == null || observed === "" ? "" : ` (${observed})`;
+      const reason = factor.reason ? `<span class="prediction-driver-reason">${escapeHtml(factor.reason)}</span>` : "";
+      return `<li>
+        <span class="prediction-driver-impact ${safeClassToken(direction)}">${escapeHtml(impactLabel)}</span>
+        <span>${escapeHtml(displayName)}${escapeHtml(observedLabel)}${reason}</span>
+      </li>`;
+    })
+    .join("");
+}
+
+function predictionEventKind(event) {
+  const raw = String(event.event_type || event.type || event.category || "event").toLowerCase();
+  if (/outcome|passed|failed|pass|test_result/.test(raw)) return "outcome";
+  if (/recovery|cooldown|rerun/.test(raw)) return "recovery";
+  if (/incident/.test(raw)) return "incident";
+  if (/pipeline|timeout|warning|failure|log/.test(raw)) return "pipeline";
+  if (/sensor|threshold|temperature|humidity|motion/.test(raw)) return "sensor";
+  return "incident";
+}
+
+function predictionEventCode(event, kind) {
+  if (kind === "outcome") {
+    const outcome = String(event.outcome || event.result || event.label || "").toLowerCase();
+    return outcome.includes("fail") ? "X" : "✓";
+  }
+  return { sensor: "S", pipeline: "P", incident: "I", recovery: "R" }[kind] || "E";
+}
+
+function predictionEventDescription(event) {
+  const type = event.event_type || event.type || "event";
+  const label = event.label || String(type).replace(/_/g, " ");
+  const detail = event.detail || event.description || "";
+  return `${label}${detail ? ` — ${detail}` : ""}`;
+}
+
+function createSvgElement(name, attributes, text) {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", name);
+  Object.entries(attributes || {}).forEach(([key, value]) => element.setAttribute(key, String(value)));
+  if (text != null) element.textContent = String(text);
+  return element;
+}
+
+function predictionPointDescription(point) {
+  const source = point.source;
+  const timestamp = new Date(point.timestamp).toLocaleString();
+  const confidence = source.confidence_lower != null && source.confidence_upper != null
+    ? `, confidence interval ${PredictionBoard.formatPercent(source.confidence_lower)} to ${PredictionBoard.formatPercent(source.confidence_upper)}`
+    : "";
+  return `${timestamp}: estimated success likelihood ${PredictionBoard.formatPercent(point.probability)}${confidence}.`;
+}
+
+function setPredictionInspectionText(text) {
+  document.getElementById("prediction-inspection").textContent = text;
+}
+
+function setPredictionEventInspection(event) {
+  const timestamp = PredictionBoard.eventTimestamp(event);
+  const time = timestamp == null ? "Unknown time" : new Date(timestamp).toLocaleString();
+  // This is intentionally HTML only after every server-provided component
+  // crosses the shared escaping boundary (raw log/event detail is untrusted).
+  document.getElementById("prediction-inspection").innerHTML =
+    `<strong>${escapeHtml(time)}</strong>: ${escapeHtml(predictionEventDescription(event))}`;
+}
+
+function addPredictionEventMarker(svg, marker) {
+  const event = marker.source;
+  const kind = predictionEventKind(event);
+  const code = predictionEventCode(event, kind);
+  const group = createSvgElement("g", {
+    class: "prediction-event",
+    role: "button",
+    tabindex: "0",
+    "aria-label": `${new Date(marker.timestamp).toLocaleString()}: ${predictionEventDescription(event)}`,
+  });
+  group.append(createSvgElement("title", {}, predictionEventDescription(event)));
+  group.append(
+    createSvgElement("circle", {
+      class: "prediction-event-hit",
+      cx: marker.x,
+      cy: marker.y,
+      r: 20,
+    })
+  );
+  group.append(
+    createSvgElement("line", {
+      class: "prediction-event-stem",
+      x1: marker.x,
+      x2: marker.x,
+      y1: marker.y + 9,
+      y2: state.prediction.chartModel.height - state.prediction.chartModel.margins.bottom,
+    })
+  );
+  if (kind === "sensor") {
+    group.append(
+      createSvgElement("path", {
+        class: `prediction-event-marker ${kind}`,
+        d: `M${marker.x},${marker.y - 8} L${marker.x + 9},${marker.y + 8} L${marker.x - 9},${marker.y + 8} Z`,
+      })
+    );
+  } else if (kind === "pipeline") {
+    group.append(
+      createSvgElement("rect", {
+        class: `prediction-event-marker ${kind}`,
+        x: marker.x - 8,
+        y: marker.y - 8,
+        width: 16,
+        height: 16,
+      })
+    );
+  } else if (kind === "incident") {
+    group.append(
+      createSvgElement("path", {
+        class: `prediction-event-marker ${kind}`,
+        d: `M${marker.x},${marker.y - 10} L${marker.x + 10},${marker.y} L${marker.x},${marker.y + 10} L${marker.x - 10},${marker.y} Z`,
+      })
+    );
+  } else {
+    group.append(
+      createSvgElement("circle", {
+        class: `prediction-event-marker ${kind}`,
+        cx: marker.x,
+        cy: marker.y,
+        r: 9,
+      })
+    );
+  }
+  group.append(
+    createSvgElement("text", { class: "prediction-event-code", x: marker.x, y: marker.y + 3 }, code)
+  );
+  group.addEventListener("focus", () => setPredictionEventInspection(event));
+  group.addEventListener("pointerenter", () => setPredictionEventInspection(event));
+  group.addEventListener("click", () => setPredictionEventInspection(event));
+  svg.append(group);
+}
+
+function renderPredictionGraph(points, events, panelState) {
+  const svg = document.getElementById("prediction-chart");
+  const chartWidth = Math.max(320, Math.min(720, Math.round(svg.clientWidth || 720)));
+  const latestPoint = points.reduce(
+    (latest, point) => Math.max(latest, PredictionBoard.predictionTimestamp(point) || 0),
+    0
+  );
+  const latestEvent = events.reduce(
+    (latest, event) => Math.max(latest, PredictionBoard.eventTimestamp(event) || 0),
+    0
+  );
+  const latestEvidence = Math.max(latestPoint, latestEvent) || Date.now();
+  const anchorMs = panelState === "live" && state.prediction.dataMode === "live" ? Date.now() : latestEvidence;
+  const model = PredictionBoard.buildChartModel(points, events, {
+    width: chartWidth,
+    height: 286,
+    minutes: state.prediction.windowMinutes,
+    anchorMs,
+    maxPoints: window.LABMATE_CONFIG.predictionMaxRenderedPoints,
+  });
+  state.prediction.chartModel = model;
+  svg.setAttribute("viewBox", `0 0 ${model.width} ${model.height}`);
+  if (state.prediction.inspectedPointIndex == null || state.prediction.inspectedPointIndex >= model.points.length) {
+    state.prediction.inspectedPointIndex = model.points.length ? model.points.length - 1 : null;
+  }
+
+  svg.replaceChildren();
+  svg.append(
+    createSvgElement("title", { id: "prediction-chart-title" }, "Test success estimate over time"),
+    createSvgElement(
+      "desc",
+      { id: "prediction-chart-description" },
+      "The vertical axis runs from zero to one hundred percent. Use left and right arrow keys to inspect points. Event markers use S for sensor, P for pipeline, I for incident, R for recovery, and a check or X for outcomes."
+    )
+  );
+
+  model.riskBands.forEach((band) => {
+    svg.append(
+      createSvgElement("rect", {
+        class: `prediction-risk-band ${band.key}`,
+        x: band.x,
+        y: band.y,
+        width: band.width,
+        height: band.height,
+      }),
+      createSvgElement(
+        "text",
+        { class: "prediction-risk-label", x: band.x + 6, y: band.y + 13 },
+        band.label
+      )
+    );
+  });
+
+  model.yTicks.forEach((tick) => {
+    const threshold = tick.value === 0.6 || tick.value === 0.8;
+    svg.append(
+      createSvgElement("line", {
+        class: `prediction-grid-line${threshold ? " threshold" : ""}`,
+        x1: model.margins.left,
+        x2: model.width - model.margins.right,
+        y1: tick.y,
+        y2: tick.y,
+      }),
+      createSvgElement(
+        "text",
+        { class: "prediction-axis-label", x: model.margins.left - 8, y: tick.y + 3, "text-anchor": "end" },
+        `${Math.round(tick.value * 100)}%`
+      )
+    );
+  });
+  model.xTicks.forEach((tick) => {
+    svg.append(
+      createSvgElement(
+        "text",
+        {
+          class: "prediction-axis-label",
+          x: tick.x,
+          y: model.height - 15,
+          "text-anchor": "middle",
+        },
+        new Date(tick.timestamp).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+      )
+    );
+  });
+
+  // A transparent plot-area target makes hover/tap inspection work between
+  // sparse points. It sits behind lines and event markers so their own
+  // keyboard/click behavior remains available.
+  svg.append(
+    createSvgElement("rect", {
+      class: "prediction-hit-target",
+      x: model.margins.left,
+      y: model.margins.top,
+      width: model.plotWidth,
+      height: model.plotHeight,
+    })
+  );
+
+  if (model.confidencePath) {
+    svg.append(createSvgElement("path", { class: "prediction-confidence-band", d: model.confidencePath }));
+  }
+  if (model.linePath) svg.append(createSvgElement("path", { class: "prediction-line", d: model.linePath }));
+  model.points.forEach((point, index) => {
+    const circle = createSvgElement("circle", {
+      class: `prediction-point${index === model.points.length - 1 ? " current" : ""}`,
+      cx: point.x,
+      cy: point.y,
+      r: index === model.points.length - 1 ? 5 : 3,
+    });
+    circle.append(createSvgElement("title", {}, predictionPointDescription(point)));
+    svg.append(circle);
+  });
+  const eventStacks = new Map();
+  model.events.forEach((marker) => {
+    const stackKey = String(marker.timestamp);
+    const stackIndex = eventStacks.get(stackKey) || 0;
+    eventStacks.set(stackKey, stackIndex + 1);
+    const stackDirection = marker.y < model.margins.top + model.plotHeight / 2 ? 1 : -1;
+    const adjustedMarker = {
+      ...marker,
+      y: PredictionBoard.clamp(
+        marker.y + stackDirection * stackIndex * 23,
+        model.margins.top + 12,
+        model.height - model.margins.bottom - 12
+      ),
+    };
+    addPredictionEventMarker(svg, adjustedMarker);
+  });
+}
+
+function renderPrediction() {
+  renderPredictionSelectors();
+  const envelope = predictionEffectiveEnvelope();
+  const panelState = predictionPanelState(envelope);
+  const prediction = envelope.prediction;
+  const points = predictionVisibleHistory(envelope);
+  const events = predictionVisibleEvents(envelope);
+  state.prediction.renderedState = panelState;
+
+  const stateElement = document.getElementById("prediction-state");
+  stateElement.textContent = predictionStateCopy(panelState, envelope);
+  stateElement.className = `prediction-state ${safeClassToken(panelState)}`;
+
+  const errorElement = document.getElementById("prediction-error");
+  errorElement.hidden = panelState !== "error";
+  if (!errorElement.hidden) errorElement.textContent = state.prediction.error || "Prediction data is unavailable.";
+
+  const emptyElement = document.getElementById("prediction-empty");
+  const contentElement = document.getElementById("prediction-content");
+  const hasPrediction = Boolean(prediction && prediction.success_probability != null);
+  emptyElement.hidden = hasPrediction || panelState === "error";
+  contentElement.hidden = !hasPrediction;
+  if (!emptyElement.hidden) emptyElement.textContent = predictionEmptyCopy(panelState);
+
+  if (!hasPrediction) {
+    document.getElementById("prediction-chart-summary").textContent = PredictionBoard.buildSummary({
+      state: panelState,
+      benchId: state.prediction.selectedBenchId,
+    });
+    return;
+  }
+
+  const modelStatus = String(prediction.model_status || "uncalibrated").toLowerCase();
+  const calibrated = modelStatus === "calibrated";
+  const run = envelope.test_run || {};
+  const context = run.pipeline_id
+    ? ` · Pipeline ${run.pipeline_id}${run.test_type ? ` / ${String(run.test_type).replace(/_/g, " ")}` : ""}`
+    : run.test_type ? ` · ${String(run.test_type).replace(/_/g, " ")}` : "";
+  document.getElementById("prediction-label").textContent =
+    `${calibrated ? "Test success probability" : "Estimated success likelihood"}${context}`;
+  const valueElement = document.getElementById("prediction-value");
+  valueElement.value = PredictionBoard.formatPercent(prediction.success_probability);
+  valueElement.textContent = PredictionBoard.formatPercent(prediction.success_probability);
+  valueElement.setAttribute(
+    "aria-label",
+    `${calibrated ? "Test success probability" : "Estimated success likelihood"} ${PredictionBoard.formatPercent(prediction.success_probability)}`
+  );
+  const modelStatusElement = document.getElementById("prediction-model-status");
+  modelStatusElement.textContent = calibrated ? "Calibrated" : "Uncalibrated";
+  modelStatusElement.className = `badge ${calibrated ? "calibrated" : "uncalibrated"}`;
+
+  const latestPoint = Math.max(
+    ...points.map((point) => PredictionBoard.predictionTimestamp(point) || 0),
+    ...events.map((event) => PredictionBoard.eventTimestamp(event) || 0),
+    0
+  );
+  const liveAnchor = panelState === "live" && state.prediction.dataMode === "live" ? Date.now() : latestPoint || Date.now();
+  const visiblePoints = PredictionBoard.filterHistory(points, state.prediction.windowMinutes, liveAnchor);
+  const delta = PredictionBoard.calculateDelta(visiblePoints);
+  const deltaElement = document.getElementById("prediction-delta");
+  deltaElement.value = PredictionBoard.formatDelta(delta);
+  deltaElement.textContent = PredictionBoard.formatDelta(delta);
+  deltaElement.className = delta > 0.05 ? "positive" : delta < -0.05 ? "negative" : "";
+  deltaElement.setAttribute("aria-label", `${Math.abs(delta).toFixed(1)} percentage points ${delta > 0 ? "higher" : delta < 0 ? "lower" : "unchanged"}`);
+
+  renderPredictionGraph(points, events, panelState);
+  renderPredictionDriverList(
+    "prediction-drivers-negative",
+    predictionDisplayFactors(prediction, "negative"),
+    "negative"
+  );
+  renderPredictionDriverList(
+    "prediction-drivers-positive",
+    predictionDisplayFactors(prediction, "positive"),
+    "positive"
+  );
+  document.getElementById("prediction-confidence").textContent =
+    PredictionBoard.formatPercent(prediction.model_confidence);
+  document.getElementById("prediction-sample-count").textContent =
+    prediction.sample_count == null ? "--" : Number(prediction.sample_count).toLocaleString();
+  document.getElementById("prediction-freshness").textContent =
+    formatPredictionFreshness(prediction, panelState);
+  document.getElementById("prediction-chart-summary").textContent = PredictionBoard.buildSummary({
+    state: panelState,
+    benchId: state.prediction.selectedBenchId,
+    prediction,
+    points: visiblePoints,
+    delta,
+    windowMinutes: state.prediction.windowMinutes,
+  });
+}
+
 function renderStatus() {
   const s = state.status || {};
   const backends = s.backends || {};
   const el = document.getElementById("status-summary");
   const rows = Object.entries(backends)
-    .map(([k, v]) => `<div class="mini-card"><div class="label">${k.replace(/_/g, " ")}</div><div class="value">${v}</div></div>`)
+    .map(([k, v]) => `<div class="mini-card"><div class="label">${escapeHtml(k.replace(/_/g, " "))}</div><div class="value">${escapeHtml(v)}</div></div>`)
     .join("");
   el.innerHTML = `<div class="mini-card"><div class="label">Service</div><div class="value">${badge(s.status || "unknown")}</div></div>${rows}`;
 }
@@ -273,10 +1127,10 @@ function renderDevices() {
     .map(
       (d) => `
     <div class="mini-card">
-      <div class="label">${d.type.replace(/_/g, " ")}</div>
-      <div class="value">${d.display_name}</div>
+      <div class="label">${escapeHtml(String(d.type || "unknown").replace(/_/g, " "))}</div>
+      <div class="value">${escapeHtml(d.display_name)}</div>
       <div class="sub">${badge(d.status)} ${badge(d.mode)}</div>
-      <div class="sub">${d.role}</div>
+      <div class="sub">${escapeHtml(d.role)}</div>
     </div>`
     )
     .join("");
@@ -294,8 +1148,8 @@ function renderBenchHealth() {
     .map(
       (h) => `
     <div class="mini-card">
-      <div class="label">Bench ${h.bench_id}</div>
-      <div class="value">${h.health_score.toFixed(0)} / 100</div>
+      <div class="label">Bench ${escapeHtml(h.bench_id)}</div>
+      <div class="value">${Number(h.health_score).toFixed(0)} / 100</div>
       <div class="sub">${badge(h.risk_level)}</div>
     </div>`
     )
@@ -311,9 +1165,9 @@ function renderSensors() {
   const rows = state.sensors
     .map(
       (r) => `<tr>
-        <td>${r.bench_id}</td>
-        <td>${r.temperature_c.toFixed(1)}C</td>
-        <td>${r.humidity_pct.toFixed(1)}%</td>
+        <td>${escapeHtml(r.bench_id)}</td>
+        <td>${Number(r.temperature_c).toFixed(1)}C</td>
+        <td>${Number(r.humidity_pct).toFixed(1)}%</td>
         <td>${r.motion ? "yes" : "no"}</td>
         <td>${fmtTime(r.timestamp)}</td>
       </tr>`
@@ -331,18 +1185,18 @@ function renderExplainability() {
   }
   const factors = ex.confidence_factors || {};
   const factorRows = Object.entries(factors)
-    .map(([k, v]) => `<tr><td>${k.replace(/_/g, " ")}</td><td>${(v * 100).toFixed(0)}%</td></tr>`)
+    .map(([k, v]) => `<tr><td>${escapeHtml(k.replace(/_/g, " "))}</td><td>${(Number(v) * 100).toFixed(0)}%</td></tr>`)
     .join("");
-  const evidence = (ex.rag_evidence || []).map(e => `<li>${e}</li>`).join("");
+  const evidence = (ex.rag_evidence || []).map(e => `<li>${escapeHtml(e)}</li>`).join("");
   el.innerHTML = `
-    <p><strong>Severity reason:</strong> ${ex.severity_reason || "--"}</p>
+    <p><strong>Severity reason:</strong> ${escapeHtml(ex.severity_reason || "--")}</p>
     <div class="explain-row">
       <span class="explain-label">Physical signal</span>
-      <span>${ex.physical_reason || "none"}</span>
+      <span>${escapeHtml(ex.physical_reason || "none")}</span>
     </div>
     <div class="explain-row">
       <span class="explain-label">Digital signal</span>
-      <span>${ex.digital_reason || "none"}</span>
+      <span>${escapeHtml(ex.digital_reason || "none")}</span>
     </div>
     <div class="explain-row">
       <span class="explain-label">Time gap</span>
@@ -373,10 +1227,10 @@ function renderCurrentIncident() {
   }
   const ledColor = { critical: "red", failure: "red", warning: "yellow", info: "green" }[incident.severity] || "green";
   el.innerHTML = `
-    <p><span class="led ${ledColor}"></span><strong>${incident.incident_id}</strong> -- Bench ${incident.bench_id} ${badge(incident.severity)}</p>
+    <p><span class="led ${ledColor}"></span><strong>${escapeHtml(incident.incident_id)}</strong> -- Bench ${escapeHtml(incident.bench_id)} ${badge(incident.severity)}</p>
     <p class="sub">Correlation confidence: ${(incident.correlation_confidence * 100).toFixed(0)}%</p>
-    <pre class="json-view">${JSON.stringify(incident.signals, null, 2)}</pre>
-    ${state.explanation ? `<p class="sub">${state.explanation.summary}</p>` : ""}
+    <pre class="json-view">${escapeHtml(JSON.stringify(incident.signals, null, 2))}</pre>
+    ${state.explanation ? `<p class="sub">${escapeHtml(state.explanation.summary)}</p>` : ""}
   `;
 }
 
@@ -392,7 +1246,7 @@ function renderTimeline() {
     el.innerHTML = `<li class="empty-state">No timeline yet.</li>`;
     return;
   }
-  el.innerHTML = items.map((step, i) => `<li class="${i === items.length - 1 ? "active" : ""}">${step}</li>`).join("");
+  el.innerHTML = items.map((step, i) => `<li class="${i === items.length - 1 ? "active" : ""}">${escapeHtml(step)}</li>`).join("");
 }
 
 function _latestChatTurn() {
@@ -425,16 +1279,16 @@ function renderRootCause() {
       return;
     }
     el.innerHTML = `
-      <p><strong>${turn.grounded_answer}</strong></p>
-      <p class="sub">From chat ("${turn.question}") -- generated by ${badge(turn.generated_by)}</p>
-      <p class="sub">LLM suggestion: ${turn.capability_answer}</p>
+      <p><strong>${escapeHtml(turn.grounded_answer)}</strong></p>
+      <p class="sub">From chat ("${escapeHtml(turn.question)}") -- generated by ${badge(turn.generated_by)}</p>
+      <p class="sub">LLM suggestion: ${escapeHtml(turn.capability_answer)}</p>
     `;
     return;
   }
   el.innerHTML = `
-    <p><strong>${r.root_cause}</strong></p>
+    <p><strong>${escapeHtml(r.root_cause)}</strong></p>
     <p class="sub">Confidence: ${(r.confidence * 100).toFixed(0)}% -- generated by ${badge(r.generated_by)}</p>
-    <p class="sub">Recommended fix: ${r.recommended_fix}</p>
+    <p class="sub">Recommended fix: ${escapeHtml(r.recommended_fix)}</p>
   `;
 }
 
@@ -452,7 +1306,7 @@ function renderSimilar() {
   el.innerHTML = hits
     .map(
       (h) => `<div class="evidence-item"><span class="sim">${(h.similarity * 100).toFixed(0)}% match</span>
-      [${h.source}:${h.ref_id}] ${h.title}<br/><span class="sub">${h.resolution}</span></div>`
+      [${escapeHtml(h.source)}:${escapeHtml(h.ref_id)}] ${escapeHtml(h.title)}<br/><span class="sub">${escapeHtml(h.resolution)}</span></div>`
     )
     .join("");
 }
@@ -465,7 +1319,7 @@ function renderResponseActions() {
     return;
   }
   el.innerHTML = actions
-    .map((a) => `<li><span>${a.type.replace(/_/g, " ")}</span> ${badge(a.status)}</li>`)
+    .map((a) => `<li><span>${escapeHtml(String(a.type || "unknown").replace(/_/g, " "))}</span> ${badge(a.status)}</li>`)
     .join("");
 }
 
@@ -477,7 +1331,7 @@ function renderRecovery() {
     return;
   }
   const steps = plan.steps
-    .map((s) => `<li class="${s.status === "done" ? "active" : ""}">${s.label} ${badge(s.status)}${s.detail ? ` -- ${s.detail}` : ""}</li>`)
+    .map((s) => `<li class="${s.status === "done" ? "active" : ""}">${escapeHtml(s.label)} ${badge(s.status)}${s.detail ? ` -- ${escapeHtml(s.detail)}` : ""}</li>`)
     .join("");
   el.innerHTML = `<p>${badge(plan.status)}</p><ol class="timeline">${steps}</ol>`;
 }
@@ -491,7 +1345,7 @@ function renderFeedback() {
   }
   el.innerHTML = `
     <p>Recommendation correct: ${badge(f.recommendation_correct ? "yes" : "no")}</p>
-    <p class="sub">Final resolution: ${f.final_resolution}</p>
+    <p class="sub">Final resolution: ${escapeHtml(f.final_resolution)}</p>
     <p class="sub">Stored in RAG memory: ${f.should_store_in_rag ? "yes" : "no"}</p>
   `;
 }
@@ -521,7 +1375,7 @@ function renderDemoControls() {
       <button class="action-btn" onclick="actionStepRecovery()" ${canStep ? "" : "disabled"}>Step Recovery</button>
     </div>
     <form class="form-row" style="margin-top:12px" onsubmit="return actionSubmitFeedback(event)">
-      <label>Feedback for ${state.currentIncidentId || "(no incident)"}:</label>
+      <label>Feedback for ${escapeHtml(state.currentIncidentId || "(no incident)")}:</label>
       <div class="controls">
         <select id="feedback-correct"><option value="true">Recommendation was correct</option><option value="false">Recommendation was wrong</option></select>
       </div>
@@ -535,8 +1389,8 @@ function renderDemoControls() {
 
 // -- readable incident detail (replaces the old raw-JSON dump) --------------
 
-function row(label, value) {
-  return `<div class="explain-row"><span class="explain-label">${label}</span><span>${value}</span></div>`;
+function row(label, value, trustedValueHtml = false) {
+  return `<div class="explain-row"><span class="explain-label">${escapeHtml(label)}</span><span>${trustedValueHtml ? value : escapeHtml(value)}</span></div>`;
 }
 
 function formatSignals(signals) {
@@ -550,7 +1404,7 @@ function formatSignals(signals) {
     const d = signals.digital;
     out += row("Digital", `pipeline ${d.pipeline_id ?? "--"}, event ${d.event_type ?? "--"}`);
   }
-  return out || `<p class="sub">${JSON.stringify(signals)}</p>`;
+  return out || `<p class="sub">${escapeHtml(JSON.stringify(signals))}</p>`;
 }
 
 function formatReadableIncident() {
@@ -558,7 +1412,7 @@ function formatReadableIncident() {
   if (!incident) return `<div class="empty-state">No active incident selected.</div>`;
   const ledColor = { critical: "red", failure: "red", warning: "yellow", info: "green" }[incident.severity] || "green";
   return `
-    <p><span class="led ${ledColor}"></span><strong>${incident.incident_id}</strong> -- Bench ${incident.bench_id} ${badge(incident.severity)}</p>
+    <p><span class="led ${ledColor}"></span><strong>${escapeHtml(incident.incident_id)}</strong> -- Bench ${escapeHtml(incident.bench_id)} ${badge(incident.severity)}</p>
     ${row("Detected at", fmtTime(incident.timestamp))}
     ${row("Correlation confidence", `${(incident.correlation_confidence * 100).toFixed(0)}%`)}
     ${formatSignals(incident.signals)}
@@ -569,7 +1423,7 @@ function formatReadableExplanation() {
   const ex = state.explanation;
   if (!ex) return `<div class="empty-state">No explanation yet.</div>`;
   return `
-    <p>${ex.summary || "--"}</p>
+    <p>${escapeHtml(ex.summary || "--")}</p>
     ${row("Physical reason", ex.physical_reason || "none")}
     ${row("Digital reason", ex.digital_reason || "none")}
     ${row("Bench match", ex.bench_match ? "yes" : "no")}
@@ -584,16 +1438,16 @@ function formatReadableRootCause() {
     const turn = _latestChatTurn();
     if (!turn) return `<div class="empty-state">Not yet investigated -- ask a question in the chat below.</div>`;
     return `
-      <p><strong>${turn.grounded_answer}</strong></p>
+      <p><strong>${escapeHtml(turn.grounded_answer)}</strong></p>
       ${row("From chat", `"${turn.question}"`)}
-      ${row("Generated by", badge(turn.generated_by))}
+      ${row("Generated by", badge(turn.generated_by), true)}
       ${row("LLM suggestion", turn.capability_answer)}
     `;
   }
   return `
-    <p><strong>${r.root_cause}</strong></p>
+    <p><strong>${escapeHtml(r.root_cause)}</strong></p>
     ${row("Confidence", `${(r.confidence * 100).toFixed(0)}%`)}
-    ${row("Generated by", badge(r.generated_by))}
+    ${row("Generated by", badge(r.generated_by), true)}
     ${row("Recommended fix", r.recommended_fix)}
   `;
 }
@@ -601,27 +1455,29 @@ function formatReadableRootCause() {
 function formatReadableResponse() {
   const plan = state.responsePlan;
   if (!plan || !plan.actions.length) return `<div class="empty-state">No response plan yet.</div>`;
-  return plan.actions.map((a) => row(a.type.replace(/_/g, " "), badge(a.status))).join("");
+  return plan.actions.map((a) => row(String(a.type || "unknown").replace(/_/g, " "), badge(a.status), true)).join("");
 }
 
 function formatReadableRecovery() {
   const plan = state.recovery;
   if (!plan) return `<div class="empty-state">No recovery plan (only critical incidents get one).</div>`;
-  const steps = plan.steps.map((s) => row(s.label, `${badge(s.status)}${s.detail ? ` -- ${s.detail}` : ""}`)).join("");
-  return `${row("Status", badge(plan.status))}${steps}`;
+  const steps = plan.steps
+    .map((s) => row(s.label, `${badge(s.status)}${s.detail ? ` -- ${escapeHtml(s.detail)}` : ""}`, true))
+    .join("");
+  return `${row("Status", badge(plan.status), true)}${steps}`;
 }
 
 function formatReadableDevices() {
   if (!state.devices.length) return `<div class="empty-state">No device data.</div>`;
   return state.devices
-    .map((d) => `<div class="mini-card"><div class="label">${d.type.replace(/_/g, " ")}</div><div class="value">${d.display_name}</div><div class="sub">${badge(d.status)} ${badge(d.mode)}</div></div>`)
+    .map((d) => `<div class="mini-card"><div class="label">${escapeHtml(String(d.type || "unknown").replace(/_/g, " "))}</div><div class="value">${escapeHtml(d.display_name)}</div><div class="sub">${badge(d.status)} ${badge(d.mode)}</div></div>`)
     .join("");
 }
 
 function formatReadableBenchHealth() {
   if (!state.benchHealth.length) return `<div class="empty-state">No bench health data.</div>`;
   return state.benchHealth
-    .map((h) => `<div class="mini-card"><div class="label">Bench ${h.bench_id}</div><div class="value">${h.health_score.toFixed(0)} / 100</div><div class="sub">${badge(h.risk_level)}</div></div>`)
+    .map((h) => `<div class="mini-card"><div class="label">Bench ${escapeHtml(h.bench_id)}</div><div class="value">${Number(h.health_score).toFixed(0)} / 100</div><div class="sub">${badge(h.risk_level)}</div></div>`)
     .join("");
 }
 
@@ -662,7 +1518,7 @@ function renderLiveActions() {
   el.innerHTML = `
     ${buttons.length ? `<div class="controls" style="margin-bottom:12px">${buttons.join("")}</div>` : ""}
     <form class="form-row" onsubmit="return actionSubmitFeedback(event)">
-      <label>Feedback for ${state.currentIncidentId}${state.feedback ? " (already submitted)" : ""}:</label>
+      <label>Feedback for ${escapeHtml(state.currentIncidentId)}${state.feedback ? " (already submitted)" : ""}:</label>
       <div class="controls">
         <select id="feedback-correct"><option value="true">Recommendation was correct</option><option value="false">Recommendation was wrong</option></select>
       </div>
@@ -685,8 +1541,8 @@ function renderChatAnchorBar() {
   }
   const followsCurrent = state.chatIncidentId === state.currentIncidentId;
   el.innerHTML = `
-    <span class="sub">Chatting about <strong>${state.chatIncidentId}</strong>${followsCurrent ? "" : " (not the current incident)"}</span>
-    ${!followsCurrent && state.currentIncidentId ? `<button type="button" class="action-btn" id="chat-follow-btn">Switch to current incident (${state.currentIncidentId})</button>` : ""}
+    <span class="sub">Chatting about <strong>${escapeHtml(state.chatIncidentId)}</strong>${followsCurrent ? "" : " (not the current incident)"}</span>
+    ${!followsCurrent && state.currentIncidentId ? `<button type="button" class="action-btn" id="chat-follow-btn">Switch to current incident (${escapeHtml(state.currentIncidentId)})</button>` : ""}
   `;
   const followBtn = document.getElementById("chat-follow-btn");
   if (followBtn) {
@@ -716,25 +1572,25 @@ function renderChatHistory() {
   // bottom, in which case keep following new messages.
   const wasNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
   if (!state.chatHistory.length) {
-    el.innerHTML = `<div class="empty-state">No questions asked yet about ${state.chatIncidentId}.</div>`;
+    el.innerHTML = `<div class="empty-state">No questions asked yet about ${escapeHtml(state.chatIncidentId)}.</div>`;
     return;
   }
   el.innerHTML = state.chatHistory
     .map((t) => {
       const citations = (t.citations || [])
-        .map((c) => `<div class="evidence-item"><span class="sim">${(c.similarity * 100).toFixed(0)}% match</span>[${c.source}:${c.ref_id}] ${c.title}</div>`)
+        .map((c) => `<div class="evidence-item"><span class="sim">${(c.similarity * 100).toFixed(0)}% match</span>[${escapeHtml(c.source)}:${escapeHtml(c.ref_id)}] ${escapeHtml(c.title)}</div>`)
         .join("");
       return `
         <div class="chat-turn">
-          <p class="chat-question"><strong>Q:</strong> ${t.question}</p>
+          <p class="chat-question"><strong>Q:</strong> ${escapeHtml(t.question)}</p>
           <div class="chat-answer">
             <div class="chat-answer-label">From similar past incidents (Jira/RAG)</div>
-            <p>${t.grounded_answer}</p>
+            <p>${escapeHtml(t.grounded_answer)}</p>
             ${citations}
           </div>
           <div class="chat-answer">
             <div class="chat-answer-label">LLM suggestion ${badge(t.generated_by)}</div>
-            <p>${t.capability_answer}</p>
+            <p>${escapeHtml(t.capability_answer)}</p>
           </div>
         </div>`;
     })
@@ -749,7 +1605,7 @@ async function actionSubmitChat() {
   const sendBtn = document.getElementById("chat-send-btn");
   sendBtn.disabled = true;
   try {
-    const turn = await postJson(`/api/incidents/${state.chatIncidentId}/chat`, { question });
+    const turn = await postJson(`/api/incidents/${encodeURIComponent(state.chatIncidentId)}/chat`, { question });
     state.chatHistory.push(turn);
     input.value = "";
     renderChatHistory();
@@ -828,12 +1684,15 @@ function renderPastIncidentList() {
   }
   listEl.innerHTML = matches
     .map(
-      (i) => `<div class="past-incident-row" onclick="selectPastIncident('${i.incident_id}')" id="past-row-${i.incident_id}">
-        <span><strong>${i.incident_id}</strong> -- Bench ${i.bench_id} ${badge(i.severity)}</span>
+      (i) => `<button type="button" class="past-incident-row" data-incident-id="${escapeHtml(i.incident_id)}">
+        <span><strong>${escapeHtml(i.incident_id)}</strong> -- Bench ${escapeHtml(i.bench_id)} ${badge(i.severity)}</span>
         <span class="sub">${fmtTime(i.timestamp)}</span>
-      </div>`
+      </button>`
     )
     .join("");
+  listEl.querySelectorAll(".past-incident-row").forEach((button) => {
+    button.addEventListener("click", () => selectPastIncident(button.dataset.incidentId));
+  });
 }
 
 async function selectPastIncident(incidentId) {
@@ -844,7 +1703,9 @@ async function selectPastIncident(incidentId) {
   // further down was actually calling a DOM element (or null), throwing
   // a TypeError with no try/catch to catch it -- which is exactly why
   // this got stuck on "Loading..." forever with no visible error.
-  const rowEl = document.getElementById(`past-row-${incidentId}`);
+  const rowEl = [...document.querySelectorAll(".past-incident-row")].find(
+    (candidate) => candidate.dataset.incidentId === incidentId
+  );
   if (rowEl) rowEl.classList.add("selected");
 
   const detailEl = document.getElementById("past-incident-detail");
@@ -852,25 +1713,25 @@ async function selectPastIncident(incidentId) {
 
   try {
     const [rootCause, chatHistory, feedback] = await Promise.all([
-      getJson(apiUrl(`/api/incidents/${incidentId}/root-cause`)),
-      getJson(apiUrl(`/api/incidents/${incidentId}/chat`)),
-      getJson(apiUrl(`/api/incidents/${incidentId}/feedback`)),
+      getJson(apiUrl(`/api/incidents/${encodeURIComponent(incidentId)}/root-cause`)),
+      getJson(apiUrl(`/api/incidents/${encodeURIComponent(incidentId)}/chat`)),
+      getJson(apiUrl(`/api/incidents/${encodeURIComponent(incidentId)}/feedback`)),
     ]);
 
     const latestTurn = chatHistory && chatHistory.length ? chatHistory[chatHistory.length - 1] : null;
     let rootCauseHtml;
     if (rootCause && rootCause.generated_by !== "pending") {
       rootCauseHtml = `
-        <p><strong>${rootCause.root_cause}</strong></p>
+        <p><strong>${escapeHtml(rootCause.root_cause)}</strong></p>
         ${row("Confidence", `${(rootCause.confidence * 100).toFixed(0)}%`)}
-        ${row("Generated by", badge(rootCause.generated_by))}
+        ${row("Generated by", badge(rootCause.generated_by), true)}
         ${row("Recommended fix", rootCause.recommended_fix)}
       `;
     } else if (latestTurn) {
       rootCauseHtml = `
-        <p><strong>${latestTurn.grounded_answer}</strong></p>
+        <p><strong>${escapeHtml(latestTurn.grounded_answer)}</strong></p>
         ${row("From chat", `"${latestTurn.question}"`)}
-        ${row("Generated by", badge(latestTurn.generated_by))}
+        ${row("Generated by", badge(latestTurn.generated_by), true)}
         ${row("LLM suggestion", latestTurn.capability_answer)}
       `;
     } else {
@@ -889,7 +1750,7 @@ async function selectPastIncident(incidentId) {
     `;
   } catch (err) {
     console.error("selectPastIncident failed:", err);
-    detailEl.innerHTML = `<div class="empty-state">Failed to load this incident: ${err.message}</div>`;
+    detailEl.innerHTML = `<div class="empty-state">Failed to load this incident: ${escapeHtml(err.message)}</div>`;
   }
 }
 
@@ -957,17 +1818,17 @@ async function actionRun() {
 }
 
 async function actionExecuteResponse() {
-  await postJson(`/api/incidents/${state.currentIncidentId}/response/execute`);
+  await postJson(`/api/incidents/${encodeURIComponent(state.currentIncidentId)}/response/execute`);
   await refreshAll();
 }
 
 async function actionAuthorizeRecovery() {
-  await postJson(`/api/incidents/${state.currentIncidentId}/recovery/authorize`);
+  await postJson(`/api/incidents/${encodeURIComponent(state.currentIncidentId)}/recovery/authorize`);
   await refreshAll();
 }
 
 async function actionStepRecovery() {
-  await postJson(`/api/incidents/${state.currentIncidentId}/recovery/step`);
+  await postJson(`/api/incidents/${encodeURIComponent(state.currentIncidentId)}/recovery/step`);
   await refreshAll();
 }
 
@@ -975,13 +1836,119 @@ async function actionSubmitFeedback(evt) {
   evt.preventDefault();
   const correct = document.getElementById("feedback-correct").value === "true";
   const resolution = document.getElementById("feedback-resolution").value || "Resolved via recovery workflow.";
-  await postJson(`/api/incidents/${state.currentIncidentId}/feedback`, {
+  await postJson(`/api/incidents/${encodeURIComponent(state.currentIncidentId)}/feedback`, {
     recommendation_correct: correct,
     final_resolution: resolution,
     should_store_in_rag: true,
   });
   await refreshAll();
   return false;
+}
+
+function inspectPredictionPoint(index, showFocusRing = true) {
+  const model = state.prediction.chartModel;
+  if (!model || !model.points.length) return;
+  const safeIndex = Math.max(0, Math.min(model.points.length - 1, Number(index) || 0));
+  state.prediction.inspectedPointIndex = safeIndex;
+  const point = model.points[safeIndex];
+  setPredictionInspectionText(predictionPointDescription(point));
+  const svg = document.getElementById("prediction-chart");
+  const previousRing = svg.querySelector(".prediction-focus-ring");
+  if (previousRing) previousRing.remove();
+  if (showFocusRing) {
+    svg.append(
+      createSvgElement("circle", {
+        class: "prediction-focus-ring",
+        cx: point.x,
+        cy: point.y,
+        r: 9,
+        "aria-hidden": "true",
+      })
+    );
+  }
+}
+
+function inspectPredictionAtClientX(clientX, showFocusRing) {
+  const svg = document.getElementById("prediction-chart");
+  const model = state.prediction.chartModel;
+  if (!model || !model.points.length) return;
+  const bounds = svg.getBoundingClientRect();
+  if (!bounds.width) return;
+  const viewBoxX = ((clientX - bounds.left) / bounds.width) * model.width;
+  let nearestIndex = 0;
+  let nearestDistance = Infinity;
+  model.points.forEach((point, index) => {
+    const distance = Math.abs(point.x - viewBoxX);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestIndex = index;
+    }
+  });
+  inspectPredictionPoint(nearestIndex, showFocusRing);
+}
+
+async function refreshPredictionFromControl() {
+  state.prediction.error = null;
+  if (state.mode === "live") {
+    try {
+      await loadLivePrediction();
+    } catch (error) {
+      state.prediction.error = error && error.message ? error.message : "Prediction data is unavailable.";
+    }
+  }
+  renderPrediction();
+}
+
+function setupPredictionBoard() {
+  document.getElementById("prediction-bench-select").addEventListener("change", (event) => {
+    state.prediction.selectedBenchId = event.target.value;
+    state.prediction.selectedTestRunId = null;
+    state.prediction.inspectedPointIndex = null;
+    refreshPredictionFromControl();
+  });
+  document.getElementById("prediction-test-select").addEventListener("change", (event) => {
+    state.prediction.selectedTestRunId = event.target.value || null;
+    state.prediction.inspectedPointIndex = null;
+    refreshPredictionFromControl();
+  });
+  document.querySelectorAll("[data-prediction-window]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.prediction.windowMinutes = Number(button.dataset.predictionWindow) || 15;
+      state.prediction.inspectedPointIndex = null;
+      refreshPredictionFromControl();
+    });
+  });
+
+  const chart = document.getElementById("prediction-chart");
+  chart.addEventListener("pointermove", (event) => {
+    if (event.target.closest && event.target.closest(".prediction-event")) return;
+    if (event.pointerType === "mouse") inspectPredictionAtClientX(event.clientX, false);
+  });
+  chart.addEventListener("pointerdown", (event) => {
+    if (event.target.closest && event.target.closest(".prediction-event")) return;
+    inspectPredictionAtClientX(event.clientX, true);
+  });
+  chart.addEventListener("keydown", (event) => {
+    if (event.target !== chart) return;
+    const model = state.prediction.chartModel;
+    if (!model || !model.points.length) return;
+    let index = state.prediction.inspectedPointIndex == null
+      ? model.points.length - 1
+      : state.prediction.inspectedPointIndex;
+    if (event.key === "ArrowLeft") index -= 1;
+    else if (event.key === "ArrowRight") index += 1;
+    else if (event.key === "Home") index = 0;
+    else if (event.key === "End") index = model.points.length - 1;
+    else return;
+    event.preventDefault();
+    inspectPredictionPoint(index, true);
+  });
+  window.addEventListener("resize", () => {
+    if (predictionResizeHandle) clearTimeout(predictionResizeHandle);
+    predictionResizeHandle = setTimeout(() => {
+      if (!document.getElementById("prediction-content").hidden) renderPrediction();
+    }, 120);
+  });
 }
 
 // -- boot -----------------------------------------------------------------------
@@ -1003,5 +1970,6 @@ document.getElementById("chat-input").addEventListener("keydown", (e) => {
 });
 setupVoiceInput();
 setupPastIncidentsBrowser();
+setupPredictionBoard();
 
 setMode(state.mode);

@@ -35,6 +35,10 @@ from app.contracts import (
     ResponsePlan,
     RootCauseReport,
     SensorReading,
+    Prediction,
+    PredictionTimelineEvent,
+    TestRun,
+    TestRunStatus,
     utcnow,
 )
 
@@ -229,3 +233,55 @@ class IncidentStore:
 
     def list_chat_turns(self, incident_id: str) -> list[ChatTurn]:
         return self.list("chat_turn", ChatTurn, bench_id=incident_id, newest_first=False)
+
+    # -- test runs and success predictions ---------------------------------
+
+    def save_test_run(self, test_run: TestRun) -> None:
+        self.put("test_run", test_run.test_run_id, test_run, test_run.bench_id)
+
+    def get_test_run(self, test_run_id: str) -> Optional[TestRun]:
+        return self.get("test_run", test_run_id, TestRun)
+
+    def list_test_runs(self, bench_id: Optional[str] = None) -> list[TestRun]:
+        runs = self.list("test_run", TestRun, bench_id=bench_id)
+        return sorted(runs, key=lambda run: run.started_at, reverse=True)
+
+    def list_active_test_runs(self, bench_id: str) -> list[TestRun]:
+        return [run for run in self.list_test_runs(bench_id) if run.status == TestRunStatus.RUNNING]
+
+    def save_prediction(self, prediction: Prediction) -> None:
+        self.put("prediction", prediction.prediction_id, prediction, prediction.bench_id)
+
+    def get_prediction(self, prediction_id: str) -> Optional[Prediction]:
+        return self.get("prediction", prediction_id, Prediction)
+
+    def list_predictions(
+        self,
+        bench_id: Optional[str] = None,
+        test_run_id: Optional[str] = None,
+    ) -> list[Prediction]:
+        predictions = self.list("prediction", Prediction, bench_id=bench_id)
+        if test_run_id is not None:
+            predictions = [item for item in predictions if item.test_run_id == test_run_id]
+        return sorted(predictions, key=lambda item: item.generated_at)
+
+    def latest_prediction(
+        self,
+        bench_id: str,
+        test_run_id: Optional[str] = None,
+    ) -> Optional[Prediction]:
+        predictions = self.list_predictions(bench_id, test_run_id)
+        return predictions[-1] if predictions else None
+
+    def save_prediction_event(self, event: PredictionTimelineEvent) -> None:
+        self.put("prediction_event", event.event_id, event, event.bench_id)
+
+    def list_prediction_events(
+        self,
+        bench_id: Optional[str] = None,
+        test_run_id: Optional[str] = None,
+    ) -> list[PredictionTimelineEvent]:
+        events = self.list("prediction_event", PredictionTimelineEvent, bench_id=bench_id)
+        if test_run_id is not None:
+            events = [item for item in events if item.test_run_id == test_run_id]
+        return sorted(events, key=lambda item: item.timestamp)

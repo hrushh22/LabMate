@@ -1,0 +1,16 @@
+[
+  {
+    "test_run_id": "RUN-B3-DEMO",
+    "pipeline_id": "4421",
+    "bench_id": "B3",
+    "test_type": "thermal_validation",
+    "started_at": "2026-08-06T16:00:00Z",
+    "completed_at": "2026-08-06T16:13:00Z",
+    "status": "completed",
+    "outcome": "passed",
+    "duration_seconds": 780.0,
+    "metadata": {
+      "demo_story": "bench_b3_overheating"
+    }
+  }
+]
