@@ -1,12 +1,12 @@
 [
   {
-    "incident_id": "INC-aa6fb16e",
+    "incident_id": "INC-7aecf306",
     "actions": [
       {
         "type": "dashboard_alert",
         "status": "sent",
         "detail": {
-          "summary": "Bench B3: Cooling fan degradation reducing airflow across the DUT"
+          "summary": "Bench B3: Bench B3: temperature 41.2C exceeds 38.0C threshold, and pipeline 4421 reported 'timeout' within 0s -- treated as a single incident."
         }
       },
       {
@@ -18,7 +18,7 @@
         }
       },
       {
-        "type": "arduino_led",
+        "type": "arduino_buzzer",
         "status": "triggered",
         "detail": {
           "status": "triggered",
@@ -31,7 +31,7 @@
         "detail": {
           "ticket_id": "LAB-231",
           "status": "drafted",
-          "summary": "[CRITICAL] Bench B3: Cooling fan degradation reducing airflow across the DUT",
+          "summary": "[CRITICAL] Bench B3: Bench B3: temperature 41.2C exceeds 38.0C threshold, and pipeline 4421 reported 'timeout' within 0s -- treated as a single incident.",
           "url": null
         }
       },
@@ -41,7 +41,7 @@
         "detail": {
           "status": "sent",
           "channel": "#lab-incidents",
-          "message": ":rotating_light: *Bench B3* (critical) -- Cooling fan degradation reducing airflow across the DUT. Suggested fix: Cooling fan replaced and airflow path cleaned. (based on ticket LAB-001)"
+          "message": ":rotating_light: *Bench B3* (critical) -- Bench B3: temperature 41.2C exceeds 38.0C threshold, and pipeline 4421 reported 'timeout' within 0s -- treated as a single incident.. Suggested fix: Not yet investigated -- ask LabMate chat about this incident for a grounded root cause and fix."
         }
       },
       {
@@ -51,9 +51,9 @@
       }
     ],
     "timeline": [
-      "2026-08-04T01:20:18.830173+00:00 root_cause_found",
-      "2026-08-04T01:20:18.830173+00:00 response_dispatched",
-      "2026-08-04T01:20:18.830173+00:00 response_complete"
+      "2026-08-06T08:43:02.877616+00:00 root_cause_found",
+      "2026-08-06T08:43:02.877630+00:00 response_dispatched",
+      "2026-08-06T08:43:02.877641+00:00 response_complete"
     ]
   }
 ]

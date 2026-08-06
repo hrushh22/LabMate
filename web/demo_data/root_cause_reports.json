@@ -1,6 +1,6 @@
 [
   {
-    "incident_id": "INC-aa6fb16e",
+    "incident_id": "INC-7aecf306",
     "root_cause": "Cooling fan degradation reducing airflow across the DUT",
     "confidence": 0.4,
     "similar_incidents": [

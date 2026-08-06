@@ -32,7 +32,7 @@ Labmate/
 │   ├── agents/                  Agent 1 (detect) -> 2 (investigate) -> 3 (respond) -> 4 (recover)
 │   ├── rag/                     synthetic Jira/runbook/maintenance corpus + vector search
 │   ├── integrations/            LLM, Jira, Slack, actuator clients (mock + real)
-│   ├── services/                bench health score, learning feedback loop, demo scenario
+│   ├── services/                bench health, deterministic prediction, learning, demo scenario
 │   └── store/                   SQLite persistence
 ├── web/                          static dashboard (GitHub Pages-hostable, demo + live modes)
 ├── arduino/labmate_sensor_node/  hand-written UNO Q sketch
@@ -81,6 +81,70 @@ to a single column on a phone) and the chat panel accepts voice input via
 the browser's Web Speech API (Chrome/Edge; the mic button hides itself on
 unsupported browsers) as well as typed questions.
 
+The dashboard keeps two deliberately separate measures:
+
+- **Bench Health** describes whether the bench is operationally healthy now.
+- **Estimated success likelihood** estimates whether the selected active test
+  will pass. It is produced by `PredictionService`, never by an LLM and never
+  from Agent 1 correlation confidence or root-cause confidence.
+
+## Live test-success prediction
+
+The baseline starts at 82 percentage points and adds centralized, explainable
+feature impacts before clamping the result to 0-100%:
+
+```text
+estimated_success = clamp((82 + sum(feature_impacts_pp)) / 100, 0, 1)
+```
+
+The feature impacts cover current temperature and humidity, both rolling
+slopes, sensor freshness/device state, motion for motion-sensitive tests,
+pipeline warnings and failures, open incident severity, recovery progress,
+recent labeled outcomes for the same bench and test type, and recurring
+physical/digital or root-cause patterns. The main weights are reviewed in one
+immutable `BaselinePredictionConfig` in
+`app/services/prediction_service.py`: temperature above 30 C is -2.2 pp/C
+(capped at -28), rising temperature is capped at -10 pp, humidity excess and
+rise are capped at -14/-6 pp, pipeline warning/failure/build failure are
+-8/-18/-22 pp, open warning/failure/critical incidents are -6/-12/-18 pp,
+and successful recovery is +12 pp. Recent comparable outcomes can move the
+estimate by at most +/-6 pp.
+
+`model_confidence` reports input completeness and freshness, not statistical
+calibration. The confidence interval widens as that input confidence falls.
+`sample_count` is the number of labeled passed/failed runs for the same bench
+and test type. Every baseline result is explicitly `uncalibrated`, regardless
+of sample count.
+
+Prediction endpoints:
+
+```text
+GET   /api/benches/{bench_id}/prediction
+GET   /api/benches/{bench_id}/prediction/history?minutes=5|15|60
+GET   /api/predictions/stream
+GET   /api/predictions/evaluation
+POST  /api/test-runs
+PATCH /api/test-runs/{test_run_id}
+```
+
+The SSE stream carries monotonically ordered prediction/context events and
+five-second heartbeats. History is persisted in SQLite, returned in time order,
+and bounded to 600 prediction points and 600 events per response.
+
+MVP defaults for the PRD's open decisions:
+
+- A CI/test adapter (or operator) explicitly creates and completes test runs
+  through the API; no run is inferred from an incident.
+- One shared baseline is used initially. `test_type` scopes prior outcomes,
+  and metadata can mark a test `motion_sensitive`.
+- Calibration language never changes automatically. Approval requires a
+  representative labeled dataset and offline reliability/Brier evaluation.
+- Prediction history has no automatic retention deletion yet; API and browser
+  responses are bounded (the browser keeps 720 points and renders at most 240).
+- The compact panel shows the two strongest positive and negative live drivers;
+  the API and persisted prediction retain every factor.
+- A score never authorizes recovery or another operational action.
+
 ## Environment variables
 
 See [`.env.example`](.env.example) for the full list with defaults, and
@@ -106,6 +170,13 @@ Demo mode shows:
 .venv\Scripts\python.exe scripts\run_demo_scenario.py
 ```
 
+The static B3 prediction story starts at a high estimate, falls as temperature
+rises and pipeline `4421` times out, marks the incident and recovery events,
+improves through cooldown/rerun, and ends with a structured `passed` outcome.
+The generator uses a temporary database, index, and copy of the RAG seed corpus,
+so regenerating demo files cannot mutate runtime data or checked-in learning
+memory.
+
 Full narrated walkthrough: [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 
 ## Deploying the dashboard to GitHub Pages
@@ -129,14 +200,19 @@ simulator.
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
 ```
-63 tests covering every contract, all four agents (including all of
+119 tests covering every contract, all four agents (including all of
 Agent 1's four detection outcomes and Agent 4's full recovery
 lifecycle), the LLM client's fallback behavior (including the dual
 grounded/capability chat answer), the on-demand `ChatService`, the bench
 health score, the learning feedback loop (including a regression test
 proving it never mutates the real, checked-in dataset), a regression test
 proving the automatic pipeline never calls the LLM, and a full end-to-end
-Bench B3 overheating scenario driven through the HTTP API.
+Bench B3 overheating scenario driven through the HTTP API. Prediction coverage
+includes contracts, persistence, formula behavior, API/SSE ordering and
+redaction, no-build frontend helpers, responsive/accessibility checks, static
+demo integrity, update latency, and the complete pass-outcome story. The nine
+dependency-free Node frontend checks are invoked by pytest as part of this
+total.
 
 ## What's real vs. simulated by default
 
@@ -160,3 +236,10 @@ one boundary at a time; see `docs/SWAP_GUIDE.md`.
 - Real Jira/Slack/Arduino paths are implemented and unit-testable but
   have not been exercised against live credentials/hardware in this
   environment.
+- The success estimate is an explainable heuristic, not a calibrated
+  probability. Both passed and failed outcomes are now retained, and
+  `/api/predictions/evaluation` reports reliability bins with sample counts,
+  but representative production labels and formal calibration are still
+  required before the `uncalibrated` label can be removed.
+- Prediction records currently persist indefinitely in the local SQLite store;
+  retention/archival policy is still an operational decision.

@@ -1,8 +1,8 @@
 [
   {
-    "incident_id": "INC-aa6fb16e",
+    "incident_id": "INC-7aecf306",
     "bench_id": "B3",
-    "timestamp": "2026-08-04T01:20:18.789460Z",
+    "timestamp": "2026-08-06T08:43:02.875015Z",
     "severity": "critical",
     "signals": {
       "physical": {
@@ -11,7 +11,7 @@
         "threshold_c": 38.0
       },
       "digital": {
-        "pipeline_id": "4400",
+        "pipeline_id": "4421",
         "event_type": "timeout"
       }
     },

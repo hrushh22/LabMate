@@ -18,15 +18,99 @@
   <div id="status-banner"></div>
 
   <main>
-    <section class="panel">
-      <h2>Top Status</h2>
-      <div id="status-summary" class="card-grid"></div>
-    </section>
+    <div class="overview-row" aria-label="Lab overview">
+      <section class="panel status-panel">
+        <h2>Top Status</h2>
+        <div id="status-summary" class="card-grid"></div>
+      </section>
 
-    <section class="panel">
-      <h2>Distributed AI Device Roles</h2>
-      <div id="device-roles" class="card-grid"></div>
-    </section>
+      <section class="panel device-roles-panel">
+        <h2>Distributed AI Device Roles</h2>
+        <div id="device-roles" class="card-grid"></div>
+      </section>
+
+      <section id="prediction-panel" class="panel prediction-panel" aria-labelledby="prediction-panel-title">
+        <div class="prediction-heading">
+          <h2 id="prediction-panel-title">Live Test Success Probability</h2>
+          <span id="prediction-state" class="prediction-state collecting" role="status" aria-live="polite">Collecting</span>
+        </div>
+
+        <div class="prediction-controls">
+          <label for="prediction-bench-select">
+            Bench
+            <select id="prediction-bench-select" aria-label="Prediction bench">
+              <option value="B3">Bench B3</option>
+            </select>
+          </label>
+          <label id="prediction-test-control" for="prediction-test-select" hidden>
+            Active test
+            <select id="prediction-test-select" aria-label="Active pipeline or test"></select>
+          </label>
+          <fieldset class="prediction-window-control">
+            <legend>Time window</legend>
+            <div class="prediction-window-buttons" role="group" aria-label="Prediction history window">
+              <button type="button" data-prediction-window="5" aria-pressed="false">5 min</button>
+              <button type="button" data-prediction-window="15" aria-pressed="true">15 min</button>
+              <button type="button" data-prediction-window="60" aria-pressed="false">1 hour</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <div id="prediction-error" class="prediction-message error" role="alert" hidden></div>
+        <div id="prediction-empty" class="prediction-message" role="status">Collecting readings...</div>
+
+        <div id="prediction-content" hidden>
+          <div class="prediction-current">
+            <div>
+              <div id="prediction-label" class="prediction-metric-label">Estimated success likelihood</div>
+              <div class="prediction-value-row">
+                <output id="prediction-value" class="prediction-value" aria-label="Estimated success likelihood">--</output>
+                <span id="prediction-model-status" class="badge uncalibrated">Uncalibrated</span>
+              </div>
+            </div>
+            <div class="prediction-change">
+              <span class="prediction-metric-label">Visible-window change</span>
+              <output id="prediction-delta" aria-label="Change in percentage points">--</output>
+            </div>
+          </div>
+
+          <figure class="prediction-chart-figure">
+            <svg
+              id="prediction-chart"
+              viewBox="0 0 720 286"
+              role="img"
+              tabindex="0"
+              aria-labelledby="prediction-chart-title prediction-chart-description"
+              aria-describedby="prediction-chart-summary prediction-inspection"
+            >
+              <title id="prediction-chart-title">Test success estimate over time</title>
+              <desc id="prediction-chart-description">Use left and right arrow keys to inspect prediction points.</desc>
+            </svg>
+            <figcaption id="prediction-inspection" class="prediction-inspection" aria-live="polite">
+              Focus the graph, hover, or tap to inspect a prediction point.
+            </figcaption>
+          </figure>
+
+          <div class="prediction-drivers" aria-label="Prediction drivers">
+            <section aria-labelledby="prediction-negative-title">
+              <h3 id="prediction-negative-title">Strongest negative drivers</h3>
+              <ul id="prediction-drivers-negative"></ul>
+            </section>
+            <section aria-labelledby="prediction-positive-title">
+              <h3 id="prediction-positive-title">Strongest positive drivers</h3>
+              <ul id="prediction-drivers-positive"></ul>
+            </section>
+          </div>
+
+          <dl class="prediction-meta">
+            <div><dt>Model confidence</dt><dd id="prediction-confidence">--</dd></div>
+            <div><dt>Sample count</dt><dd id="prediction-sample-count">--</dd></div>
+            <div><dt>Freshness</dt><dd id="prediction-freshness">--</dd></div>
+          </dl>
+        </div>
+        <p id="prediction-chart-summary" class="sr-only" aria-live="polite"></p>
+      </section>
+    </div>
 
     <section class="panel wide">
       <h2>Bench Health</h2>
@@ -143,6 +227,7 @@
   <footer>LabMate -- built standalone with a simulated/real swap on every boundary. See docs/SWAP_GUIDE.md.</footer>
 
   <script src="./config.js"></script>
+  <script src="./prediction_board.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

@@ -1,15 +1,20 @@
 {
   "story": "Bench B3 overheating causes pipeline timeout",
   "steps": [
-    "Bench B3 starts healthy",
+    "Thermal validation pipeline #4421 starts on Bench B3",
+    "Bench B3 starts healthy with a high success estimate",
+    "Temperature begins rising before the warning threshold",
     "Temperature rises to 41.2C",
     "Pipeline #4421 times out",
     "Agent 1 correlates physical and digital anomaly",
     "Agent 2 retrieves similar incident and produces a root-cause report",
     "Agent 3 triggers LED red, buzzer on, ticket draft, and response plan",
     "User authorizes recovery",
-    "LabMate simulates cooldown and pipeline rerun",
+    "LabMate begins cooldown and pipeline rerun",
+    "Temperature falls to 31.0C during cooldown",
+    "Temperature returns to 26.0C while the pipeline reruns",
     "Recovery succeeds",
+    "The rerun passes and the actual outcome is recorded",
     "User confirms recommendation was correct",
     "Incident memory updates and bench health score improves"
   ]

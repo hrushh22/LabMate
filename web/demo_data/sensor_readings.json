@@ -1,35 +1,56 @@
 [
   {
     "bench_id": "B3",
-    "timestamp": "2026-08-04T01:20:18.789460Z",
+    "timestamp": "2026-08-06T08:43:02.884253Z",
+    "temperature_c": 26.0,
+    "humidity_pct": 40.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-06T08:43:02.882316Z",
+    "temperature_c": 31.0,
+    "humidity_pct": 39.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-06T08:43:02.875015Z",
     "temperature_c": 41.2,
     "humidity_pct": 38.0,
     "motion": false
   },
   {
     "bench_id": "B2",
-    "timestamp": "2026-08-04T01:20:18.789460Z",
+    "timestamp": "2026-08-06T08:43:02.875014Z",
     "temperature_c": 23.78,
     "humidity_pct": 40.71,
     "motion": false
   },
   {
     "bench_id": "B1",
-    "timestamp": "2026-08-04T01:20:18.789460Z",
+    "timestamp": "2026-08-06T08:43:02.875010Z",
     "temperature_c": 24.11,
     "humidity_pct": 38.58,
     "motion": false
   },
   {
     "bench_id": "B3",
-    "timestamp": "2026-08-04T01:20:18.775713Z",
+    "timestamp": "2026-08-06T08:43:02.873302Z",
     "temperature_c": 41.2,
     "humidity_pct": 38.0,
     "motion": false
   },
   {
     "bench_id": "B3",
-    "timestamp": "2026-08-04T01:20:18.769991Z",
+    "timestamp": "2026-08-06T08:43:02.872423Z",
+    "temperature_c": 33.0,
+    "humidity_pct": 42.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-06T08:43:02.871445Z",
     "temperature_c": 24.0,
     "humidity_pct": 40.0,
     "motion": false
