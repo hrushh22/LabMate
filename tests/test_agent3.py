@@ -15,7 +15,7 @@ from app.integrations.slack_client import SlackClient
 
 def make_responder(settings):
     actuator = ActuatorClient(settings)
-    responder = Agent3Responder(JiraClient(settings), SlackClient(settings), actuator)
+    responder = Agent3Responder(JiraClient(settings), SlackClient(settings), actuator, settings)
     return responder, actuator
 
 
@@ -51,6 +51,38 @@ def test_response_matches_severity(settings, severity, expected_led, expected_bu
 
     assert actuator._primary.led_color == expected_led
     assert actuator._primary.buzzer_on == expected_buzzer
+
+
+def test_buzzer_sounds_when_humidity_crosses_its_own_threshold(settings):
+    """The buzzer must sound above humidity_buzzer_threshold_pct (85%)
+    even for an incident that isn't itself classified CRITICAL, so a
+    change to the severity thresholds can never silently mute the
+    audible alarm at extreme humidity."""
+    responder, actuator = make_responder(settings)
+    incident = IncidentEvent(
+        bench_id="B3",
+        severity=Severity.WARNING,
+        signals={"physical": {"temperature_c": 25.0, "humidity_pct": 90.0, "threshold_c": settings.temperature_threshold_c}},
+    )
+    report = make_report(incident.incident_id)
+
+    responder.respond(incident, report)
+
+    assert actuator._primary.buzzer_on is True
+
+
+def test_buzzer_stays_off_below_its_threshold_for_a_non_critical_incident(settings):
+    responder, actuator = make_responder(settings)
+    incident = IncidentEvent(
+        bench_id="B3",
+        severity=Severity.WARNING,
+        signals={"physical": {"temperature_c": 25.0, "humidity_pct": 65.0, "threshold_c": settings.temperature_threshold_c}},
+    )
+    report = make_report(incident.incident_id)
+
+    responder.respond(incident, report)
+
+    assert actuator._primary.buzzer_on is False
 
 
 def test_jira_ticket_is_drafted_with_a_realistic_id(settings):

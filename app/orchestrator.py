@@ -91,7 +91,7 @@ class Orchestrator:
 
         self.agent1 = Agent1Detector(settings)
         self.agent2 = Agent2Investigator(settings, self.index, self.llm_client)
-        self.agent3 = Agent3Responder(self.jira_client, self.slack_client, self.actuator_client)
+        self.agent3 = Agent3Responder(self.jira_client, self.slack_client, self.actuator_client, self.settings)
         self.agent4 = Agent4Recovery(self.actuator_client)
 
         self.health_service = HealthScoreService(self.store)

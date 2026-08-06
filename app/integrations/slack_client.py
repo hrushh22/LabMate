@@ -1,5 +1,9 @@
-"""Slack/Teams boundary. Same primary-with-mock-fallback shape as
+"""Slack boundary. Same primary-with-mock-fallback shape as
 jira_client.py -- see that module's docstring for the rationale.
+
+The real provider posts to a Slack Incoming Webhook -- unlike Teams,
+Slack has not retired classic Incoming Webhooks, so this is just a plain
+POST to a webhook URL with no OAuth app/bot token needed.
 """
 
 from __future__ import annotations

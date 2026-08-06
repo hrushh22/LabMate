@@ -12,7 +12,7 @@
 #define LABMATE_ENABLE_DHT22 1
 #define LABMATE_ENABLE_PIR 1
 #define LABMATE_ENABLE_RGB_LED 1
-#define LABMATE_ENABLE_BUZZER 0
+#define LABMATE_ENABLE_BUZZER 1
 #define LABMATE_DEBUG_JSON 0
 
 // Default UNO-header wiring. Verify these logical pins against the final wiring.
@@ -21,7 +21,14 @@
 #define LABMATE_PIN_LED_RED D5
 #define LABMATE_PIN_LED_GREEN D6
 #define LABMATE_PIN_LED_YELLOW D9
-#define LABMATE_PIN_BUZZER D10
+
+// The buzzer is an Arduino Modulino Buzzer (I2C, not a plain GPIO piezo)
+// -- it's driven over the board's I2C bus (SDA/SCL), not a digital pin,
+// so there's no LABMATE_PIN_BUZZER. See actuator_io.cpp for the wire
+// protocol. 0x1E is the module's fixed I2C address (its 0x3C pinstrap
+// address, halved, per the official Arduino_Modulino library).
+#define LABMATE_BUZZER_I2C_ADDRESS 0x1E
+#define LABMATE_BUZZER_TONE_HZ 2000  // a clearly audible alarm tone
 
 // 0: active-high LEDs (long leg through resistor to pin, short leg to GND).
 // 1: active-low outputs. The default is correct for separate status LEDs.

@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     # correlated digital failure -- below humidity_threshold_pct is
     # healthy/green, between the two is WARNING/yellow.
     humidity_critical_threshold_pct: float = 75.0
+    # Above this, the buzzer sounds regardless of overall severity --
+    # kept as its own threshold (not just reusing the CRITICAL check)
+    # so the audible alarm can be tuned independently of the red-LED
+    # threshold above.
+    humidity_buzzer_threshold_pct: float = 85.0
     correlation_window_seconds: float = 30.0
     digital_failure_event_types: tuple[str, ...] = (
         "timeout",

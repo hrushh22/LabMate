@@ -82,12 +82,12 @@ class FirmwareContractTests(unittest.TestCase):
             "LABMATE_PIN_LED_RED",
             "LABMATE_PIN_LED_GREEN",
             "LABMATE_PIN_LED_YELLOW",
-            "LABMATE_PIN_BUZZER",
+            "LABMATE_BUZZER_I2C_ADDRESS",
         ):
             self.assertIn(name, config)
         self.assertNotIn("LABMATE_PIN_LED_BLUE", config)
         self.assertIn("kMaxInboundLineBytes = 256U", config)
-        self.assertIn("LABMATE_ENABLE_BUZZER 0", config)
+        self.assertIn("LABMATE_ENABLE_BUZZER 1", config)
 
     def test_yellow_state_uses_the_physical_yellow_led(self):
         actuator = (FIRMWARE / "actuator_io.cpp").read_text()

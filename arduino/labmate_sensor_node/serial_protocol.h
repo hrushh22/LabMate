@@ -32,6 +32,7 @@ class SerialProtocol {
     ActuatorValueInvalid,
     RgbLedUnavailable,
     BuzzerUnavailable,
+    BuzzerCommError,
   };
 
   struct CachedAck {
