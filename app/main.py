@@ -19,8 +19,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.config import Settings, get_settings
-from app.contracts import TestOutcome, TestRun, TestRunStatus, utcnow
+from app.contracts import ChatTurn, TestOutcome, TestRun, TestRunStatus, utcnow
+from app.integrations.vision_client import VisionClient
 from app.orchestrator import BENCH_IDS, Orchestrator
+from app.services.document_extract import extract_document_text
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("labmate.api")
@@ -56,6 +58,16 @@ class ChatRequest(BaseModel):
     question: str = Field(min_length=1)
 
 
+class ChatWithVisionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: str = Field(min_length=1)
+    incident_id: str
+    image_base64: Optional[str] = None
+    file_base64: Optional[str] = None
+    file_name: Optional[str] = None
+
+
 class TestRunPatchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -84,6 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.orchestrator = Orchestrator(settings)
+    app.state.vision_client = VisionClient(settings)
 
     app.add_middleware(
         CORSMiddleware,
@@ -94,6 +107,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def orch(request: Request) -> Orchestrator:
         return request.app.state.orchestrator
+
+    def vision(request: Request) -> VisionClient:
+        return request.app.state.vision_client
 
     def _incident_or_404(o: Orchestrator, incident_id: str):
         incident = o.store.get_incident(incident_id)
@@ -462,6 +478,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         o = orch(request)
         _incident_or_404(o, incident_id)
         return [t.model_dump(mode="json") for t in o.store.list_chat_turns(incident_id)]
+
+    @app.post("/chat_with_vision")
+    def post_chat_with_vision(body: ChatWithVisionRequest, request: Request):
+        o = orch(request)
+        _incident_or_404(o, body.incident_id)
+
+        if body.image_base64:
+            image_base64 = body.image_base64
+            if "," in image_base64 and image_base64.strip().startswith("data:"):
+                image_base64 = image_base64.split(",", 1)[1]
+            result = vision(request).analyze_image(body.message, image_base64)
+            # Persisted (not just returned) so the answer survives the
+            # dashboard's ~4s poll refresh, which otherwise overwrites
+            # state.chatHistory from the store and would silently discard
+            # any turn that only ever existed in the browser's memory.
+            turn = ChatTurn(
+                incident_id=body.incident_id,
+                question=body.message,
+                grounded_answer=result["answer"],
+                capability_answer="",
+                generated_by=result["generated_by"],
+                kind="vision",
+            )
+            o.store.save_chat_turn(turn)
+            return turn.model_dump(mode="json")
+
+        if body.file_base64:
+            file_name = body.file_name or "upload.txt"
+            extracted = extract_document_text(body.file_base64, file_name)
+            augmented_question = f"{body.message}\n\n[Attached file: {file_name}]\n{extracted}"
+            # chat_service.ask() already saves this turn with kind="text"
+            # defaults; re-save the tagged copy under the same turn_id so a
+            # poll refresh still shows it as a document turn, not a plain one.
+            turn = o.chat_service.ask(body.incident_id, augmented_question)
+            turn = turn.model_copy(update={"kind": "document", "attachment_name": file_name})
+            o.store.save_chat_turn(turn)
+            return turn.model_dump(mode="json")
+
+        raise HTTPException(status_code=422, detail="image_base64 or file_base64 is required")
 
     # -- Static dashboard (served last so /api/* always wins) -----------------
 

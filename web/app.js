@@ -39,6 +39,13 @@ const state = {
   // full Reset) or the user explicitly asks to follow the live one.
   chatIncidentId: null,
   chatHistory: [],
+  // In-flight camera/upload attachment for the next chat message, and a
+  // client-only "analyzing" placeholder shown while /chat_with_vision is
+  // pending -- both deliberately separate from chatHistory (backend state)
+  // so a slow vision-model response can't be clobbered by the poll loop.
+  chatAttachment: null,
+  chatPending: null,
+  cameraStream: null,
   prediction: {
     selectedBenchId: "B3",
     selectedTestRunId: null,
@@ -1577,18 +1584,33 @@ function renderChatHistory() {
   // every few seconds) UNLESS the user is already scrolled near the
   // bottom, in which case keep following new messages.
   const wasNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  const pendingHtml = state.chatPending ? chatPendingMarkup(state.chatPending) : "";
   if (!state.chatHistory.length) {
-    el.innerHTML = `<div class="empty-state">No questions asked yet about ${escapeHtml(state.chatIncidentId)}.</div>`;
+    el.innerHTML = pendingHtml || `<div class="empty-state">No questions asked yet about ${escapeHtml(state.chatIncidentId)}.</div>`;
+    if (wasNearBottom) el.scrollTop = el.scrollHeight;
     return;
   }
   el.innerHTML = state.chatHistory
     .map((t) => {
+      const attachment = chatAttachmentMarkup(t);
+      if (t.kind === "vision") {
+        return `
+          <div class="chat-turn">
+            <p class="chat-question"><strong>Q:</strong> ${escapeHtml(t.question)}</p>
+            ${attachment}
+            <div class="chat-answer">
+              <div class="chat-answer-label">Vision analysis ${badge(t.generated_by)}</div>
+              <p>${escapeHtml(t.grounded_answer)}</p>
+            </div>
+          </div>`;
+      }
       const citations = (t.citations || [])
         .map((c) => `<div class="evidence-item"><span class="sim">${(c.similarity * 100).toFixed(0)}% match</span>[${escapeHtml(c.source)}:${escapeHtml(c.ref_id)}] ${escapeHtml(c.title)}</div>`)
         .join("");
       return `
         <div class="chat-turn">
           <p class="chat-question"><strong>Q:</strong> ${escapeHtml(t.question)}</p>
+          ${attachment}
           <div class="chat-answer">
             <div class="chat-answer-label">From similar past incidents (Jira/RAG)</div>
             <p>${escapeHtml(t.grounded_answer)}</p>
@@ -1600,8 +1622,29 @@ function renderChatHistory() {
           </div>
         </div>`;
     })
-    .join("");
+    .join("") + pendingHtml;
   if (wasNearBottom) el.scrollTop = el.scrollHeight;
+}
+
+function chatAttachmentMarkup(turn) {
+  if (turn.attachmentThumbnail) {
+    return `<img class="chat-thumb" src="${turn.attachmentThumbnail}" alt="Attached image" />`;
+  }
+  if (turn.attachment_name) {
+    return `<span class="chat-attachment-chip">&#128206; ${escapeHtml(turn.attachment_name)}</span>`;
+  }
+  return "";
+}
+
+function chatPendingMarkup(pending) {
+  const attachment = chatAttachmentMarkup(pending);
+  const label = pending.kind === "vision" ? "&#128269; Analyzing image..." : "&#128269; Analyzing document...";
+  return `
+    <div class="chat-turn">
+      <p class="chat-question"><strong>Q:</strong> ${escapeHtml(pending.question)}</p>
+      ${attachment}
+      <div class="chat-answer"><p class="sub">${label}</p></div>
+    </div>`;
 }
 
 async function actionSubmitChat() {
@@ -1610,18 +1653,145 @@ async function actionSubmitChat() {
   if (!question || !state.chatIncidentId) return;
   const sendBtn = document.getElementById("chat-send-btn");
   sendBtn.disabled = true;
+  const attachment = state.chatAttachment;
+  if (attachment) {
+    state.chatPending = {
+      question,
+      kind: attachment.type === "image" ? "vision" : "document",
+      attachmentThumbnail: attachment.type === "image" ? attachment.previewDataUrl : null,
+      attachment_name: attachment.type === "file" ? attachment.fileName : null,
+    };
+    renderChatHistory();
+  }
   try {
-    const turn = await postJson(`/api/incidents/${encodeURIComponent(state.chatIncidentId)}/chat`, { question });
+    let turn;
+    if (attachment && attachment.type === "image") {
+      turn = await postJson("/chat_with_vision", {
+        message: question,
+        incident_id: state.chatIncidentId,
+        image_base64: attachment.base64,
+      });
+      turn.attachmentThumbnail = attachment.previewDataUrl;
+    } else if (attachment && attachment.type === "file") {
+      turn = await postJson("/chat_with_vision", {
+        message: question,
+        incident_id: state.chatIncidentId,
+        file_base64: attachment.base64,
+        file_name: attachment.fileName,
+      });
+    } else {
+      turn = await postJson(`/api/incidents/${encodeURIComponent(state.chatIncidentId)}/chat`, { question });
+    }
     state.chatHistory.push(turn);
     input.value = "";
+    removeChatAttachment();
+    state.chatPending = null;
     renderChatHistory();
     const el = document.getElementById("chat-history");
     el.scrollTop = el.scrollHeight;
   } catch (err) {
+    state.chatPending = null;
+    renderChatHistory();
     showBanner(`Chat failed: ${err.message}`, true);
   } finally {
     sendBtn.disabled = false;
   }
+}
+
+// -- chat attachments: camera capture + file upload -------------------------
+
+function renderChatAttachmentPreview() {
+  const preview = document.getElementById("chat-attachment-preview");
+  const thumb = document.getElementById("chat-attachment-thumb");
+  const filenameEl = document.getElementById("chat-attachment-filename");
+  const attachment = state.chatAttachment;
+  if (!attachment) {
+    preview.hidden = true;
+    thumb.hidden = true;
+    filenameEl.hidden = true;
+    return;
+  }
+  preview.hidden = false;
+  if (attachment.type === "image") {
+    thumb.src = attachment.previewDataUrl;
+    thumb.hidden = false;
+    filenameEl.hidden = true;
+  } else {
+    filenameEl.textContent = attachment.fileName;
+    filenameEl.hidden = false;
+    thumb.hidden = true;
+  }
+}
+
+function removeChatAttachment() {
+  state.chatAttachment = null;
+  document.getElementById("chat-file-input").value = "";
+  renderChatAttachmentPreview();
+}
+
+function setChatAttachmentFromDataUrl(dataUrl, type, fileName) {
+  const base64 = dataUrl.includes(",") ? dataUrl.split(",", 2)[1] : dataUrl;
+  state.chatAttachment = { type, base64, previewDataUrl: dataUrl, fileName: fileName || null };
+  renderChatAttachmentPreview();
+}
+
+function handleChatFileSelected(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    setChatAttachmentFromDataUrl(String(reader.result), file.type.startsWith("image/") ? "image" : "file", file.name);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function openCameraModal() {
+  const modal = document.getElementById("camera-modal");
+  const video = document.getElementById("camera-preview");
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } },
+      audio: false,
+    });
+    state.cameraStream = stream;
+    video.srcObject = stream;
+    modal.hidden = false;
+  } catch (err) {
+    showBanner(`Camera unavailable: ${err.message}`, true);
+  }
+}
+
+function closeCameraModal() {
+  const modal = document.getElementById("camera-modal");
+  const video = document.getElementById("camera-preview");
+  if (state.cameraStream) {
+    state.cameraStream.getTracks().forEach((track) => track.stop());
+    state.cameraStream = null;
+  }
+  video.srcObject = null;
+  modal.hidden = true;
+}
+
+function captureCameraPhoto() {
+  const video = document.getElementById("camera-preview");
+  const canvas = document.getElementById("camera-canvas");
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+  setChatAttachmentFromDataUrl(dataUrl, "image", "camera-capture.jpg");
+  closeCameraModal();
+}
+
+function setupChatAttachments() {
+  document.getElementById("chat-camera-btn").addEventListener("click", openCameraModal);
+  document.getElementById("camera-capture-btn").addEventListener("click", captureCameraPhoto);
+  document.getElementById("camera-cancel-btn").addEventListener("click", closeCameraModal);
+  document.getElementById("chat-upload-btn").addEventListener("click", () => {
+    document.getElementById("chat-file-input").click();
+  });
+  document.getElementById("chat-file-input").addEventListener("change", handleChatFileSelected);
+  document.getElementById("chat-attachment-remove").addEventListener("click", removeChatAttachment);
 }
 
 // -- past incidents browser (date range -> list -> root cause/feedback) ----
@@ -1986,6 +2156,7 @@ document.getElementById("chat-input").addEventListener("keydown", (e) => {
   }
 });
 setupVoiceInput();
+setupChatAttachments();
 setupPastIncidentsBrowser();
 setupPredictionBoard();
 

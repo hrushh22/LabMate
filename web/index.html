@@ -194,11 +194,34 @@
           <div id="chat-anchor" class="chat-anchor"></div>
           <div id="chat-history" class="chat-history"></div>
           <div id="chat-input-row" class="chat-input-row">
-            <textarea id="chat-input" rows="2" placeholder="Ask a question about the current incident..."></textarea>
+            <div class="chat-input-attach-buttons">
+              <button id="chat-camera-btn" type="button" class="action-btn" title="Take a photo">&#128247;</button>
+              <button id="chat-upload-btn" type="button" class="action-btn" title="Attach a file">+</button>
+              <input id="chat-file-input" type="file" accept="image/*,.pdf,.txt" hidden />
+            </div>
+            <div class="chat-input-main">
+              <div id="chat-attachment-preview" class="chat-attachment-preview" hidden>
+                <img id="chat-attachment-thumb" alt="Attached image" hidden />
+                <span id="chat-attachment-filename" hidden></span>
+                <button id="chat-attachment-remove" type="button" class="chat-attachment-remove" title="Remove attachment">&times;</button>
+              </div>
+              <textarea id="chat-input" rows="2" placeholder="Ask a question about the current incident..."></textarea>
+            </div>
             <div class="chat-input-buttons">
               <button id="chat-mic-btn" type="button" class="action-btn" title="Ask by voice">&#127908;</button>
               <button id="chat-send-btn" type="button" class="action-btn primary">Ask</button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="camera-modal" class="camera-modal" hidden>
+        <div class="camera-modal-content">
+          <video id="camera-preview" autoplay playsinline></video>
+          <canvas id="camera-canvas" hidden></canvas>
+          <div class="camera-modal-actions">
+            <button id="camera-capture-btn" type="button" class="action-btn primary">Capture</button>
+            <button id="camera-cancel-btn" type="button" class="action-btn">Cancel</button>
           </div>
         </div>
       </div>

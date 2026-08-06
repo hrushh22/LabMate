@@ -196,6 +196,11 @@ class ChatTurn(_Model):
     citations: list[SimilarIncident] = Field(default_factory=list)
     generated_by: str = "mock"
     created_at: datetime = Field(default_factory=utcnow)
+    # "text" (default, every existing turn) | "vision" | "document" -- lets
+    # the chat-with-vision feature persist through the same store/poll
+    # cycle as ordinary chat instead of only living in browser memory.
+    kind: str = "text"
+    attachment_name: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------
