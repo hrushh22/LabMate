@@ -1034,7 +1034,13 @@ function renderPrediction() {
   const hasPrediction = Boolean(prediction && prediction.success_probability != null);
   emptyElement.hidden = hasPrediction || panelState === "error";
   contentElement.hidden = !hasPrediction;
-  if (!emptyElement.hidden) emptyElement.textContent = predictionEmptyCopy(panelState);
+  if (!emptyElement.hidden) {
+    const canStartTestRun = panelState === "no-active-test" && state.mode === "live";
+    emptyElement.innerHTML = canStartTestRun
+      ? `${escapeHtml(predictionEmptyCopy(panelState))}
+         <button type="button" class="action-btn" onclick="actionStartTestRun()">Start Test Run</button>`
+      : escapeHtml(predictionEmptyCopy(panelState));
+  }
 
   if (!hasPrediction) {
     document.getElementById("prediction-chart-summary").textContent = PredictionBoard.buildSummary({
@@ -1819,6 +1825,17 @@ async function actionRun() {
 
 async function actionExecuteResponse() {
   await postJson(`/api/incidents/${encodeURIComponent(state.currentIncidentId)}/response/execute`);
+  await refreshAll();
+}
+
+async function actionStartTestRun() {
+  const benchId = state.prediction.selectedBenchId || "B3";
+  const pipelineId = `manual-${Math.floor(1000 + Math.random() * 9000)}`;
+  await postJson("/api/test-runs", {
+    pipeline_id: pipelineId,
+    bench_id: benchId,
+    test_type: "manual_run",
+  });
   await refreshAll();
 }
 
