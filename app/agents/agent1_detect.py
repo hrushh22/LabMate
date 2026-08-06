@@ -3,12 +3,16 @@
 Reads the latest `SensorReading` for a bench plus any `LogEvent`s recent
 enough to plausibly be related, applies physical/digital anomaly rules,
 and -- if warranted -- emits an `IncidentEvent` with a matching
-`IncidentExplanation`. Four outcomes are possible, matching PLAN.md:
+`IncidentExplanation`. Five outcomes are possible:
 
-  physical + digital  -> critical incident (the interesting case)
-  physical only       -> warning (bench looks unwell, nothing's failed yet)
-  digital only        -> failure (something broke, no physical signal seen)
-  neither              -> None (nothing to report)
+  physical + digital       -> critical incident (correlated)
+  humidity alone, extreme  -> critical incident (humidity above the
+                               critical threshold on its own -- no digital
+                               failure needed; e.g. >75% is critical even
+                               with nothing else wrong)
+  physical alone, mild     -> warning (bench looks unwell, nothing's failed yet)
+  digital only             -> failure (something broke, no physical signal seen)
+  neither                   -> None (nothing to report)
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ class Agent1Detector:
         s = self._settings
         bench_logs = [log for log in recent_logs if log.bench_id == reading.bench_id]
 
+        humidity_critical = reading.humidity_pct > s.humidity_critical_threshold_pct
         physical_anomaly = (
             reading.temperature_c > s.temperature_threshold_c
             or reading.humidity_pct > s.humidity_threshold_pct
@@ -42,6 +47,8 @@ class Agent1Detector:
                 f"humidity {reading.humidity_pct:.1f}% exceeds "
                 f"{s.humidity_threshold_pct:.1f}% threshold"
             )
+            if humidity_critical:
+                physical_reason += f" (above the {s.humidity_critical_threshold_pct:.1f}% critical level)"
 
         digital_event = next(
             (log for log in bench_logs if log.event_type in s.digital_failure_event_types), None
@@ -68,6 +75,13 @@ class Agent1Detector:
             summary = (
                 f"Bench {reading.bench_id}: {physical_reason}, and {digital_reason} "
                 f"within {time_gap_seconds:.0f}s -- treated as a single incident."
+            )
+        elif humidity_critical:
+            severity = Severity.CRITICAL
+            severity_reason = f"humidity above the {s.humidity_critical_threshold_pct:.1f}% critical level"
+            summary = (
+                f"Bench {reading.bench_id}: {physical_reason}. No digital failure observed, "
+                "but the reading alone is in the critical range."
             )
         elif physical_anomaly:
             severity = Severity.WARNING

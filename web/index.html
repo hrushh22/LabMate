@@ -38,12 +38,12 @@
       <div id="sensor-readings"></div>
     </section>
 
-    <section class="panel">
+    <section class="panel demo-only">
       <h2>Current Incident</h2>
       <div id="current-incident"></div>
     </section>
 
-    <section class="panel">
+    <section class="panel demo-only">
       <h2>Agent 1 Explainability</h2>
       <div id="explainability"></div>
     </section>
@@ -53,7 +53,7 @@
       <ol id="incident-timeline" class="timeline"></ol>
     </section>
 
-    <section class="panel">
+    <section class="panel demo-only">
       <h2>Root Cause Report</h2>
       <div id="root-cause"></div>
     </section>
@@ -63,38 +63,80 @@
       <div id="similar-incidents"></div>
     </section>
 
-    <section class="panel">
+    <section class="panel demo-only">
       <h2>Response Actions</h2>
       <ul id="response-actions" class="actions-list"></ul>
     </section>
 
-    <section class="panel">
+    <section class="panel demo-only">
       <h2>Recovery Workflow</h2>
       <div id="recovery-workflow"></div>
     </section>
 
-    <section class="panel">
+    <section class="panel demo-only">
       <h2>Learning Feedback</h2>
       <div id="learning-feedback"></div>
     </section>
 
-    <section class="panel wide">
+    <section class="panel wide demo-only">
       <h2>Demo Control Panel</h2>
       <div id="demo-controls"></div>
     </section>
 
     <section class="panel wide">
-      <h2>Raw JSON / Technical View</h2>
-      <select id="raw-json-select">
-        <option value="incident">Current incident</option>
-        <option value="explanation">Explanation</option>
-        <option value="root_cause">Root cause report</option>
-        <option value="response">Response plan</option>
-        <option value="recovery">Recovery plan</option>
-        <option value="devices">Devices</option>
-        <option value="bench_health">Bench health</option>
-      </select>
-      <pre id="raw-json" class="json-view"></pre>
+      <h2>Incident Details &amp; Chat</h2>
+
+      <div class="view-toggle">
+        <button id="view-current-btn" class="active">Current Incident</button>
+        <button id="view-past-btn">Past Incidents</button>
+      </div>
+
+      <div id="current-view">
+        <select id="raw-json-select">
+          <option value="incident">Current incident</option>
+          <option value="explanation">Explanation</option>
+          <option value="root_cause">Root cause report</option>
+          <option value="response">Response plan</option>
+          <option value="recovery">Recovery plan</option>
+          <option value="devices">Devices</option>
+          <option value="bench_health">Bench health</option>
+        </select>
+        <div id="readable-detail" class="readable-detail"></div>
+
+        <div id="live-actions" class="live-actions"></div>
+
+        <div class="chat-section">
+          <h3>Ask LabMate about this incident</h3>
+          <div id="chat-anchor" class="chat-anchor"></div>
+          <div id="chat-history" class="chat-history"></div>
+          <div id="chat-input-row" class="chat-input-row">
+            <textarea id="chat-input" rows="2" placeholder="Ask a question about the current incident..."></textarea>
+            <div class="chat-input-buttons">
+              <button id="chat-mic-btn" type="button" class="action-btn" title="Ask by voice">&#127908;</button>
+              <button id="chat-send-btn" type="button" class="action-btn primary">Ask</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="past-view" style="display:none">
+        <div class="past-range-picker">
+          <div class="controls">
+            <button type="button" class="action-btn" data-range="1">Today</button>
+            <button type="button" class="action-btn" data-range="2">Last 2 days</button>
+            <button type="button" class="action-btn" data-range="7">Last 7 days</button>
+            <button type="button" class="action-btn" data-range="30">Last 30 days</button>
+            <button type="button" class="action-btn" data-range="365">Last year</button>
+          </div>
+          <div class="form-row past-date-row">
+            <label>From <input type="date" id="past-from" /></label>
+            <label>To <input type="date" id="past-to" /></label>
+            <button type="button" id="past-search-btn" class="action-btn primary">Search</button>
+          </div>
+        </div>
+        <div id="past-incident-list" class="past-incident-list"></div>
+        <div id="past-incident-detail" class="past-incident-detail"></div>
+      </div>
     </section>
   </main>
 

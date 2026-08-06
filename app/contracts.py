@@ -185,3 +185,14 @@ class LearningFeedback(_Model):
     final_resolution: str
     should_store_in_rag: bool = True
     submitted_at: datetime = Field(default_factory=utcnow)
+
+
+class ChatTurn(_Model):
+    turn_id: str = Field(default_factory=lambda: new_id("CHAT"))
+    incident_id: str
+    question: str
+    grounded_answer: str
+    capability_answer: str
+    citations: list[SimilarIncident] = Field(default_factory=list)
+    generated_by: str = "mock"
+    created_at: datetime = Field(default_factory=utcnow)

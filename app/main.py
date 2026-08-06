@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
 from app.contracts import RecoveryPlanStatus, utcnow
@@ -46,6 +46,10 @@ class FeedbackRequest(BaseModel):
     recommendation_correct: bool
     final_resolution: str
     should_store_in_rag: bool = True
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=1)
 
 
 # ---------------------------------------------------------------------------
@@ -180,7 +184,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/incidents")
     def list_incidents(request: Request, bench_id: Optional[str] = None):
-        return [i.model_dump(mode="json") for i in orch(request).store.list_incidents(bench_id=bench_id)]
+        o = orch(request)
+        payloads = []
+        for i in o.store.list_incidents(bench_id=bench_id):
+            payload = i.model_dump(mode="json")
+            payload["acknowledged"] = o.store.is_incident_acked(i.incident_id)
+            payload["closed"] = o.store.is_incident_closed(i.incident_id)
+            payloads.append(payload)
+        return payloads
 
     @app.get("/api/incidents/{incident_id}")
     def get_incident(incident_id: str, request: Request):
@@ -327,6 +338,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if feedback is None:
             raise HTTPException(status_code=404, detail="feedback not found")
         return feedback.model_dump(mode="json")
+
+    # -- Chat (on-demand investigation; the only place a real LLM call happens) --
+
+    @app.post("/api/incidents/{incident_id}/chat")
+    def post_chat(incident_id: str, body: ChatRequest, request: Request):
+        o = orch(request)
+        _incident_or_404(o, incident_id)
+        turn = o.chat_service.ask(incident_id, body.question)
+        return turn.model_dump(mode="json")
+
+    @app.get("/api/incidents/{incident_id}/chat")
+    def get_chat(incident_id: str, request: Request):
+        o = orch(request)
+        _incident_or_404(o, incident_id)
+        return [t.model_dump(mode="json") for t in o.store.list_chat_turns(incident_id)]
 
     # -- Static dashboard (served last so /api/* always wins) -----------------
 

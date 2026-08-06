@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from app.contracts import (
     BenchHealth,
+    ChatTurn,
     DeviceStatus,
     IncidentEvent,
     IncidentExplanation,
@@ -80,8 +81,16 @@ def test_new_contracts_round_trip():
     step = RecoveryStep(step=1, action="pause_pipeline", label="Pause")
     recovery = RecoveryPlan(incident_id="INC-1", steps=[step])
     feedback = LearningFeedback(incident_id="INC-1", recommendation_correct=True, final_resolution="fixed")
+    chat_turn = ChatTurn(
+        incident_id="INC-1",
+        question="Why is this happening?",
+        grounded_answer="Ticket LAB-001 shows a cooling fan degradation.",
+        capability_answer="Likely the same fan issue; also check airflow.",
+        citations=[SimilarIncident(source="ticket", ref_id="LAB-001", title="t", resolution="r", similarity=0.9)],
+        generated_by="mock",
+    )
 
-    for model in (device, health, explanation, recovery, feedback):
+    for model in (device, health, explanation, recovery, feedback, chat_turn):
         assert _round_trip(model) == model
 
 

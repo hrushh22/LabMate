@@ -91,7 +91,11 @@ main {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: 16px;
-  max-width: 1400px;
+  /* auto-fit already adds more columns as the viewport widens, so this is a
+     generous safety cap for extreme ultra-wide monitors, not the previous
+     1400px ceiling that left most of a laptop screen unused. */
+  max-width: 2200px;
+  width: 100%;
   margin: 0 auto;
 }
 
@@ -154,6 +158,7 @@ section.panel.wide { grid-column: 1 / -1; }
 .led.yellow { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
 .led.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
 
+#sensor-readings { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--panel-border); }
 th { color: var(--muted); font-weight: 500; }
@@ -225,9 +230,198 @@ pre.json-view {
 }
 .explain-label { color: var(--muted); }
 
+/* Hidden only in Live mode -- Demo mode keeps the full scripted narrative
+   panels (they're driven by a separate static snapshot, not live data). */
+body.mode-live .demo-only { display: none; }
+
 footer {
   text-align: center;
   padding: 20px;
   color: var(--muted);
   font-size: 0.75rem;
+}
+
+/* -- readable incident detail + chat --------------------------------- */
+
+.view-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.view-toggle button {
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  color: var(--muted);
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+.view-toggle button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #04101c;
+  font-weight: 600;
+}
+
+.readable-detail {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.live-actions {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-border);
+}
+.live-actions:empty { display: none; }
+
+/* -- past incidents browser ------------------------------------------- */
+
+.past-range-picker { margin-bottom: 16px; }
+.past-date-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.past-date-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.past-date-row input[type="date"] { width: auto; }
+
+.past-incident-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.past-incident-row {
+  background: #0e1520;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.past-incident-row:hover { border-color: var(--accent); }
+.past-incident-row.selected { border-color: var(--accent); background: #12202e; }
+
+.past-incident-detail {
+  border-top: 1px solid var(--panel-border);
+  padding-top: 14px;
+}
+
+.chat-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.chat-section h3 {
+  font-size: 0.85rem;
+  margin: 0 0 10px 0;
+  color: var(--text);
+}
+
+.chat-section.disabled { opacity: 0.6; }
+
+.chat-anchor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.chat-anchor:empty { margin-bottom: 0; }
+
+.chat-history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 420px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+  padding-right: 4px;
+}
+
+.chat-turn {
+  background: #0e1520;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.chat-question {
+  margin: 0 0 8px 0;
+  font-size: 0.85rem;
+}
+
+.chat-answer { margin-top: 8px; }
+.chat-answer p { margin: 4px 0 6px 0; font-size: 0.85rem; }
+
+.chat-answer-label {
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.chat-input-row textarea {
+  flex: 1 1 240px;
+  resize: vertical;
+  min-height: 44px;
+}
+
+.chat-input-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+#chat-mic-btn.recording {
+  background: rgba(248, 81, 73, 0.2);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* -- responsive: narrow (phone) screens ------------------------------ */
+
+@media (max-width: 640px) {
+  header.topbar { padding: 10px 12px; }
+  header.topbar h1 { font-size: 1rem; }
+  header.topbar h1 .subtitle { display: none; }
+
+  main {
+    padding: 10px;
+    gap: 10px;
+    grid-template-columns: 1fr;
+  }
+
+  section.panel { padding: 12px; }
+
+  .card-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+
+  .chat-input-row { flex-direction: column; align-items: stretch; }
+  .chat-input-buttons { justify-content: flex-end; }
+  .chat-history { max-height: 300px; }
 }

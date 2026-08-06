@@ -49,7 +49,9 @@ class DemoService:
         incident = new_incidents[0]
 
         note("Agent 2 retrieves similar incident and produces a root-cause report")
-        report = o.store.get_root_cause_report(incident.incident_id)
+        explanation = o.store.get_explanation(incident.incident_id)
+        report = o.agent2.investigate(incident, explanation)
+        o.store.save_root_cause_report(report)
 
         note("Agent 3 triggers LED red, buzzer on, ticket draft, and response plan")
         response_plan = o.store.get_response_plan(incident.incident_id)

@@ -94,6 +94,15 @@ class ActuatorClient:
             self._primary = ConsoleActuatorProvider()
         self._fallback = ConsoleActuatorProvider()
 
+    @property
+    def active_provider_name(self) -> str:
+        """What actually got constructed ("arduino" or "console") -- not
+        what `ACTUATOR_MODE` was configured to. Used by the dashboard's
+        device-status card so it reflects reality, not just the config
+        flag, when the real provider fails to construct (e.g. hardware
+        disconnected at startup)."""
+        return self._primary.name
+
     def set_led(self, color: str) -> dict:
         try:
             return self._primary.set_led(color)

@@ -1,10 +1,11 @@
-"""Bench Health Score -- predictive per-bench reliability risk.
+"""Bench Health Score -- live per-bench reliability status.
 
-Starts every bench at 100 and subtracts for recent incidents (weighted
-by severity), unresolved critical incidents, and repeated root causes
-(a signal that the last fix didn't stick). This is what turns LabMate
-from reactive monitoring into predictive lab operations (PLAN.md,
-"Winning Additions").
+Starts every bench at 100 and subtracts for CURRENTLY OPEN incidents in
+the last 7 days (weighted by severity), unresolved critical incidents,
+and repeated root causes (a signal that the last fix didn't stick).
+Closed/auto-recovered incidents don't count -- this is meant to track
+"is something wrong right now", matching the live sensor readings and
+LED, not accumulate stale history from incidents that already resolved.
 """
 
 from __future__ import annotations
@@ -20,6 +21,19 @@ _PENALTY = {Severity.CRITICAL: 15.0, Severity.FAILURE: 8.0, Severity.WARNING: 5.
 _UNRESOLVED_PENALTY = 10.0
 _REPEATED_ROOT_CAUSE_PENALTY = 5.0
 _NORMALIZE_RE = re.compile(r"[^a-z0-9 ]+")
+
+# The badge must never read "healthy" while an incident is actively open
+# right now -- a single open WARNING only costs 5 points (100 -> 95,
+# still >=85 "healthy"), which let the score-only view quietly disagree
+# with what the LED is already showing. Each open severity puts a floor
+# under the badge, even if the cumulative score alone wouldn't.
+_MIN_RISK_FOR_OPEN_SEVERITY = {
+    Severity.CRITICAL: RiskLevel.CRITICAL,
+    Severity.FAILURE: RiskLevel.HIGH_RISK,
+    Severity.WARNING: RiskLevel.WATCH,
+    Severity.INFO: RiskLevel.HEALTHY,
+}
+_RISK_RANK = {RiskLevel.HEALTHY: 0, RiskLevel.WATCH: 1, RiskLevel.HIGH_RISK: 2, RiskLevel.CRITICAL: 3}
 
 
 def _normalize_root_cause(text: str) -> str:
@@ -45,7 +59,22 @@ class HealthScoreService:
     def recompute(self, bench_id: str) -> BenchHealth:
         incidents = self._store.list_incidents(bench_id=bench_id)
         now = utcnow()
-        recent = [i for i in incidents if (now - i.timestamp).total_seconds() <= _RECENT_WINDOW_SECONDS]
+        # Only OPEN incidents count toward the live score. A closed incident
+        # (manually closed, or auto-recovered once the bench read healthy
+        # again) is no longer a current problem -- it shouldn't keep
+        # dragging the score down purely because it happened recently, or
+        # the badge stops matching what the live readings/LED actually show.
+        # One bulk query for closed IDs, not one `is_incident_closed` call
+        # per incident -- this runs on nearly every tick once hardware is
+        # live, and an N+1 pattern here measurably slows the whole app once
+        # a bench accumulates dozens of historical incidents.
+        closed_ids = self._store.closed_incident_ids()
+        recent = [
+            i
+            for i in incidents
+            if (now - i.timestamp).total_seconds() <= _RECENT_WINDOW_SECONDS
+            and i.incident_id not in closed_ids
+        ]
 
         score = 100.0
         reasons: list[str] = []
@@ -55,7 +84,7 @@ class HealthScoreService:
             count = counts_by_severity.get(severity, 0)
             if count:
                 score -= penalty * count
-                reasons.append(f"{count} {severity.value} incident(s) in the last 7 days")
+                reasons.append(f"{count} {severity.value} incident(s) currently open (last 7 days)")
 
         unresolved = 0
         for incident in recent:
@@ -80,6 +109,12 @@ class HealthScoreService:
 
         score = max(0.0, min(100.0, score))
         risk_level = _risk_level(score)
+
+        if recent:
+            worst_open_severity = max(recent, key=lambda i: _PENALTY[i.severity]).severity
+            floor_level = _MIN_RISK_FOR_OPEN_SEVERITY[worst_open_severity]
+            if _RISK_RANK[floor_level] > _RISK_RANK[risk_level]:
+                risk_level = floor_level
 
         recommended: list[str] = []
         if repeated:

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <Arduino_RouterBridge.h>
 
 // Product identity. The host must not infer these values from a port name.
 #define LABMATE_BENCH_ID "B3"
@@ -26,9 +27,13 @@
 // 1: active-low outputs. The default is correct for separate status LEDs.
 #define LABMATE_LED_COMMON_ANODE 0
 
-// Override after the UNO Q MCU-to-MPU bridge Stream has been confirmed.
+// UNO Q's plain `Serial` is wired to the STM32's physical D0/D1 UART pins,
+// not USB -- confirmed via Arduino's own forum/RouterBridge docs. `Monitor`
+// (Arduino_RouterBridge) is the object that actually bridges MCU -> Linux
+// co-processor -> USB -> host PC, and implements the same Stream interface
+// SerialProtocol already depends on (available/read/print/write).
 #ifndef LABMATE_SERIAL
-#define LABMATE_SERIAL Serial
+#define LABMATE_SERIAL Monitor
 #endif
 
 namespace labmate {

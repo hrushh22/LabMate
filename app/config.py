@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     # --- Backend selection (simulated is always the safe default) ---
     sensor_source: str = "simulated"  # simulated | real
     log_source: str = "simulated"  # simulated | real
-    llm_backend: str = "mock"  # mock | cirrascale | npu
+    llm_backend: str = "mock"  # mock | cirrascale | groq | npu
     jira_mode: str = "mock"  # mock | real
     slack_mode: str = "mock"  # mock | real
     actuator_mode: str = "simulated"  # simulated | real
@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     inference_cloud_model: str = "Llama-3.3-70B"
     llm_fallback_model: str = "Llama-3.1-8B"
     llm_timeout_seconds: float = 30.0
+
+    # --- Groq (live LLM, set LLM_BACKEND=groq to use) ---
+    groq_api_key: str = ""
+    groq_endpoint: str = "https://api.groq.com/openai/v1"
+    groq_model: str = "llama-3.3-70b-versatile"
 
     # --- Real Jira (only used when jira_mode=real) ---
     jira_base_url: str = ""
@@ -47,6 +52,10 @@ class Settings(BaseSettings):
     # --- Agent 1 anomaly thresholds ---
     temperature_threshold_c: float = 38.0
     humidity_threshold_pct: float = 60.0
+    # Above this, humidity alone is CRITICAL (red LED) even with no
+    # correlated digital failure -- below humidity_threshold_pct is
+    # healthy/green, between the two is WARNING/yellow.
+    humidity_critical_threshold_pct: float = 75.0
     correlation_window_seconds: float = 30.0
     digital_failure_event_types: tuple[str, ...] = (
         "timeout",

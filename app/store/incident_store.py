@@ -25,6 +25,7 @@ from pydantic import BaseModel
 
 from app.contracts import (
     BenchHealth,
+    ChatTurn,
     DeviceStatus,
     IncidentEvent,
     IncidentExplanation,
@@ -212,3 +213,19 @@ class IncidentStore:
 
     def is_incident_closed(self, incident_id: str) -> bool:
         return self.get("incident_closed", incident_id, _Flag) is not None
+
+    def closed_incident_ids(self) -> set[str]:
+        """Bulk equivalent of calling `is_incident_closed` per incident --
+        one query instead of N. Used by health scoring, which otherwise
+        does an N+1 query per recompute (and recompute runs on nearly
+        every tick), noticeably slowing the app once a bench accumulates
+        dozens of historical incidents."""
+        with self._lock:
+            rows = self._conn.execute("SELECT id FROM entities WHERE kind = ?", ("incident_closed",)).fetchall()
+        return {r[0] for r in rows}
+
+    def save_chat_turn(self, turn: ChatTurn) -> None:
+        self.put("chat_turn", turn.turn_id, turn, turn.incident_id)
+
+    def list_chat_turns(self, incident_id: str) -> list[ChatTurn]:
+        return self.list("chat_turn", ChatTurn, bench_id=incident_id, newest_first=False)

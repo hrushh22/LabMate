@@ -32,7 +32,7 @@ Locked decisions (unchanged from the original plan):
 Labmate/
 ├── app/
 │   ├── main.py                     # FastAPI app, wires routers + orchestrator
-│   ├── config.py                   # env-driven backend selection (SENSOR_SOURCE=simulated|real, LLM_BACKEND=mock|cirrascale|npu, etc.)
+│   ├── config.py                   # env-driven backend selection (SENSOR_SOURCE=simulated|real, LLM_BACKEND=mock|cirrascale|groq|npu, etc.)
 │   ├── contracts.py                 # all pydantic models — see Data Contracts below
 │   ├── orchestrator.py              # runs Agent 1→2→3→4 in sequence per incident, updates store
 │   ├── sources/
@@ -51,7 +51,7 @@ Labmate/
 │   │   ├── runbooks.json            # 20-30 diagnostic runbooks / recovery playbooks
 │   │   └── maintenance_logs.json    # 20-30 bench maintenance records
 │   ├── integrations/
-│   │   ├── llm_client.py            # CirrascaleProvider (live) / MockLLMProvider (deterministic fallback) / FutureNPUProvider (stub)
+│   │   ├── llm_client.py            # CirrascaleProvider / GroqProvider (live) / MockLLMProvider (deterministic fallback) / FutureNPUProvider (stub)
 │   │   ├── jira_client.py           # local mock REST service / real Jira REST API
 │   │   ├── slack_client.py          # local mock webhook receiver / real incoming webhook
 │   │   └── actuator_client.py       # console/dashboard log line / real Arduino GPIO trigger
@@ -103,15 +103,20 @@ Every boundary is implemented twice (simulated + real) behind one interface, sel
 | `RecoveryStep` | `step, action, label, status, started_at, completed_at, detail` |
 | `RecoveryPlan` | `incident_id, requires_human_approval, status, steps, final_result, created_at, updated_at` |
 | `LearningFeedback` | `incident_id, recommendation_correct, final_resolution, should_store_in_rag, submitted_at` |
+| `ChatTurn` | `turn_id, incident_id, question, grounded_answer, capability_answer, citations, generated_by, created_at` |
 
 ## Agent pipeline
 
 - **Agent 1 — Detect & Correlate** (`agent1_detect.py`): reads `SensorReading`/`LogEvent`, applies physical + digital anomaly rules, correlates by bench ID + timestamp proximity, emits `IncidentEvent` + `IncidentExplanation`. Must support all four paths: physical+digital incident, physical-only warning, digital-only failure, normal/no incident.
-- **Agent 2 — Investigate** (`agent2_investigate.py`): converts the incident into a retrieval query, searches FAISS over the synthetic tickets/runbooks/maintenance logs/seed incidents, calls `llm_client.py` for a strict-JSON `RootCauseReport`. Falls back to `MockLLMProvider` (deterministic) if the live provider fails or credentials are missing. Must not hallucinate unsupported similar incidents.
-- **Agent 3 — Respond** (`agent3_respond.py`): turns `RootCauseReport` into a `ResponsePlan` — dashboard alert, mock Jira ticket, mock Slack/Teams alert, LED color, buzzer state, recovery-plan request. Actuator boundary supports console/mock and real Arduino mode.
+- **Agent 2 — Investigate** (`agent2_investigate.py`): converts the incident into a retrieval query, searches FAISS over the synthetic tickets/runbooks/maintenance logs/seed incidents, calls `llm_client.py` for a strict-JSON `RootCauseReport`. Falls back to `MockLLMProvider` (deterministic) if the live provider fails or credentials are missing. Must not hallucinate unsupported similar incidents. **Not called automatically** by the live pipeline (see below) — only by `demo_service.py`'s scripted narrative and by `ChatService` on demand.
+- **Agent 3 — Respond** (`agent3_respond.py`): turns a `RootCauseReport` into a `ResponsePlan` — dashboard alert, mock Jira ticket, mock Slack/Teams alert, LED color, buzzer state, recovery-plan request. Actuator boundary supports console/mock and real Arduino mode. Only reads `root_cause`/`recommended_fix` (plain strings), so it runs identically whether that report is a real investigation or the free placeholder below.
 - **Agent 4 — Recover** (`agent4_recover.py`): generates and executes a safe `RecoveryPlan`. Real physical actions are limited to LED/buzzer; everything else is a deterministic simulation. Steps: `pause_pipeline → wait_for_cooldown → rerun_pipeline → verify_result → close_incident`. Dashboard state updates after each step.
 
-`orchestrator.py` runs Agents 1→4 in sequence per incident and persists state via `store/incident_store.py`.
+`orchestrator.py` runs the live pipeline per incident and persists state via `store/incident_store.py`: Agent 1 → a free, rule-based **placeholder** `RootCauseReport` (`generated_by="pending"`, no LLM call) → Agent 3 → Agent 4 (if critical) → health score. This keeps detection, physical actuation, and notifications real-time and free even when anomalies fire repeatedly. The real, LLM-grounded investigation only ever runs on demand, via `ChatService.ask` (below) or the scripted demo.
+
+## On-demand chat (`services/chat_service.py`)
+
+The only place a real LLM call happens — triggered exclusively by a human asking a question about a specific incident (typed or via voice input in the dashboard), never automatically. `ChatService.ask(incident_id, question)` builds a retrieval query from the question plus the incident's own explanation/signals, searches the same shared `VectorIndex` Agent 2 uses, and calls `LLMClient.answer_chat(...)` for a strict-JSON `{"grounded_answer", "capability_answer"}` — the first sticking only to retrieved evidence, the second combining that evidence with the model's own general engineering knowledge. Each question/answer round-trip persists as a `ChatTurn`, listed chronologically per incident. Exposed via `POST`/`GET /api/incidents/{id}/chat`.
 
 ## Synthetic Jira & incident knowledge base
 
@@ -172,7 +177,7 @@ window.LABMATE_CONFIG = {
 };
 ```
 
-**Dashboard sections:** top status bar · distributed AI device roles · bench health cards · live sensor readings · current incident · incident timeline · root cause report · RAG similar incidents · response actions · recovery workflow · learning feedback · raw JSON/technical view · demo control panel.
+**Dashboard sections:** top status bar · distributed AI device roles · bench health cards · live sensor readings · current incident · incident timeline · root cause report · RAG similar incidents · response actions · recovery workflow · learning feedback · incident details & chat (readable per-facet text plus an on-demand chat box with typed and voice input, returning grounded + LLM-capability answers) · demo control panel. Responsive layout: full-width on desktop, single-column on phone screens.
 
 ## Demo replay mode (judge-safe fallback)
 
@@ -215,11 +220,14 @@ Recovery:     POST /api/incidents/{id}/recovery/plan
 
 Learning:     POST /api/incidents/{id}/feedback
               GET  /api/incidents/{id}/feedback
+
+Chat:         POST /api/incidents/{id}/chat   -- on demand only; the only endpoint that calls the LLM
+              GET  /api/incidents/{id}/chat
 ```
 
 ## LLM client (`integrations/llm_client.py`)
 
-Three providers: `CirrascaleProvider` (live), `MockLLMProvider` (deterministic fallback), `FutureNPUProvider` (stub, wired later for the Snapdragon on-device swap). Env vars: `LLM_BACKEND=mock|cirrascale|npu`, `INFERENCE_CLOUD_API_KEY`, `INFERENCE_CLOUD_ENDPOINT`, `INFERENCE_CLOUD_MODEL` (default `Llama-3.3-70B`), `LLM_FALLBACK_MODEL` (`Llama-3.1-8B`). Falls back to mock if the key is missing or the live call fails; always extracts strict JSON; never exposes hidden chain-of-thought; logs provider/model/latency/success-or-failure.
+Four providers: `CirrascaleProvider` (live), `GroqProvider` (live, OpenAI-compatible, uses native `response_format: json_object` for stricter JSON enforcement than prompt-only), `MockLLMProvider` (deterministic fallback), `FutureNPUProvider` (stub, wired later for the Snapdragon on-device swap -- note: genuine Qualcomm AI Hub tokens are for the `qai-hub` model-compile/profile/inference-job SDK, not a chat-completions API, so this path needs a converted model bundle, not just a key). Env vars: `LLM_BACKEND=mock|cirrascale|groq|npu`, `INFERENCE_CLOUD_API_KEY`/`INFERENCE_CLOUD_ENDPOINT`/`INFERENCE_CLOUD_MODEL` (Cirrascale), `GROQ_API_KEY`/`GROQ_ENDPOINT`/`GROQ_MODEL` (Groq, default `llama-3.3-70b-versatile`). Falls back to mock if the key is missing or the live call fails; always extracts strict JSON; never exposes hidden chain-of-thought; logs provider/model/latency/success-or-failure.
 
 ## Arduino UNO Q sketch
 
@@ -235,9 +243,9 @@ Three providers: `CirrascaleProvider` (live), `MockLLMProvider` (deterministic f
 ```
 pytest tests/ -q
 ```
-Covers: contract validation · Agent 1 physical/digital correlation · Agent 2 retrieval + mock LLM · Agent 3 response + actuator mock · Agent 4 recovery · bench health score · learning feedback · full E2E "Bench B3 overheating" scenario.
+Covers: contract validation · Agent 1 physical/digital correlation · Agent 2 retrieval + mock LLM · Agent 3 response + actuator mock · Agent 4 recovery · bench health score · learning feedback · on-demand `ChatService` (grounded + capability answers, works with no prior investigation, per-incident history ordering) · a regression test proving the automatic pipeline never calls the LLM · full E2E "Bench B3 overheating" scenario.
 
-**Acceptance criteria:** FastAPI backend runs · static web dashboard runs in demo mode from `web/` · live dashboard can call FastAPI · simulated sensors/logs work · Agents 1-4 work · FAISS/RAG seed data exists · synthetic Jira/runbook/maintenance datasets exist · Cirrascale LLM provider exists with mock fallback · bench health score works · recovery workflow works · learning feedback updates the memory source · Arduino sketch exists · demo replay works without hardware · no native mobile app · no secrets committed.
+**Acceptance criteria:** FastAPI backend runs · static web dashboard runs in demo mode from `web/` · live dashboard can call FastAPI · simulated sensors/logs work · Agents 1-4 work · FAISS/RAG seed data exists · synthetic Jira/runbook/maintenance datasets exist · Cirrascale LLM provider exists with mock fallback · bench health score works · recovery workflow works · learning feedback updates the memory source · Arduino sketch exists · demo replay works without hardware · no native mobile app · no secrets committed · the LLM is never called automatically, only on demand via chat · the dashboard is responsive on both desktop and phone screens.
 
 ## Documentation deliverables
 

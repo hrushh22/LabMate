@@ -1,12 +1,20 @@
 # LabMate -- Autonomous AI Incident Commander for Engineering Labs
 
 LabMate connects physical lab-bench telemetry (temperature, humidity,
-motion) with digital test/CI failures, correlates them into incidents,
-investigates root cause with retrieval-grounded LLM reasoning, responds
-with real notifications and physical actuation, runs a safe autonomous
-recovery workflow, and learns from human feedback -- all built to run
-100% simulated with zero real hardware, Jira, or Slack access, with
+motion) with digital test/CI failures, correlates them into incidents, and
+responds with real notifications and physical actuation, runs a safe
+autonomous recovery workflow, and learns from human feedback -- all built
+to run 100% simulated with zero real hardware, Jira, or Slack access, with
 every external boundary a single config flag away from the real thing.
+
+Root-cause investigation is **on demand only**: detection, response
+(dashboard alert, LED/buzzer, Jira/Slack drafts), recovery, and health
+scoring all run automatically and for free the moment an incident fires.
+The LLM is never called automatically -- it only runs when a human asks a
+question about a specific incident via the dashboard's chat panel (typed
+or by voice), which returns two linked answers: one grounded strictly in
+retrieved historical Jira tickets/runbooks, and one combining that
+evidence with the model's own broader engineering knowledge.
 
 See [`PLAN.md`](PLAN.md) for the full build specification this
 implementation follows.
@@ -29,7 +37,7 @@ Labmate/
 ├── web/                          static dashboard (GitHub Pages-hostable, demo + live modes)
 ├── arduino/labmate_sensor_node/  hand-written UNO Q sketch
 ├── scripts/                      dataset generation, FAISS indexing, demo scenario runner
-├── tests/                        pytest suite (40 tests)
+├── tests/                        pytest suite (63 tests)
 └── docs/                         SWAP_GUIDE, GITHUB_PAGES, DEMO_SCRIPT
 ```
 
@@ -49,7 +57,12 @@ to `.env` if missing, generates the synthetic RAG dataset if missing, and
 builds the vector index. Every setting has a safe default -- **the app
 runs with zero configuration.**
 
-To enable the live LLM, set in `.env`:
+To enable the live LLM, set in `.env` (Groq recommended -- fast, and `llama-3.3-70b-versatile` has held up reliably where Cirrascale's equivalent model has been intermittently overloaded):
+```
+LLM_BACKEND=groq
+GROQ_API_KEY=<your Groq API key>
+```
+Or, for Cirrascale instead:
 ```
 LLM_BACKEND=cirrascale
 INFERENCE_CLOUD_API_KEY=<your Cirrascale AI Suite key>
@@ -63,7 +76,10 @@ INFERENCE_CLOUD_API_KEY=<your Cirrascale AI Suite key>
 Open **http://localhost:8000/** -- the backend serves the dashboard
 directly. Toggle **Live** mode to drive it interactively; **Demo** mode
 (the default) shows the static, deterministic scenario with no backend
-calls at all.
+calls at all. The layout is responsive (full-width on a laptop, stacks
+to a single column on a phone) and the chat panel accepts voice input via
+the browser's Web Speech API (Chrome/Edge; the mic button hides itself on
+unsupported browsers) as well as typed questions.
 
 ## Environment variables
 
@@ -79,8 +95,10 @@ committed to git (`.env` is gitignored).
 **Interactively**, via the dashboard's Demo Control Panel in Live mode:
 1. `Reset` -> `Inject Overheating (B3)` -> `Inject Pipeline Timeout (B3)`
    -> `Run Investigation`
-2. `Authorize Recovery` -> `Step Recovery` (repeat until succeeded)
-3. Submit feedback
+2. Select the incident in **Incident Details & Chat** and ask a question
+   (typed or via the mic button) to get the grounded + LLM-suggestion answer
+3. `Authorize Recovery` -> `Step Recovery` (repeat until succeeded)
+4. Submit feedback
 
 **Or scripted**, regenerating the exact static snapshot the dashboard's
 Demo mode shows:
@@ -111,11 +129,13 @@ simulator.
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
 ```
-40 tests covering every contract, all four agents (including all of
+63 tests covering every contract, all four agents (including all of
 Agent 1's four detection outcomes and Agent 4's full recovery
-lifecycle), the LLM client's fallback behavior, the bench health score,
-the learning feedback loop (including a regression test proving it
-never mutates the real, checked-in dataset), and a full end-to-end
+lifecycle), the LLM client's fallback behavior (including the dual
+grounded/capability chat answer), the on-demand `ChatService`, the bench
+health score, the learning feedback loop (including a regression test
+proving it never mutates the real, checked-in dataset), a regression test
+proving the automatic pipeline never calls the LLM, and a full end-to-end
 Bench B3 overheating scenario driven through the HTTP API.
 
 ## What's real vs. simulated by default

@@ -29,7 +29,14 @@ SensorIO::SensorIO()
 
 void SensorIO::begin(uint32_t nowMs) {
 #if LABMATE_ENABLE_PIR
-  pinMode(LABMATE_PIN_PIR_INPUT, INPUT);
+  // INPUT_PULLDOWN, not plain INPUT: a floating digital pin has no
+  // defined state when the PIR module isn't actively driving it, and
+  // commonly settles HIGH from noise/capacitive coupling once a wire is
+  // connected (exactly "always true when plugged in" with no real
+  // motion behind it). The internal pull-down guarantees a clean LOW
+  // (no motion) baseline; the PIR's own active-HIGH output on real
+  // motion easily overrides a weak pull-down.
+  pinMode(LABMATE_PIN_PIR_INPUT, INPUT_PULLDOWN);
   pirCandidate_ = digitalRead(LABMATE_PIN_PIR_INPUT) == HIGH;
   pirStable_ = pirCandidate_;
 #endif

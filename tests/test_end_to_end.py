@@ -5,7 +5,7 @@ closed, learned-from incident. This is the acceptance bar PLAN.md sets
 
 from __future__ import annotations
 
-from app.contracts import RecoveryPlanStatus
+from app.contracts import IncidentEvent, RecoveryPlanStatus, Severity
 from app.services.demo_service import DemoService
 from tests.conftest import raise_bench_b3_incident
 
@@ -19,11 +19,11 @@ def test_bench_b3_overheating_end_to_end(client):
     assert incident["severity"] == "critical"
     assert incident["bench_id"] == "B3"
 
+    # The automatic pipeline no longer calls the LLM -- root cause starts as
+    # a free, rule-based placeholder until a human asks about it via chat.
     root_cause = client.get(f"/api/incidents/{incident_id}/root-cause").json()
-    assert "fan" in root_cause["root_cause"].lower()
-
-    similar = client.get(f"/api/incidents/{incident_id}/similar").json()
-    assert len(similar) > 0
+    assert root_cause["generated_by"] == "pending"
+    assert root_cause["similar_incidents"] == []
 
     response_plan = client.get(f"/api/incidents/{incident_id}/response").json()
     action_types = {a["type"] for a in response_plan["actions"]}
@@ -58,6 +58,113 @@ def test_bench_b3_overheating_end_to_end(client):
     assert ack["acknowledged"] is True
     closed = client.post(f"/api/incidents/{incident_id}/close").json()
     assert closed["closed"] is True
+
+    # The real, grounded investigation only ever happens on demand, via chat.
+    chat = client.post(
+        f"/api/incidents/{incident_id}/chat", json={"question": "What is the root cause of this incident?"}
+    ).json()
+    assert "fan" in chat["grounded_answer"].lower()
+    assert len(chat["citations"]) > 0
+    assert chat["generated_by"] == "mock"
+    assert chat["capability_answer"]
+
+    history = client.get(f"/api/incidents/{incident_id}/chat").json()
+    assert len(history) == 1
+    assert history[0]["turn_id"] == chat["turn_id"]
+
+
+def test_automatic_pipeline_never_calls_the_llm(orchestrator, monkeypatch):
+    """Regression test for the whole point of this change: Agent 2's real
+    LLM+RAG investigation must never run automatically from a plain tick()
+    -- only `ChatService.ask` (a human-triggered question) may call it."""
+
+    def _fail_if_called(*args, **kwargs):
+        raise AssertionError("agent2.investigate must not be called automatically by run_pipeline")
+
+    monkeypatch.setattr(orchestrator.agent2, "investigate", _fail_if_called)
+
+    orchestrator.inject_sensor_anomaly("B3", temperature_c=41.2, humidity_pct=38)
+    orchestrator.inject_log_failure("B3", event_type="timeout")
+    incidents = orchestrator.tick()
+
+    assert incidents, "expected the scripted overheating scenario to raise an incident"
+    report = orchestrator.store.get_root_cause_report(incidents[0].incident_id)
+    assert report.generated_by == "pending"
+    assert report.similar_incidents == []
+
+
+def test_recovery_clears_led_and_closes_incident(orchestrator):
+    """When a bench's reading goes back within threshold, the shared
+    actuator must reset to green/off and the incident must auto-close --
+    otherwise the LED and dashboard stay stuck on a stale alert forever."""
+    orchestrator.inject_sensor_anomaly("B3", temperature_c=24.0, humidity_pct=65.0)
+    incidents = orchestrator.tick()
+    assert incidents, "expected a WARNING incident from the humidity spike"
+    incident_id = incidents[0].incident_id
+    assert orchestrator.actuator_client._primary.led_color == "yellow"
+    assert orchestrator.store.is_incident_closed(incident_id) is False
+
+    orchestrator.inject_sensor_anomaly("B3", temperature_c=24.0, humidity_pct=40.0)
+    recovered = orchestrator.tick()
+
+    assert recovered == [], "a healthy reading is not itself a new incident"
+    assert orchestrator.actuator_client._primary.led_color == "green"
+    assert orchestrator.actuator_client._primary.buzzer_on is False
+    assert orchestrator.store.is_incident_closed(incident_id) is True
+
+
+def test_recovery_closes_all_accumulated_incidents_for_a_bench(orchestrator):
+    """Regression test: a bench can accumulate more than one open incident
+    before going healthy again (e.g. a WARNING followed by an unrelated
+    digital FAILURE). The original `_active_incidents` mapping only ever
+    tracked one incident_id per bench, so a second incident silently
+    overwrote/orphaned the first -- it never got closed and stayed
+    "current" on the dashboard forever, even once the bench was healthy.
+    Recovery must close ALL of them, not just the most recently tracked one."""
+    o = orchestrator
+    incident_a = IncidentEvent(bench_id="B3", severity=Severity.WARNING)
+    incident_b = IncidentEvent(bench_id="B3", severity=Severity.FAILURE)
+    o.store.save_incident(incident_a)
+    o.store.save_incident(incident_b)
+    o._active_incidents["B3"] = {incident_a.incident_id, incident_b.incident_id}
+
+    o._maybe_clear_recovery("B3")
+
+    assert o.store.is_incident_closed(incident_a.incident_id) is True
+    assert o.store.is_incident_closed(incident_b.incident_id) is True
+    assert "B3" not in o._active_incidents
+    assert o.actuator_client._primary.led_color == "green"
+    assert o.actuator_client._primary.buzzer_on is False
+
+
+def test_open_incident_survives_a_restart_and_still_auto_clears(settings):
+    """Regression test: `_active_incidents` is in-memory, so a plain empty
+    dict at startup would silently orphan any incident that was still
+    open at the moment of a server restart -- invisible to this process's
+    tracking, but genuinely still open in the database, permanently
+    blocking the shared-LED all-clear and the health score for that
+    bench forever. Orchestrator must rebuild this state from the store
+    on construction, not assume a fresh empty slate."""
+    from app.orchestrator import Orchestrator
+    from app.store.incident_store import IncidentStore
+
+    pre_existing_store = IncidentStore(settings.db_path)
+    incident = IncidentEvent(bench_id="B3", severity=Severity.FAILURE)
+    pre_existing_store.save_incident(incident)
+    pre_existing_store.close()
+
+    o = Orchestrator(settings)  # simulates a fresh server process starting up
+    try:
+        assert incident.incident_id in o._active_incidents.get("B3", set())
+
+        o._maybe_clear_recovery("B3")
+
+        assert o.store.is_incident_closed(incident.incident_id) is True
+        assert o.actuator_client._primary.led_color == "green"
+    finally:
+        o.stop()
+        o.store.close()
+    assert o.actuator_client._primary.buzzer_on is False
 
 
 def test_warning_only_incident_does_not_get_a_recovery_plan(client):
@@ -122,6 +229,53 @@ def test_bug4_same_severity_within_cooldown_is_suppressed(client):
     client.post("/api/demo/inject/sensor", json={"bench_id": "B3", "temperature_c": 41.0})
     result2 = client.post("/api/demo/run").json()
     assert result2["new_incidents"] == [], "duplicate WARNING within cooldown must be suppressed"
+
+
+def test_bug4_severity_downgrade_also_breaks_through_cooldown(client):
+    """Regression test: cooling down from CRITICAL through WARNING back to
+    healthy must pass through a real WARNING incident (and LED yellow),
+    not sit stuck on CRITICAL/red until it's fully healthy and jump
+    straight to green. The cooldown must only suppress a truly UNCHANGED
+    severity, not every same-OR-LOWER one -- a downgrade is real
+    information too."""
+    client.post("/api/demo/reset")
+
+    # Step 1: humidity above the critical threshold alone -> CRITICAL
+    client.post("/api/demo/inject/sensor", json={"bench_id": "B3", "temperature_c": 24.0, "humidity_pct": 80.0})
+    result1 = client.post("/api/demo/run").json()
+    assert result1["new_incidents"]
+    assert result1["new_incidents"][0]["severity"] == "critical"
+
+    # Step 2: cooling into the warning band, still within the 60s cooldown
+    # -- a real severity CHANGE (down), must NOT be suppressed.
+    client.post("/api/demo/inject/sensor", json={"bench_id": "B3", "temperature_c": 24.0, "humidity_pct": 65.0})
+    result2 = client.post("/api/demo/run").json()
+    assert result2["new_incidents"], "a severity downgrade must break through the cooldown, not be silently eaten"
+    assert result2["new_incidents"][0]["severity"] == "warning"
+
+
+def test_severity_downgrade_closes_the_superseded_physical_incident(client):
+    """Regression test: cooling from CRITICAL to WARNING must close the
+    old CRITICAL incident (superseded by the new one), not leave it open
+    forever -- otherwise Bench Health stays floored at CRITICAL even
+    after the LED/Current Incident have already moved on to WARNING."""
+    client.post("/api/demo/reset")
+
+    client.post("/api/demo/inject/sensor", json={"bench_id": "B3", "temperature_c": 24.0, "humidity_pct": 80.0})
+    result1 = client.post("/api/demo/run").json()
+    critical_id = result1["new_incidents"][0]["incident_id"]
+
+    client.post("/api/demo/inject/sensor", json={"bench_id": "B3", "temperature_c": 24.0, "humidity_pct": 65.0})
+    result2 = client.post("/api/demo/run").json()
+    warning_id = result2["new_incidents"][0]["incident_id"]
+
+    old_incident = client.get(f"/api/incidents/{critical_id}").json()
+    assert old_incident["closed"] is True
+    new_incident = client.get(f"/api/incidents/{warning_id}").json()
+    assert new_incident["closed"] is False
+
+    health = next(h for h in client.get("/api/benches/health").json() if h["bench_id"] == "B3")
+    assert health["risk_level"] == "watch"
 
 
 def test_bug5_sensor_source_failure_falls_back_to_simulated(settings):

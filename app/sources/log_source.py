@@ -8,6 +8,7 @@ from __future__ import annotations
 import abc
 import itertools
 import random
+import time
 
 from app.config import Settings
 from app.contracts import LogEvent
@@ -39,11 +40,19 @@ class LogSource(abc.ABC):
 class SimulatedLogSource(LogSource):
     """Emits mostly-healthy log lines, with occasional/injectable failures."""
 
+    # Expected organic failures per second of wall-clock time -- matches
+    # the original design (2% chance per 2.0s tick = 0.01/s), deliberately
+    # time-based rather than per-tick, so it doesn't silently get noisier
+    # just because the orchestrator's background poll interval was tuned
+    # tighter for LED latency.
+    _ORGANIC_FAILURE_RATE_PER_SECOND = 0.01
+
     def __init__(self, bench_ids: tuple[str, ...] = ("B1", "B2", "B3"), seed: int | None = 42) -> None:
         self._bench_ids = bench_ids
         self._rng = random.Random(seed)
         self._pipeline_ids = itertools.count(4400)
         self._pending_failures: list[tuple[str, str]] = []
+        self._last_organic_check = time.monotonic()
 
     def tick(self) -> list[LogEvent]:
         events: list[LogEvent] = []
@@ -54,7 +63,10 @@ class SimulatedLogSource(LogSource):
 
         # Small background chance of an organic (non-injected) failure so a
         # long-running "live" demo has occasional real activity too.
-        if self._rng.random() < 0.02:
+        now = time.monotonic()
+        elapsed = now - self._last_organic_check
+        self._last_organic_check = now
+        if self._rng.random() < elapsed * self._ORGANIC_FAILURE_RATE_PER_SECOND:
             bench_id = self._rng.choice(self._bench_ids)
             event_type = self._rng.choice(list(_FAILURE_TEMPLATES))
             events.append(self._failure_event(bench_id, event_type))

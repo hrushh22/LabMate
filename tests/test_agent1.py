@@ -59,6 +59,36 @@ def test_digital_only_is_a_failure():
     assert explanation.physical_reason is None
 
 
+def test_humidity_between_warning_and_critical_thresholds_is_a_warning():
+    """60-75% humidity (default thresholds): warning/yellow, not critical."""
+    detector = make_detector()
+    reading = SensorReading(bench_id="B3", temperature_c=24.0, humidity_pct=65.0, motion=False)
+
+    result = detector.detect(reading, recent_logs=[])
+
+    assert result is not None
+    incident, explanation = result
+    assert incident.severity == Severity.WARNING
+    assert incident.correlation_confidence == 0.0
+
+
+def test_humidity_above_critical_threshold_alone_is_critical():
+    """Above 75% humidity (default): critical/red on its own -- no digital
+    failure needed to reach critical, unlike the correlated path."""
+    detector = make_detector()
+    reading = SensorReading(bench_id="B3", temperature_c=24.0, humidity_pct=80.0, motion=False)
+
+    result = detector.detect(reading, recent_logs=[])
+
+    assert result is not None
+    incident, explanation = result
+    assert incident.severity == Severity.CRITICAL
+    assert "digital" not in incident.signals
+    # Not a correlated critical -- no digital signal exists to correlate with.
+    assert incident.correlation_confidence == 0.0
+    assert explanation.bench_match is False
+
+
 def test_no_anomaly_returns_none():
     detector = make_detector()
     reading = SensorReading(bench_id="B3", temperature_c=24.0, humidity_pct=40, motion=False)
