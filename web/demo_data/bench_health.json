@@ -7,7 +7,7 @@
     "recommended_prevention": [
       "No action needed -- keep monitoring."
     ],
-    "updated_at": "2026-08-04T01:20:18.748390Z"
+    "updated_at": "2026-08-06T08:43:02.870294Z"
   },
   {
     "bench_id": "B2",
@@ -17,18 +17,16 @@
     "recommended_prevention": [
       "No action needed -- keep monitoring."
     ],
-    "updated_at": "2026-08-04T01:20:18.755785Z"
+    "updated_at": "2026-08-06T08:43:02.870521Z"
   },
   {
     "bench_id": "B3",
-    "health_score": 85.0,
+    "health_score": 100.0,
     "risk_level": "healthy",
-    "risk_reasons": [
-      "1 critical incident(s) in the last 7 days"
-    ],
+    "risk_reasons": [],
     "recommended_prevention": [
-      "Schedule preventive maintenance for this bench."
+      "No action needed -- keep monitoring."
     ],
-    "updated_at": "2026-08-04T01:20:18.907571Z"
+    "updated_at": "2026-08-06T08:43:02.895232Z"
   }
 ]

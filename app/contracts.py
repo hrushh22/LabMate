@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 
 
 def utcnow() -> datetime:
@@ -196,3 +196,150 @@ class ChatTurn(_Model):
     citations: list[SimilarIncident] = Field(default_factory=list)
     generated_by: str = "mock"
     created_at: datetime = Field(default_factory=utcnow)
+
+
+# ---------------------------------------------------------------------------
+# Live test-success prediction contracts
+# ---------------------------------------------------------------------------
+
+
+class TestRunStatus(str, Enum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    ABORTED = "aborted"
+
+
+class TestOutcome(str, Enum):
+    PASSED = "passed"
+    FAILED = "failed"
+    UNKNOWN = "unknown"
+
+
+class PredictionDirection(str, Enum):
+    POSITIVE = "positive"
+    NEGATIVE = "negative"
+    NEUTRAL = "neutral"
+
+
+class PredictionModelStatus(str, Enum):
+    UNCALIBRATED = "uncalibrated"
+    CALIBRATED = "calibrated"
+
+
+class PredictionEventType(str, Enum):
+    TEST_STARTED = "test_started"
+    SENSOR_READING = "sensor_reading"
+    SENSOR_THRESHOLD = "sensor_threshold"
+    PIPELINE_WARNING = "pipeline_warning"
+    PIPELINE_FAILURE = "pipeline_failure"
+    INCIDENT_OPENED = "incident_opened"
+    INCIDENT_CLOSED = "incident_closed"
+    RECOVERY_STARTED = "recovery_started"
+    RECOVERY_UPDATED = "recovery_updated"
+    RECOVERY_COMPLETED = "recovery_completed"
+    TEST_PASSED = "test_passed"
+    TEST_FAILED = "test_failed"
+    TEST_ABORTED = "test_aborted"
+
+
+class TestRun(_Model):
+    test_run_id: str = Field(default_factory=lambda: new_id("RUN"))
+    pipeline_id: str
+    bench_id: str
+    test_type: str
+    started_at: datetime = Field(default_factory=utcnow)
+    completed_at: Optional[datetime] = None
+    status: TestRunStatus = TestRunStatus.RUNNING
+    outcome: TestOutcome = TestOutcome.UNKNOWN
+    duration_seconds: Optional[float] = Field(default=None, ge=0.0)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("started_at", "completed_at")
+    @classmethod
+    def normalize_test_run_timestamps(cls, value: Optional[datetime]) -> Optional[datetime]:
+        if value is None:
+            return None
+        if value.tzinfo is None or value.utcoffset() is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+
+    @model_validator(mode="after")
+    def validate_lifecycle(self) -> "TestRun":
+        if self.status in (TestRunStatus.QUEUED, TestRunStatus.RUNNING):
+            if self.outcome != TestOutcome.UNKNOWN:
+                raise ValueError("queued or running test runs cannot have a final outcome")
+            if self.completed_at is not None:
+                raise ValueError("queued or running test runs cannot have completed_at")
+        elif self.status == TestRunStatus.COMPLETED:
+            if self.outcome not in (TestOutcome.PASSED, TestOutcome.FAILED):
+                raise ValueError("completed test runs require a passed or failed outcome")
+            if self.completed_at is None:
+                raise ValueError("completed test runs require completed_at")
+        elif self.status == TestRunStatus.ABORTED:
+            if self.outcome != TestOutcome.UNKNOWN:
+                raise ValueError("aborted test runs must have an unknown outcome")
+            if self.completed_at is None:
+                raise ValueError("aborted test runs require completed_at")
+        if self.completed_at is not None and self.completed_at < self.started_at:
+            raise ValueError("completed_at cannot be earlier than started_at")
+        return self
+
+
+class PredictionFactor(_Model):
+    name: str
+    display_name: str
+    observed_value: float | int | str | bool | None = None
+    impact_percentage_points: float
+    direction: PredictionDirection
+    reason: str
+
+
+class PredictionTimelineEvent(_Model):
+    event_id: str = Field(default_factory=lambda: new_id("PEVT"))
+    test_run_id: str
+    pipeline_id: str
+    bench_id: str
+    event_type: PredictionEventType
+    label: str
+    detail: str = ""
+    timestamp: datetime = Field(default_factory=utcnow)
+
+    @field_validator("timestamp")
+    @classmethod
+    def normalize_event_timestamp(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+
+
+class Prediction(_Model):
+    prediction_id: str = Field(default_factory=lambda: new_id("PRED"))
+    test_run_id: str
+    pipeline_id: str
+    bench_id: str
+    success_probability: float = Field(ge=0.0, le=1.0)
+    confidence_lower: float = Field(ge=0.0, le=1.0)
+    confidence_upper: float = Field(ge=0.0, le=1.0)
+    model_confidence: float = Field(ge=0.0, le=1.0)
+    model_status: PredictionModelStatus = PredictionModelStatus.UNCALIBRATED
+    contributing_factors: list[PredictionFactor] = Field(default_factory=list)
+    sample_count: int = Field(default=0, ge=0)
+    prediction_horizon: str = "run_completion"
+    generated_at: datetime = Field(default_factory=utcnow)
+    input_data_age_seconds: Optional[float] = Field(default=None, ge=0.0)
+    model_version: str = "baseline-v1"
+    trigger_event_id: Optional[str] = None
+
+    @field_validator("generated_at")
+    @classmethod
+    def normalize_prediction_timestamp(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+
+    @model_validator(mode="after")
+    def validate_confidence_interval(self) -> "Prediction":
+        if not self.confidence_lower <= self.success_probability <= self.confidence_upper:
+            raise ValueError("confidence interval must contain success_probability")
+        return self

@@ -20,6 +20,15 @@ from app.contracts import (
     SensorReading,
     Severity,
     SimilarIncident,
+    Prediction,
+    PredictionDirection,
+    PredictionFactor,
+    PredictionModelStatus,
+    PredictionTimelineEvent,
+    PredictionEventType,
+    TestOutcome as RunOutcome,
+    TestRun as RunContract,
+    TestRunStatus as RunStatus,
 )
 
 
@@ -100,3 +109,127 @@ def test_extra_fields_are_rejected():
 
     with pytest.raises(ValidationError):
         SensorReading(bench_id="B1", temperature_c=1, humidity_pct=1, unexpected_field=True)
+
+
+def test_prediction_contracts_round_trip_with_structured_factors_and_events():
+    run = RunContract(
+        test_run_id="RUN-B3-001",
+        pipeline_id="4421",
+        bench_id="B3",
+        test_type="thermal-soak",
+        status=RunStatus.RUNNING,
+        outcome=RunOutcome.UNKNOWN,
+        metadata={"suite": "Bench B3 demo"},
+    )
+    factor = PredictionFactor(
+        name="temperature",
+        display_name="Bench temperature",
+        observed_value=41.2,
+        impact_percentage_points=-28.0,
+        direction=PredictionDirection.NEGATIVE,
+        reason="Temperature is above the configured warning threshold.",
+    )
+    event = PredictionTimelineEvent(
+        event_id="PEVT-1",
+        test_run_id=run.test_run_id,
+        pipeline_id=run.pipeline_id,
+        bench_id=run.bench_id,
+        event_type=PredictionEventType.SENSOR_THRESHOLD,
+        label="Temperature threshold crossed",
+        detail="41.2 C",
+    )
+    prediction = Prediction(
+        prediction_id="PRED-1",
+        test_run_id=run.test_run_id,
+        pipeline_id=run.pipeline_id,
+        bench_id=run.bench_id,
+        success_probability=0.54,
+        confidence_lower=0.39,
+        confidence_upper=0.69,
+        model_confidence=0.64,
+        model_status=PredictionModelStatus.UNCALIBRATED,
+        contributing_factors=[factor],
+        sample_count=0,
+        input_data_age_seconds=0.4,
+        model_version="baseline-v1",
+        trigger_event_id=event.event_id,
+    )
+
+    for model in (run, factor, event, prediction):
+        assert _round_trip(model) == model
+    assert prediction.model_status == PredictionModelStatus.UNCALIBRATED
+    assert prediction.test_run_id == event.test_run_id == run.test_run_id
+
+
+def test_prediction_contract_rejects_out_of_range_probabilities_and_unknown_fields():
+    import pytest
+    from pydantic import ValidationError
+
+    base = {
+        "test_run_id": "RUN-1",
+        "pipeline_id": "4421",
+        "bench_id": "B3",
+        "success_probability": 0.8,
+        "confidence_lower": 0.6,
+        "confidence_upper": 0.9,
+        "model_confidence": 0.7,
+    }
+    with pytest.raises(ValidationError):
+        Prediction(**{**base, "success_probability": 1.01})
+    with pytest.raises(ValidationError):
+        Prediction(**{**base, "model_confidence": -0.01})
+    with pytest.raises(ValidationError):
+        Prediction(**{**base, "success_probability": 0.8, "confidence_upper": 0.7})
+    with pytest.raises(ValidationError):
+        Prediction(**{**base, "secret_raw_log": "must not leak"})
+
+
+def test_test_run_defaults_to_an_active_unknown_outcome():
+    run = RunContract(pipeline_id="4421", bench_id="B3", test_type="integration")
+
+    assert run.test_run_id.startswith("RUN-")
+    assert run.status == RunStatus.RUNNING
+    assert run.outcome == RunOutcome.UNKNOWN
+    assert run.completed_at is None
+    assert run.duration_seconds is None
+
+
+def test_test_run_contract_enforces_structured_terminal_outcomes():
+    from datetime import datetime, timezone
+
+    import pytest
+    from pydantic import ValidationError
+
+    started_at = datetime(2026, 8, 6, 12, 0, tzinfo=timezone.utc)
+    completed_at = datetime(2026, 8, 6, 12, 5, tzinfo=timezone.utc)
+    with pytest.raises(ValidationError):
+        RunContract(
+            pipeline_id="4421",
+            bench_id="B3",
+            test_type="integration",
+            started_at=started_at,
+            status=RunStatus.COMPLETED,
+            outcome=RunOutcome.UNKNOWN,
+            completed_at=completed_at,
+        )
+    with pytest.raises(ValidationError):
+        RunContract(
+            pipeline_id="4421",
+            bench_id="B3",
+            test_type="integration",
+            started_at=started_at,
+            status=RunStatus.RUNNING,
+            outcome=RunOutcome.PASSED,
+        )
+
+    passed = RunContract(
+        pipeline_id="4421",
+        bench_id="B3",
+        test_type="integration",
+        started_at=started_at,
+        status=RunStatus.COMPLETED,
+        outcome=RunOutcome.PASSED,
+        completed_at=completed_at,
+        duration_seconds=300,
+    )
+    assert passed.outcome == RunOutcome.PASSED

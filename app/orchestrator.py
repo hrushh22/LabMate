@@ -21,10 +21,15 @@ from app.contracts import (
     IncidentEvent,
     IncidentExplanation,
     LogEvent,
+    PredictionEventType,
+    RecoveryPlan,
     RecoveryPlanStatus,
     RootCauseReport,
     SensorReading,
     Severity,
+    TestOutcome,
+    TestRun,
+    TestRunStatus,
     utcnow,
 )
 from app.integrations.actuator_client import ActuatorClient
@@ -35,6 +40,7 @@ from app.rag.faiss_store import build_index
 from app.services.chat_service import ChatService
 from app.services.health_score import HealthScoreService
 from app.services.learning_service import LearningService
+from app.services.prediction_service import PredictionService
 from app.sources.log_source import SimulatedLogSource, get_log_source
 from app.sources.sensor_source import RealSensorSource, SimulatedSensorSource, get_sensor_source
 from app.store.incident_store import IncidentStore
@@ -68,6 +74,12 @@ class Orchestrator:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.store = IncidentStore(settings.db_path)
+        # FastAPI sync handlers run concurrently in a worker pool, and real
+        # hardware adds a background polling thread.  Serialize compound
+        # mutation -> prediction workflows so clients never see half-applied
+        # context or duplicate/out-of-order recovery transitions.
+        self._event_lock = threading.RLock()
+        self.prediction_service = PredictionService(self.store, settings)
 
         # Bug #5 fix: wrap source construction the same way every other
         # integration does -- fall back to simulated on any failure so
@@ -171,6 +183,13 @@ class Orchestrator:
             if is_live:
                 device.last_seen = utcnow()
             self.store.save_device(device)
+            for bench_id in BENCH_IDS:
+                self.prediction_service.refresh(
+                    bench_id,
+                    PredictionEventType.SENSOR_READING,
+                    "Sensor device status changed",
+                    f"Sensor device is {new_status}",
+                )
 
         if self.settings.actuator_mode == "real":
             actuator = self.store.get("device", "actuator", DeviceStatus)
@@ -259,22 +278,50 @@ class Orchestrator:
     def tick(self) -> list[IncidentEvent]:
         """Advances both sources one step, persists everything, and runs
         the full agent pipeline for any newly detected incident."""
-        new_incidents: list[IncidentEvent] = []
+        with self._event_lock:
+            new_incidents: list[IncidentEvent] = []
 
-        readings = self.sensor_source.tick()
-        for reading in readings:
-            self.store.save_sensor_reading(reading)
+            readings = self.sensor_source.tick()
+            for reading in readings:
+                prior = self._latest_sensor_reading(reading.bench_id)
+                self.store.save_sensor_reading(reading)
+                temperature_crossed = reading.temperature_c >= self.settings.temperature_threshold_c and (
+                    prior is None or prior.temperature_c < self.settings.temperature_threshold_c
+                )
+                humidity_crossed = reading.humidity_pct >= self.settings.humidity_threshold_pct and (
+                    prior is None or prior.humidity_pct < self.settings.humidity_threshold_pct
+                )
+                threshold_crossed = temperature_crossed or humidity_crossed
+                self.prediction_service.refresh(
+                    reading.bench_id,
+                    PredictionEventType.SENSOR_THRESHOLD if threshold_crossed else PredictionEventType.SENSOR_READING,
+                    "Sensor threshold crossed" if threshold_crossed else "Sensor reading",
+                    f"Temperature {reading.temperature_c:.1f} C; humidity {reading.humidity_pct:.1f}%",
+                    reading.timestamp,
+                )
 
-        logs = self.log_source.tick()
-        for log in logs:
-            self.store.save_log_event(log)
+            logs = self.log_source.tick()
+            for log in logs:
+                self.store.save_log_event(log)
+                prediction_event_type = (
+                    PredictionEventType.PIPELINE_WARNING
+                    if log.event_type.lower() in ("warning", "warn")
+                    else PredictionEventType.PIPELINE_FAILURE
+                )
+                self.prediction_service.refresh(
+                    log.bench_id,
+                    prediction_event_type,
+                    "Pipeline warning" if prediction_event_type == PredictionEventType.PIPELINE_WARNING else "Pipeline failure",
+                    f"Pipeline {log.pipeline_id} reported {log.event_type}",
+                    log.timestamp,
+                )
 
-        for reading in readings:
-            incident = self._evaluate_reading(reading)
-            if incident is not None:
-                new_incidents.append(incident)
+            for reading in readings:
+                incident = self._evaluate_reading(reading)
+                if incident is not None:
+                    new_incidents.append(incident)
 
-        return new_incidents
+            return new_incidents
 
     def _evaluate_reading(self, reading: SensorReading) -> IncidentEvent | None:
         s = self.settings
@@ -339,6 +386,13 @@ class Orchestrator:
                 if old_incident is not None and "physical" in old_incident.signals:
                     self.store.mark_incident_closed(old_id)
                     still_open.discard(old_id)
+                    self.prediction_service.refresh(
+                        reading.bench_id,
+                        PredictionEventType.INCIDENT_CLOSED,
+                        "Incident superseded",
+                        f"Incident {old_id} closed after the physical signal changed",
+                        reading.timestamp,
+                    )
 
         self._active_incidents.setdefault(reading.bench_id, set()).add(incident.incident_id)
         self.run_pipeline(incident, explanation)
@@ -353,16 +407,23 @@ class Orchestrator:
         reset the actuator back to green/off and recompute health. A no-op
         once already cleared, so this is cheap to call on every healthy
         tick."""
-        incident_ids = self._active_incidents.pop(bench_id, None)
-        if not incident_ids:
-            return
-        for incident_id in incident_ids:
-            self.store.mark_incident_closed(incident_id)
-            logger.info("incident_recovered id=%s bench=%s", incident_id, bench_id)
-        if not self._active_incidents:
-            self.actuator_client.set_led("green")
-            self.actuator_client.set_buzzer(False)
-        self.health_service.recompute(bench_id)
+        with self._event_lock:
+            incident_ids = self._active_incidents.pop(bench_id, None)
+            if not incident_ids:
+                return
+            for incident_id in incident_ids:
+                self.store.mark_incident_closed(incident_id)
+                logger.info("incident_recovered id=%s bench=%s", incident_id, bench_id)
+                self.prediction_service.refresh(
+                    bench_id,
+                    PredictionEventType.INCIDENT_CLOSED,
+                    "Incident closed",
+                    f"Incident {incident_id} closed after healthy readings returned",
+                )
+            if not self._active_incidents:
+                self.actuator_client.set_led("green")
+                self.actuator_client.set_buzzer(False)
+            self.health_service.recompute(bench_id)
 
     def run_pipeline(self, incident: IncidentEvent, explanation) -> None:
         """Agent 1's output -> persist -> (free placeholder root cause) ->
@@ -377,35 +438,203 @@ class Orchestrator:
         incident. `demo_service.py` calls `agent2.investigate` directly for
         its own scripted narrative, since that's a one-shot deliberate ask
         too, not automatic background firing."""
-        self.store.save_incident(incident)
-        self.store.save_explanation(explanation)
-        logger.info("incident_detected id=%s bench=%s severity=%s", incident.incident_id, incident.bench_id, incident.severity.value)
+        with self._event_lock:
+            self.store.save_incident(incident)
+            self.store.save_explanation(explanation)
+            logger.info("incident_detected id=%s bench=%s severity=%s", incident.incident_id, incident.bench_id, incident.severity.value)
+            self.prediction_service.refresh(
+                incident.bench_id,
+                PredictionEventType.INCIDENT_OPENED,
+                "Incident opened",
+                f"{incident.severity.value.title()} incident {incident.incident_id} opened",
+                incident.timestamp,
+            )
 
-        report = _pending_root_cause(incident, explanation)
-        self.store.save_root_cause_report(report)
+            report = _pending_root_cause(incident, explanation)
+            self.store.save_root_cause_report(report)
 
-        response_plan = self.agent3.respond(incident, report)
-        self.store.save_response_plan(response_plan)
+            response_plan = self.agent3.respond(incident, report)
+            self.store.save_response_plan(response_plan)
 
-        if incident.severity == Severity.CRITICAL:
-            recovery_plan = self.agent4.create_plan(incident)
-            self.store.save_recovery_plan(recovery_plan)
+            if incident.severity == Severity.CRITICAL:
+                recovery_plan = self.agent4.create_plan(incident)
+                self.store.save_recovery_plan(recovery_plan)
+                self.prediction_service.refresh(
+                    incident.bench_id,
+                    PredictionEventType.RECOVERY_UPDATED,
+                    "Recovery plan created",
+                    "Recovery is awaiting human authorization",
+                )
 
-        self.health_service.recompute(incident.bench_id)
+            self.health_service.recompute(incident.bench_id)
 
     def inject_sensor_anomaly(self, bench_id: str, **kwargs) -> SensorReading:
-        reading = self.sensor_source.inject_anomaly(bench_id, **kwargs)
-        self.store.save_sensor_reading(reading)
-        return reading
+        with self._event_lock:
+            prior = self._latest_sensor_reading(bench_id)
+            reading = self.sensor_source.inject_anomaly(bench_id, **kwargs)
+            self.store.save_sensor_reading(reading)
+            temperature_crossed = reading.temperature_c >= self.settings.temperature_threshold_c and (
+                prior is None or prior.temperature_c < self.settings.temperature_threshold_c
+            )
+            humidity_crossed = reading.humidity_pct >= self.settings.humidity_threshold_pct and (
+                prior is None or prior.humidity_pct < self.settings.humidity_threshold_pct
+            )
+            threshold_crossed = temperature_crossed or humidity_crossed
+            self.prediction_service.refresh(
+                bench_id,
+                PredictionEventType.SENSOR_THRESHOLD if threshold_crossed else PredictionEventType.SENSOR_READING,
+                "Sensor threshold crossed" if threshold_crossed else "Sensor reading",
+                f"Temperature {reading.temperature_c:.1f} C; humidity {reading.humidity_pct:.1f}%",
+                reading.timestamp,
+            )
+            return reading
 
-    def inject_log_failure(self, bench_id: str, event_type: str = "timeout") -> LogEvent:
-        event = self.log_source.inject_failure(bench_id, event_type)
-        self.store.save_log_event(event)
-        return event
+    def _latest_sensor_reading(self, bench_id: str) -> SensorReading | None:
+        readings = self.store.list("sensor_reading", SensorReading, bench_id=bench_id)
+        if not readings:
+            return None
+        return max(readings, key=lambda item: item.timestamp)
+
+    def inject_log_failure(
+        self,
+        bench_id: str,
+        event_type: str = "timeout",
+        pipeline_id: str | None = None,
+    ) -> LogEvent:
+        with self._event_lock:
+            event = self.log_source.inject_failure(bench_id, event_type)
+            if pipeline_id is not None:
+                event = LogEvent.model_validate({**event.model_dump(), "pipeline_id": pipeline_id})
+            self.store.save_log_event(event)
+            prediction_event_type = (
+                PredictionEventType.PIPELINE_WARNING
+                if event.event_type.lower() in ("warning", "warn")
+                else PredictionEventType.PIPELINE_FAILURE
+            )
+            self.prediction_service.refresh(
+                bench_id,
+                prediction_event_type,
+                "Pipeline warning" if prediction_event_type == PredictionEventType.PIPELINE_WARNING else "Pipeline failure",
+                f"Pipeline {event.pipeline_id} reported {event.event_type}",
+                event.timestamp,
+            )
+            return event
+
+    # -- serialized mutation facades ---------------------------------------
+
+    def close_incident(self, incident_id: str) -> IncidentEvent:
+        with self._event_lock:
+            incident = self.store.get_incident(incident_id)
+            if incident is None:
+                raise KeyError(incident_id)
+            self.store.mark_incident_closed(incident_id)
+            active = self._active_incidents.get(incident.bench_id)
+            if active is not None:
+                active.discard(incident_id)
+                if not active:
+                    self._active_incidents.pop(incident.bench_id, None)
+            self.health_service.recompute(incident.bench_id)
+            self.prediction_service.refresh(
+                incident.bench_id,
+                PredictionEventType.INCIDENT_CLOSED,
+                "Incident closed",
+                f"Incident {incident_id} was closed",
+            )
+            return incident
+
+    def create_recovery_plan(self, incident_id: str) -> RecoveryPlan:
+        with self._event_lock:
+            incident = self.store.get_incident(incident_id)
+            if incident is None:
+                raise KeyError(incident_id)
+            existing = self.store.get_recovery_plan(incident_id)
+            if existing is not None:
+                return existing
+            plan = self.agent4.create_plan(incident)
+            self.store.save_recovery_plan(plan)
+            self.prediction_service.refresh(
+                incident.bench_id,
+                PredictionEventType.RECOVERY_UPDATED,
+                "Recovery plan created",
+                "Recovery is awaiting human authorization",
+            )
+            return plan
+
+    def authorize_recovery(self, incident_id: str) -> RecoveryPlan:
+        with self._event_lock:
+            incident = self.store.get_incident(incident_id)
+            if incident is None:
+                raise KeyError(incident_id)
+            plan = self.store.get_recovery_plan(incident_id)
+            if plan is None:
+                raise LookupError(incident_id)
+            if plan.status != RecoveryPlanStatus.AWAITING_AUTHORIZATION:
+                return plan
+            plan = self.agent4.authorize(plan)
+            self.store.save_recovery_plan(plan)
+            self.prediction_service.refresh(
+                incident.bench_id,
+                PredictionEventType.RECOVERY_STARTED,
+                "Recovery started",
+                "Authorized recovery is now in progress",
+                plan.updated_at,
+            )
+            return plan
+
+    def step_recovery(self, incident_id: str) -> RecoveryPlan:
+        with self._event_lock:
+            incident = self.store.get_incident(incident_id)
+            if incident is None:
+                raise KeyError(incident_id)
+            plan = self.store.get_recovery_plan(incident_id)
+            if plan is None:
+                raise LookupError(incident_id)
+            if plan.status != RecoveryPlanStatus.IN_PROGRESS:
+                return plan
+            plan = self.agent4.execute_next_step(plan)
+            self.store.save_recovery_plan(plan)
+            completed = plan.status == RecoveryPlanStatus.SUCCEEDED
+            last_done = next((step for step in reversed(plan.steps) if step.status.value == "done"), None)
+            self.prediction_service.refresh(
+                incident.bench_id,
+                PredictionEventType.RECOVERY_COMPLETED if completed else PredictionEventType.RECOVERY_UPDATED,
+                "Recovery completed" if completed else "Recovery updated",
+                last_done.label if last_done is not None else f"Recovery status: {plan.status.value}",
+                plan.updated_at,
+            )
+            if completed:
+                self.health_service.recompute(incident.bench_id)
+            return plan
+
+    def create_test_run(self, test_run: TestRun) -> TestRun:
+        with self._event_lock:
+            return self.prediction_service.create_test_run(test_run)
+
+    def update_test_run(
+        self,
+        test_run_id: str,
+        *,
+        status: TestRunStatus | None = None,
+        outcome: TestOutcome | None = None,
+        completed_at=None,
+        metadata: dict | None = None,
+    ) -> TestRun:
+        with self._event_lock:
+            return self.prediction_service.update_test_run(
+                test_run_id,
+                status=status,
+                outcome=outcome,
+                completed_at=completed_at,
+                metadata=metadata,
+            )
 
     def reset(self) -> None:
-        self.store.delete_all()
-        self._last_incident_at.clear()  # type: ignore[assignment]
-        self._active_incidents.clear()
-        self._register_devices()
-        self.health_service.recompute_all(list(BENCH_IDS))
+        with self._event_lock:
+            self.store.delete_all()
+            self.prediction_service.reset_runtime_state()
+            self._last_incident_at.clear()  # type: ignore[assignment]
+            self._active_incidents.clear()
+            self._register_devices()
+            self.health_service.recompute_all(list(BENCH_IDS))
+            for bench_id in BENCH_IDS:
+                self.prediction_service.publish_snapshot(bench_id)

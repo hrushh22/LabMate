@@ -1,0 +1,110 @@
+{
+  "state": "completed",
+  "bench_id": "B3",
+  "test_run": {
+    "test_run_id": "RUN-B3-DEMO",
+    "pipeline_id": "4421",
+    "bench_id": "B3",
+    "test_type": "thermal_validation",
+    "started_at": "2026-08-06T16:00:00Z",
+    "completed_at": "2026-08-06T16:13:00Z",
+    "status": "completed",
+    "outcome": "passed",
+    "duration_seconds": 780.0,
+    "metadata": {
+      "demo_story": "bench_b3_overheating"
+    }
+  },
+  "prediction": {
+    "prediction_id": "PRED-e6b959bb",
+    "test_run_id": "RUN-B3-DEMO",
+    "pipeline_id": "4421",
+    "bench_id": "B3",
+    "success_probability": 0.83,
+    "confidence_lower": 0.705,
+    "confidence_upper": 0.955,
+    "model_confidence": 0.75,
+    "model_status": "uncalibrated",
+    "contributing_factors": [
+      {
+        "name": "baseline",
+        "display_name": "Uncalibrated baseline",
+        "observed_value": 82.0,
+        "impact_percentage_points": 82.0,
+        "direction": "positive",
+        "reason": "Starting estimate for a running test before live evidence is applied."
+      },
+      {
+        "name": "temperature",
+        "display_name": "Bench temperature",
+        "observed_value": 26.0,
+        "impact_percentage_points": 4.0,
+        "direction": "positive",
+        "reason": "Temperature is within the stable operating range."
+      },
+      {
+        "name": "temperature_slope",
+        "display_name": "Temperature trend",
+        "observed_value": -15.2,
+        "impact_percentage_points": 4.0,
+        "direction": "positive",
+        "reason": "Temperature is falling, improving the outlook."
+      },
+      {
+        "name": "humidity",
+        "display_name": "Bench humidity",
+        "observed_value": 40.0,
+        "impact_percentage_points": 2.0,
+        "direction": "positive",
+        "reason": "Humidity is below the configured warning threshold."
+      },
+      {
+        "name": "humidity_slope",
+        "display_name": "Humidity trend",
+        "observed_value": 2.0,
+        "impact_percentage_points": -3.0,
+        "direction": "negative",
+        "reason": "Humidity is rising, which adds risk before the warning threshold is reached."
+      },
+      {
+        "name": "pipeline_failure",
+        "display_name": "Pipeline failure signal",
+        "observed_value": "timeout",
+        "impact_percentage_points": -18.0,
+        "direction": "negative",
+        "reason": "The active pipeline reported a timeout event."
+      },
+      {
+        "name": "recovery_state",
+        "display_name": "Recovery progress",
+        "observed_value": "succeeded",
+        "impact_percentage_points": 12.0,
+        "direction": "positive",
+        "reason": "Recovery completed successfully."
+      },
+      {
+        "name": "sensor_freshness",
+        "display_name": "Sensor freshness",
+        "observed_value": 0.0,
+        "impact_percentage_points": 0.0,
+        "direction": "neutral",
+        "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
+      },
+      {
+        "name": "sensor_device_status",
+        "display_name": "Sensor device status",
+        "observed_value": "simulated",
+        "impact_percentage_points": 0.0,
+        "direction": "neutral",
+        "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+      }
+    ],
+    "sample_count": 0,
+    "prediction_horizon": "run_completion",
+    "generated_at": "2026-08-06T16:12:00Z",
+    "input_data_age_seconds": 0.004,
+    "model_version": "baseline-v1",
+    "trigger_event_id": "PEVT-2c1666d8"
+  },
+  "available_test_runs": []
+}
