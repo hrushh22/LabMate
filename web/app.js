@@ -698,7 +698,6 @@ function predictionStateCopy(panelState, envelope) {
   if (panelState === "stale") return "Stale";
   if (panelState === "collecting") return "Collecting";
   if (panelState === "no-active-test") return "Waiting";
-  if (panelState === "unavailable") return "Unavailable";
   if (panelState === "error") return "Error";
   const outcome = envelope.test_run && envelope.test_run.outcome;
   return outcome && outcome !== "unknown" ? `Completed · ${outcome}` : "Completed";
@@ -707,7 +706,6 @@ function predictionStateCopy(panelState, envelope) {
 function predictionEmptyCopy(panelState) {
   if (panelState === "collecting") return "Collecting readings...";
   if (panelState === "no-active-test") return "Waiting for an active test";
-  if (panelState === "unavailable") return "Prediction model unavailable";
   return "Prediction data is unavailable.";
 }
 
@@ -801,7 +799,6 @@ function predictionPointDescription(point) {
   const source = point.source;
   const timestamp = new Date(point.timestamp).toLocaleString();
   const confidence = source.confidence_lower != null && source.confidence_upper != null
-    && Math.abs(Number(source.confidence_upper) - Number(source.confidence_lower)) > 0.0001
     ? `, confidence interval ${PredictionBoard.formatPercent(source.confidence_lower)} to ${PredictionBoard.formatPercent(source.confidence_upper)}`
     : "";
   return `${timestamp}: estimated success likelihood ${PredictionBoard.formatPercent(point.probability)}${confidence}.`;
@@ -836,7 +833,7 @@ function addPredictionEventMarker(svg, marker) {
       class: "prediction-event-hit",
       cx: marker.x,
       cy: marker.y,
-      r: 16,
+      r: 20,
     })
   );
   group.append(
@@ -852,24 +849,24 @@ function addPredictionEventMarker(svg, marker) {
     group.append(
       createSvgElement("path", {
         class: `prediction-event-marker ${kind}`,
-        d: `M${marker.x},${marker.y - 6} L${marker.x + 7},${marker.y + 6} L${marker.x - 7},${marker.y + 6} Z`,
+        d: `M${marker.x},${marker.y - 8} L${marker.x + 9},${marker.y + 8} L${marker.x - 9},${marker.y + 8} Z`,
       })
     );
   } else if (kind === "pipeline") {
     group.append(
       createSvgElement("rect", {
         class: `prediction-event-marker ${kind}`,
-        x: marker.x - 6,
-        y: marker.y - 6,
-        width: 12,
-        height: 12,
+        x: marker.x - 8,
+        y: marker.y - 8,
+        width: 16,
+        height: 16,
       })
     );
   } else if (kind === "incident") {
     group.append(
       createSvgElement("path", {
         class: `prediction-event-marker ${kind}`,
-        d: `M${marker.x},${marker.y - 7} L${marker.x + 7},${marker.y} L${marker.x},${marker.y + 7} L${marker.x - 7},${marker.y} Z`,
+        d: `M${marker.x},${marker.y - 10} L${marker.x + 10},${marker.y} L${marker.x},${marker.y + 10} L${marker.x - 10},${marker.y} Z`,
       })
     );
   } else {
@@ -878,7 +875,7 @@ function addPredictionEventMarker(svg, marker) {
         class: `prediction-event-marker ${kind}`,
         cx: marker.x,
         cy: marker.y,
-        r: 7,
+        r: 9,
       })
     );
   }
@@ -998,7 +995,7 @@ function renderPredictionGraph(points, events, panelState) {
       class: `prediction-point${index === model.points.length - 1 ? " current" : ""}`,
       cx: point.x,
       cy: point.y,
-      r: index === model.points.length - 1 ? 4 : 1.5,
+      r: index === model.points.length - 1 ? 5 : 3,
     });
     circle.append(createSvgElement("title", {}, predictionPointDescription(point)));
     svg.append(circle);
@@ -1061,12 +1058,6 @@ function renderPrediction() {
 
   const modelStatus = String(prediction.model_status || "uncalibrated").toLowerCase();
   const calibrated = modelStatus === "calibrated";
-  const modelStatusLabels = {
-    calibrated: "Calibrated",
-    uncalibrated: "Uncalibrated",
-    synthetic_only: "Synthetic only",
-    unavailable: "Unavailable",
-  };
   const run = envelope.test_run || {};
   const context = run.pipeline_id
     ? ` · Pipeline ${run.pipeline_id}${run.test_type ? ` / ${String(run.test_type).replace(/_/g, " ")}` : ""}`
@@ -1081,8 +1072,8 @@ function renderPrediction() {
     `${calibrated ? "Test success probability" : "Estimated success likelihood"} ${PredictionBoard.formatPercent(prediction.success_probability)}`
   );
   const modelStatusElement = document.getElementById("prediction-model-status");
-  modelStatusElement.textContent = modelStatusLabels[modelStatus] || "Uncalibrated";
-  modelStatusElement.className = `badge ${safeClassToken(modelStatus)}`;
+  modelStatusElement.textContent = calibrated ? "Calibrated" : "Uncalibrated";
+  modelStatusElement.className = `badge ${calibrated ? "calibrated" : "uncalibrated"}`;
 
   const latestPoint = Math.max(
     ...points.map((point) => PredictionBoard.predictionTimestamp(point) || 0),
@@ -1109,10 +1100,8 @@ function renderPrediction() {
     predictionDisplayFactors(prediction, "positive"),
     "positive"
   );
-  document.getElementById("prediction-model-name").textContent =
-    `${prediction.model_name || "logistic-regression"} · ${prediction.model_version || "unknown"}`;
-  document.getElementById("prediction-data-quality").textContent =
-    String(prediction.data_quality_status || "unknown").replace(/_/g, " ");
+  document.getElementById("prediction-confidence").textContent =
+    PredictionBoard.formatPercent(prediction.model_confidence);
   document.getElementById("prediction-sample-count").textContent =
     prediction.sample_count == null ? "--" : Number(prediction.sample_count).toLocaleString();
   document.getElementById("prediction-freshness").textContent =

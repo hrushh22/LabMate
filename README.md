@@ -32,7 +32,7 @@ Labmate/
 │   ├── agents/                  Agent 1 (detect) -> 2 (investigate) -> 3 (respond) -> 4 (recover)
 │   ├── rag/                     synthetic Jira/runbook/maintenance corpus + vector search
 │   ├── integrations/            LLM, Jira, Slack, actuator clients (mock + real)
-│   ├── services/                bench health, local ML prediction, learning, demo scenario
+│   ├── services/                bench health, deterministic prediction, learning, demo scenario
 │   └── store/                   SQLite persistence
 ├── web/                          static dashboard (GitHub Pages-hostable, demo + live modes)
 ├── arduino/labmate_sensor_node/  hand-written UNO Q sketch
@@ -90,46 +90,31 @@ The dashboard keeps two deliberately separate measures:
 
 ## Live test-success prediction
 
-The Prediction Board uses a local scikit-learn pipeline:
+The baseline starts at 82 percentage points and adds centralized, explainable
+feature impacts before clamping the result to 0-100%:
 
 ```text
-StandardScaler -> LogisticRegression -> predict_proba()
+estimated_success = clamp((82 + sum(feature_impacts_pp)) / 100, 0, 1)
 ```
 
-Its ordered feature schema covers temperature, humidity, motion, threshold
-margins, temperature trend, recent failures/timeouts, open incidents, Bench
-Health, and sensor age. Coefficients are fitted from labeled outcomes; runtime
-code contains no hand-authored probability penalties and never substitutes
-Bench Health if the model is unavailable.
+The feature impacts cover current temperature and humidity, both rolling
+slopes, sensor freshness/device state, motion for motion-sensitive tests,
+pipeline warnings and failures, open incident severity, recovery progress,
+recent labeled outcomes for the same bench and test type, and recurring
+physical/digital or root-cause patterns. The main weights are reviewed in one
+immutable `BaselinePredictionConfig` in
+`app/services/prediction_service.py`: temperature above 30 C is -2.2 pp/C
+(capped at -28), rising temperature is capped at -10 pp, humidity excess and
+rise are capped at -14/-6 pp, pipeline warning/failure/build failure are
+-8/-18/-22 pp, open warning/failure/critical incidents are -6/-12/-18 pp,
+and successful recovery is +12 pp. Recent comparable outcomes can move the
+estimate by at most +/-6 pp.
 
-Setup generates 800 deterministic synthetic labeled runs and trains
-`logistic-regression-v1`. Because that starter data is synthetic, predictions
-are visibly marked `synthetic_only`; they are estimates, not validated
-real-world probabilities. The strongest positive and negative drivers are
-derived from standardized feature values multiplied by learned coefficients.
-They describe model associations, not causes.
-
-To rebuild the development model manually:
-
-```powershell
-.venv\Scripts\python.exe scripts\generate_prediction_training_data.py
-.venv\Scripts\python.exe scripts\train_prediction_model.py
-```
-
-Completed real test runs automatically persist their final pre-outcome feature
-snapshot alongside the pass/fail result. Export them, optionally merged with
-the starter dataset, and retrain with:
-
-```powershell
-.venv\Scripts\python.exe scripts\export_prediction_training_data.py --db app\store\labmate.db --base app\models\test_success_training.json --output app\models\retraining_data.json
-.venv\Scripts\python.exe scripts\train_prediction_model.py --data app\models\retraining_data.json
-```
-
-The training script keeps newer runs in a held-out 20% validation set and
-writes Brier score, log loss, ROC AUC, average precision, and reliability bins
-to `app/models/test_success_logistic.metadata.json`. A model trained only on
-synthetic data can never become calibrated. Promotion to `calibrated`
-requires representative real outcomes and an approved reliability review.
+`model_confidence` reports input completeness and freshness, not statistical
+calibration. The confidence interval widens as that input confidence falls.
+`sample_count` is the number of labeled passed/failed runs for the same bench
+and test type. Every baseline result is explicitly `uncalibrated`, regardless
+of sample count.
 
 Prediction endpoints:
 
@@ -142,10 +127,24 @@ POST  /api/test-runs
 PATCH /api/test-runs/{test_run_id}
 ```
 
-History and stream records remain compatible with the first Prediction Board
-release. SQLite prediction history is pruned per bench, API responses are
-bounded to 600 points/events, and a missing or incompatible artifact produces
-an explicit unavailable state without interrupting the rest of LabMate.
+The SSE stream carries monotonically ordered prediction/context events and
+five-second heartbeats. History is persisted in SQLite, returned in time order,
+and bounded to 600 prediction points and 600 events per response.
+
+MVP defaults for the PRD's open decisions:
+
+- A CI/test adapter (or operator) explicitly creates and completes test runs
+  through the API; no run is inferred from an incident.
+- One shared baseline is used initially. `test_type` scopes prior outcomes,
+  and metadata can mark a test `motion_sensitive`.
+- Calibration language never changes automatically. Approval requires a
+  representative labeled dataset and offline reliability/Brier evaluation.
+- Prediction history has no automatic retention deletion yet; API and browser
+  responses are bounded (the browser keeps 720 points and renders at most 240).
+- The compact panel shows the two strongest positive and negative live drivers;
+  the API and persisted prediction retain every factor.
+- A score never authorizes recovery or another operational action.
+
 ## Environment variables
 
 See [`.env.example`](.env.example) for the full list with defaults, and
@@ -201,7 +200,7 @@ simulator.
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
 ```
-125 tests covering every contract, all four agents (including all of
+119 tests covering every contract, all four agents (including all of
 Agent 1's four detection outcomes and Agent 4's full recovery
 lifecycle), the LLM client's fallback behavior (including the dual
 grounded/capability chat answer), the on-demand `ChatService`, the bench
@@ -209,7 +208,7 @@ health score, the learning feedback loop (including a regression test
 proving it never mutates the real, checked-in dataset), a regression test
 proving the automatic pipeline never calls the LLM, and a full end-to-end
 Bench B3 overheating scenario driven through the HTTP API. Prediction coverage
-includes contracts, persistence, model training/inference behavior, API/SSE ordering and
+includes contracts, persistence, formula behavior, API/SSE ordering and
 redaction, no-build frontend helpers, responsive/accessibility checks, static
 demo integrity, update latency, and the complete pass-outcome story. The nine
 dependency-free Node frontend checks are invoked by pytest as part of this
@@ -237,10 +236,10 @@ one boundary at a time; see `docs/SWAP_GUIDE.md`.
 - Real Jira/Slack/Arduino paths are implemented and unit-testable but
   have not been exercised against live credentials/hardware in this
   environment.
-- The starter success model is learned from synthetic outcomes, not calibrated
-  against representative real runs. Both passed and failed outcomes are now retained, and
+- The success estimate is an explainable heuristic, not a calibrated
+  probability. Both passed and failed outcomes are now retained, and
   `/api/predictions/evaluation` reports reliability bins with sample counts,
   but representative production labels and formal calibration are still
-  required before the `synthetic_only` label can be promoted.
-- Prediction history is bounded to 600 points and events per bench. A longer
-  compliance/archive policy remains an operational decision.
+  required before the `uncalibrated` label can be removed.
+- Prediction records currently persist indefinitely in the local SQLite store;
+  retention/archival policy is still an operational decision.

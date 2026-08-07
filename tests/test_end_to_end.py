@@ -21,10 +21,9 @@ def test_bench_b3_overheating_end_to_end(client):
 
     # The automatic pipeline no longer calls the LLM -- root cause starts as
     # a free, rule-based placeholder until a human asks about it via chat.
-    # RAG similarity search is still free (no LLM), so it runs immediately.
     root_cause = client.get(f"/api/incidents/{incident_id}/root-cause").json()
     assert root_cause["generated_by"] == "pending"
-    assert len(root_cause["similar_incidents"]) > 0
+    assert root_cause["similar_incidents"] == []
 
     response_plan = client.get(f"/api/incidents/{incident_id}/response").json()
     action_types = {a["type"] for a in response_plan["actions"]}
@@ -77,9 +76,7 @@ def test_bench_b3_overheating_end_to_end(client):
 def test_automatic_pipeline_never_calls_the_llm(orchestrator, monkeypatch):
     """Regression test for the whole point of this change: Agent 2's real
     LLM+RAG investigation must never run automatically from a plain tick()
-    -- only `ChatService.ask` (a human-triggered question) may call it.
-    Plain RAG similarity search (no LLM) is allowed and expected to run
-    automatically -- it costs nothing and needs no LLM call."""
+    -- only `ChatService.ask` (a human-triggered question) may call it."""
 
     def _fail_if_called(*args, **kwargs):
         raise AssertionError("agent2.investigate must not be called automatically by run_pipeline")
@@ -93,7 +90,7 @@ def test_automatic_pipeline_never_calls_the_llm(orchestrator, monkeypatch):
     assert incidents, "expected the scripted overheating scenario to raise an incident"
     report = orchestrator.store.get_root_cause_report(incidents[0].incident_id)
     assert report.generated_by == "pending"
-    assert len(report.similar_incidents) > 0
+    assert report.similar_incidents == []
 
 
 def test_recovery_clears_led_and_closes_incident(orchestrator):

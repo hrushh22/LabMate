@@ -154,7 +154,6 @@
 
     const explicit = normalizeState(response.state);
     if (explicit === "error") return "error";
-    if (explicit === "unavailable") return "unavailable";
     if (explicit === "no-active-test" || explicit === "no-active-run") return "no-active-test";
     if (explicit === "completed") return "completed";
 
@@ -205,79 +204,6 @@
       }
     });
     return nearest == null ? 0.08 : nearest;
-  }
-
-  function smoothLinePath(points) {
-    if (!Array.isArray(points) || !points.length) return "";
-    const coordinate = (value) => Number(value).toFixed(2);
-    if (points.length === 1) {
-      return `M${coordinate(points[0].x)},${coordinate(points[0].y)}`;
-    }
-
-    // Monotone cubic interpolation gives the probability line a continuous
-    // slope without overshooting the observed values between samples. That is
-    // important here: decorative smoothing must not imply probabilities the
-    // model never produced.
-    const intervalWidths = [];
-    const segmentSlopes = [];
-    for (let index = 0; index < points.length - 1; index += 1) {
-      const width = points[index + 1].x - points[index].x;
-      intervalWidths.push(width);
-      segmentSlopes.push(width > 0 ? (points[index + 1].y - points[index].y) / width : 0);
-    }
-
-    const slopes = new Array(points.length);
-    slopes[0] = segmentSlopes[0];
-    slopes[points.length - 1] = segmentSlopes[segmentSlopes.length - 1];
-    for (let index = 1; index < points.length - 1; index += 1) {
-      const previous = segmentSlopes[index - 1];
-      const next = segmentSlopes[index];
-      if (previous === 0 || next === 0 || previous * next <= 0) {
-        slopes[index] = 0;
-      } else {
-        const previousWidth = intervalWidths[index - 1];
-        const nextWidth = intervalWidths[index];
-        const leftWeight = 2 * nextWidth + previousWidth;
-        const rightWeight = nextWidth + 2 * previousWidth;
-        slopes[index] = (leftWeight + rightWeight) / (leftWeight / previous + rightWeight / next);
-      }
-    }
-
-    const commands = [`M${coordinate(points[0].x)},${coordinate(points[0].y)}`];
-    for (let index = 0; index < points.length - 1; index += 1) {
-      const start = points[index];
-      const end = points[index + 1];
-      const width = intervalWidths[index];
-      if (width <= 0) {
-        commands.push(`L${coordinate(end.x)},${coordinate(end.y)}`);
-        continue;
-      }
-
-      // Limit both tangent magnitudes to preserve monotonicity on this
-      // segment, including at the endpoints.
-      const segmentSlope = segmentSlopes[index];
-      let startSlope = slopes[index];
-      let endSlope = slopes[index + 1];
-      if (segmentSlope === 0) {
-        startSlope = 0;
-        endSlope = 0;
-      } else {
-        const alpha = startSlope / segmentSlope;
-        const beta = endSlope / segmentSlope;
-        const magnitude = alpha * alpha + beta * beta;
-        if (magnitude > 9) {
-          const scale = 3 / Math.sqrt(magnitude);
-          startSlope = scale * alpha * segmentSlope;
-          endSlope = scale * beta * segmentSlope;
-        }
-      }
-      commands.push(
-        `C${coordinate(start.x + width / 3)},${coordinate(start.y + (startSlope * width) / 3)}`
-        + ` ${coordinate(end.x - width / 3)},${coordinate(end.y - (endSlope * width) / 3)}`
-        + ` ${coordinate(end.x)},${coordinate(end.y)}`
-      );
-    }
-    return commands.join(" ");
   }
 
   function buildChartModel(points, events, options) {
@@ -337,7 +263,9 @@
       })
       .filter(Boolean);
 
-    const linePath = smoothLinePath(mappedPoints);
+    const linePath = mappedPoints
+      .map((point, index) => `${index ? "L" : "M"}${point.x.toFixed(2)},${point.y.toFixed(2)}`)
+      .join(" ");
     const confidencePoints = mappedPoints.filter(
       (point) => point.confidenceLower != null && point.confidenceUpper != null
     );

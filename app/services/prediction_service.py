@@ -1,13 +1,13 @@
-"""Local ML inference and lifecycle service for test-success prediction.
+"""Deterministic, explainable test-success prediction service.
 
 This service deliberately answers a different question from Bench Health:
 it estimates whether a *running test* will pass.  The numerical estimate is
 calculated locally from structured telemetry and events; it never calls an
 LLM and never reuses incident/root-cause confidence as a probability.
 
-The probability comes only from a persisted scikit-learn pipeline fitted on
-labeled outcomes.  If that artifact is unavailable or incompatible, this
-service reports an unavailable state instead of substituting a heuristic.
+The baseline is an uncalibrated weighted estimate.  We persist both sides of
+the future calibration dataset -- predictions and pass/fail test outcomes --
+but do not claim calibration until an offline validation process supports it.
 """
 
 from __future__ import annotations
@@ -16,14 +16,14 @@ import logging
 import re
 import threading
 import time
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from math import exp
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 from app.config import Settings
 from app.contracts import (
+    DeviceStatus,
     IncidentEvent,
     LogEvent,
     Prediction,
@@ -31,8 +31,8 @@ from app.contracts import (
     PredictionEventType,
     PredictionFactor,
     PredictionModelStatus,
-    PredictionOutcomeRecord,
     PredictionTimelineEvent,
+    RecoveryPlanStatus,
     SensorReading,
     Severity,
     TestOutcome,
@@ -41,36 +41,55 @@ from app.contracts import (
     utcnow,
 )
 from app.store.incident_store import IncidentStore
-from app.services.prediction_features import (
-    FEATURE_DISPLAY_NAMES,
-    FEATURE_NAMES,
-    FEATURE_SCHEMA_VERSION,
-    ordered_feature_row,
-)
-from app.services.prediction_model import (
-    PredictionModelBundle,
-    PredictionModelError,
-    load_prediction_model,
-)
 
 logger = logging.getLogger("labmate.prediction")
 
 
 @dataclass(frozen=True)
-class PredictionRuntimeConfig:
-    """Runtime windows and retention only; fitted weights live in the model."""
+class BaselinePredictionConfig:
+    """All baseline weights live here so changes are reviewable and testable.
 
+    Impacts are percentage points.  These are product heuristics, not fitted
+    coefficients, which is why every produced prediction stays explicitly
+    ``uncalibrated``.
+    """
+
+    model_version: str = "baseline-v1"
+    base_probability_points: float = 82.0
+    comfortable_temperature_c: float = 30.0
+    healthy_temperature_bonus_points: float = 4.0
+    temperature_penalty_per_degree_points: float = 2.2
+    temperature_penalty_cap_points: float = 28.0
+    rising_temperature_penalty_per_c_per_minute: float = 4.0
+    rising_temperature_penalty_cap_points: float = 10.0
+    healthy_humidity_bonus_points: float = 2.0
+    humidity_penalty_per_point: float = 0.8
+    humidity_penalty_cap_points: float = 14.0
+    rising_humidity_penalty_per_pct_per_minute: float = 1.5
+    rising_humidity_penalty_cap_points: float = 6.0
+    no_recent_failure_bonus_points: float = 3.0
+    pipeline_warning_penalty_points: float = 8.0
+    pipeline_failure_penalty_points: float = 18.0
+    build_failure_penalty_points: float = 22.0
+    incident_warning_penalty_points: float = 6.0
+    incident_failure_penalty_points: float = 12.0
+    incident_critical_penalty_points: float = 18.0
+    recovery_started_bonus_points: float = 4.0
+    recovery_step_bonus_points: float = 1.5
+    recovery_completed_bonus_points: float = 12.0
+    recovery_failed_penalty_points: float = 12.0
+    recent_outcome_adjustment_cap_points: float = 6.0
+    recurring_pattern_penalty_cap_points: float = 6.0
+    motion_sensitive_penalty_points: float = 4.0
     sensor_window_minutes: int = 15
+    digital_window_minutes: int = 15
     stale_after_seconds: float = 10.0
     history_max_points: int = 600
     journal_max_events: int = 1_000
+    outcome_sample_limit: int = 20
 
 
-# Kept as an import-compatible alias for integrations built against the first
-# Prediction Board release. It no longer contains hand-authored weights.
-BaselinePredictionConfig = PredictionRuntimeConfig
-
-
+_ROOT_CAUSE_NORMALIZE_RE = re.compile(r"[^a-z0-9 ]+")
 _SENSITIVE_METADATA_RE = re.compile(
     r"api[_-]?key|authorization|cookie|credential|password|secret|token",
     re.IGNORECASE,
@@ -117,39 +136,14 @@ class PredictionService:
         self,
         store: IncidentStore,
         settings: Settings,
-        config: PredictionRuntimeConfig | None = None,
+        config: BaselinePredictionConfig | None = None,
     ) -> None:
         self._store = store
         self._settings = settings
-        self.config = config or PredictionRuntimeConfig()
+        self.config = config or BaselinePredictionConfig()
         self._lock = threading.RLock()
         self._journal: deque[dict[str, Any]] = deque(maxlen=self.config.journal_max_events)
         self._last_event_id = 0
-        self._model: PredictionModelBundle | None = None
-        self._model_error: str | None = None
-        try:
-            self._model = load_prediction_model(
-                settings.prediction_model_path,
-                settings.prediction_metadata_path,
-            )
-            logger.info(
-                "prediction_model_loaded model=%s version=%s status=%s samples=%s",
-                self._model.metadata["model_name"],
-                self._model.metadata["model_version"],
-                self._model.metadata["model_status"],
-                self._model.metadata["training_sample_count"],
-            )
-        except PredictionModelError as exc:
-            self._model_error = str(exc)
-            logger.warning("prediction_model_unavailable reason=%s", exc)
-
-    @property
-    def model_available(self) -> bool:
-        return self._model is not None
-
-    @property
-    def model_error(self) -> str | None:
-        return self._model_error
 
     # -- test-run lifecycle -------------------------------------------------
 
@@ -221,26 +215,6 @@ class PredictionService:
             # model_copy does not revalidate updates in Pydantic v2.
             updated = TestRun.model_validate(updated.model_dump())
             self._store.save_test_run(updated)
-
-            if terminal and final_prediction is not None and updated.outcome in (
-                TestOutcome.PASSED,
-                TestOutcome.FAILED,
-            ):
-                self._store.save_prediction_outcome(
-                    PredictionOutcomeRecord(
-                        test_run_id=updated.test_run_id,
-                        prediction_id=final_prediction.prediction_id,
-                        pipeline_id=updated.pipeline_id,
-                        bench_id=updated.bench_id,
-                        test_type=updated.test_type,
-                        started_at=updated.started_at,
-                        completed_at=updated.completed_at,
-                        prediction_at=final_prediction.generated_at,
-                        outcome=updated.outcome,
-                        feature_schema_version=FEATURE_SCHEMA_VERSION,
-                        feature_snapshot=final_prediction.feature_snapshot,
-                    )
-                )
 
             if terminal:
                 event_type = {
@@ -427,11 +401,7 @@ class PredictionService:
                     }
                 )
             return {
-                "model_status": (
-                    str(self._model.metadata["model_status"])
-                    if self._model is not None
-                    else PredictionModelStatus.UNAVAILABLE.value
-                ),
+                "model_status": PredictionModelStatus.UNCALIBRATED.value,
                 "total_labeled_runs": len(rows),
                 "bins": bins,
                 "brier_score": (
@@ -440,16 +410,6 @@ class PredictionService:
                     else None
                 ),
                 "calibration_claim": None,
-                "model_version": (
-                    str(self._model.metadata["model_version"])
-                    if self._model is not None
-                    else None
-                ),
-                "training_validation": (
-                    self._model.metadata.get("validation_metrics")
-                    if self._model is not None
-                    else None
-                ),
             }
 
     # -- stream journal -----------------------------------------------------
@@ -486,180 +446,273 @@ class PredictionService:
         test_run: TestRun,
         event: PredictionTimelineEvent | None,
     ) -> Prediction | None:
-        """Build a feature row and infer with the fitted pipeline only."""
         if test_run.status != TestRunStatus.RUNNING:
             return self._store.latest_prediction(test_run.bench_id, test_run.test_run_id)
-        if self._model is None:
-            return None
 
         now = utcnow()
         readings = self._sensor_readings_for_run(test_run)
         if not readings:
             return None
 
-        try:
-            snapshot, data_quality = self._feature_snapshot(test_run, readings, now)
-            row = ordered_feature_row(snapshot)
-            probability = float(self._model.pipeline.predict_proba([row])[0, 1])
-            probability = round(_clamp(probability, 0.0, 1.0), 6)
-            factors = self._feature_contributions(snapshot, row, probability)
-        except Exception as exc:
-            # Prediction is advisory. Inference failure must never interrupt
-            # telemetry ingestion, detection, recovery, or other services.
-            logger.exception(
-                "prediction_inference_failed run=%s bench=%s error=%s",
-                test_run.test_run_id,
-                test_run.bench_id,
-                exc,
-            )
-            return self._store.latest_prediction(test_run.bench_id, test_run.test_run_id)
+        latest = readings[-1]
+        latest_timestamp = _aware_utc(latest.timestamp)
+        data_age = max(0.0, (now - latest_timestamp).total_seconds())
+        cfg = self.config
+        factors: list[PredictionFactor] = []
 
-        metadata = self._model.metadata
-        data_age = float(snapshot["sensor_age_seconds"])
-        model_status = PredictionModelStatus(str(metadata["model_status"]))
+        def add_factor(name: str, display: str, observed: Any, impact: float, reason: str) -> None:
+            direction = PredictionDirection.NEUTRAL
+            if impact > 0:
+                direction = PredictionDirection.POSITIVE
+            elif impact < 0:
+                direction = PredictionDirection.NEGATIVE
+            factors.append(
+                PredictionFactor(
+                    name=name,
+                    display_name=display,
+                    observed_value=observed,
+                    impact_percentage_points=round(impact, 2),
+                    direction=direction,
+                    reason=_safe_context(reason),
+                )
+            )
+
+        add_factor(
+            "baseline",
+            "Uncalibrated baseline",
+            cfg.base_probability_points,
+            cfg.base_probability_points,
+            "Starting estimate for a running test before live evidence is applied.",
+        )
+
+        if latest.temperature_c <= cfg.comfortable_temperature_c:
+            temp_impact = cfg.healthy_temperature_bonus_points
+            temp_reason = "Temperature is within the stable operating range."
+        else:
+            temp_impact = -min(
+                cfg.temperature_penalty_cap_points,
+                (latest.temperature_c - cfg.comfortable_temperature_c) * cfg.temperature_penalty_per_degree_points,
+            )
+            temp_reason = (
+                f"Temperature is {latest.temperature_c - cfg.comfortable_temperature_c:.1f} C "
+                "above the stable operating range."
+            )
+        add_factor("temperature", "Bench temperature", round(latest.temperature_c, 2), temp_impact, temp_reason)
+
+        slope = self._temperature_slope(readings)
+        slope_impact = 0.0
+        if slope > 0.05:
+            slope_impact = -min(
+                cfg.rising_temperature_penalty_cap_points,
+                slope * cfg.rising_temperature_penalty_per_c_per_minute,
+            )
+            slope_reason = "Temperature is rising, which adds risk before a threshold incident fires."
+        elif slope < -0.05:
+            slope_impact = min(4.0, abs(slope) * 2.0)
+            slope_reason = "Temperature is falling, improving the outlook."
+        else:
+            slope_reason = "Temperature is stable over the available sensor window."
+        add_factor("temperature_slope", "Temperature trend", round(slope, 3), slope_impact, slope_reason)
+
+        if latest.humidity_pct <= self._settings.humidity_threshold_pct:
+            humidity_impact = cfg.healthy_humidity_bonus_points
+            humidity_reason = "Humidity is below the configured warning threshold."
+        else:
+            humidity_impact = -min(
+                cfg.humidity_penalty_cap_points,
+                (latest.humidity_pct - self._settings.humidity_threshold_pct) * cfg.humidity_penalty_per_point,
+            )
+            humidity_reason = "Humidity is above the configured warning threshold."
+        add_factor("humidity", "Bench humidity", round(latest.humidity_pct, 2), humidity_impact, humidity_reason)
+
+        humidity_slope = self._humidity_slope(readings)
+        humidity_slope_impact = 0.0
+        if humidity_slope > 0.1:
+            humidity_slope_impact = -min(
+                cfg.rising_humidity_penalty_cap_points,
+                humidity_slope * cfg.rising_humidity_penalty_per_pct_per_minute,
+            )
+            humidity_slope_reason = "Humidity is rising, which adds risk before the warning threshold is reached."
+        elif humidity_slope < -0.1:
+            humidity_slope_impact = min(3.0, abs(humidity_slope))
+            humidity_slope_reason = "Humidity is falling, improving the outlook."
+        else:
+            humidity_slope_reason = "Humidity is stable over the available sensor window."
+        add_factor(
+            "humidity_slope",
+            "Humidity trend",
+            round(humidity_slope, 3),
+            humidity_slope_impact,
+            humidity_slope_reason,
+        )
+
+        if bool(test_run.metadata.get("motion_sensitive")) and latest.motion:
+            add_factor(
+                "motion",
+                "Unexpected motion",
+                True,
+                -cfg.motion_sensitive_penalty_points,
+                "Motion was detected during a motion-sensitive test.",
+            )
+
+        digital_events = self._digital_logs_for_run(test_run, now)
+        failures = [
+            event for event in digital_events if event.event_type in self._settings.digital_failure_event_types
+        ]
+        warnings = [event for event in digital_events if event.event_type.lower() in ("warning", "warn")]
+        if failures:
+            latest_failure = failures[-1]
+            digital_impact = -(
+                cfg.build_failure_penalty_points
+                if latest_failure.event_type == "build_failure"
+                else cfg.pipeline_failure_penalty_points
+            )
+            add_factor(
+                "pipeline_failure",
+                "Pipeline failure signal",
+                latest_failure.event_type,
+                digital_impact,
+                f"The active pipeline reported a {latest_failure.event_type} event.",
+            )
+        elif warnings:
+            latest_warning = warnings[-1]
+            add_factor(
+                "pipeline_warning",
+                "Pipeline warning signal",
+                latest_warning.event_type,
+                -cfg.pipeline_warning_penalty_points,
+                "The active pipeline reported a warning event.",
+            )
+        else:
+            add_factor(
+                "pipeline_failure",
+                "Pipeline failure signal",
+                "none",
+                cfg.no_recent_failure_bonus_points,
+                "No failure event has been recorded for the active pipeline in the recent window.",
+            )
+
+        relevant_incidents = self._incidents_for_run(test_run)
+        open_incidents = [
+            incident for incident in relevant_incidents if not self._store.is_incident_closed(incident.incident_id)
+        ]
+        if open_incidents:
+            worst = max(open_incidents, key=lambda item: self._incident_rank(item.severity))
+            incident_penalty = {
+                Severity.WARNING: cfg.incident_warning_penalty_points,
+                Severity.FAILURE: cfg.incident_failure_penalty_points,
+                Severity.CRITICAL: cfg.incident_critical_penalty_points,
+                Severity.INFO: 0.0,
+            }[worst.severity]
+            add_factor(
+                "open_incident",
+                "Open incident",
+                worst.severity.value,
+                -incident_penalty,
+                f"An open {worst.severity.value} incident is associated with this bench.",
+            )
+
+        recovery_impact, recovery_observed, recovery_reason = self._recovery_factor(relevant_incidents)
+        if recovery_observed is not None:
+            add_factor(
+                "recovery_state",
+                "Recovery progress",
+                recovery_observed,
+                recovery_impact,
+                recovery_reason,
+            )
+
+        labeled = self._labeled_outcomes(test_run)
+        sample_count = len(labeled)
+        if labeled:
+            pass_rate = sum(1 for run in labeled if run.outcome == TestOutcome.PASSED) / sample_count
+            outcome_impact = (pass_rate - 0.5) * cfg.recent_outcome_adjustment_cap_points * 2.0
+            add_factor(
+                "recent_outcomes",
+                "Recent comparable outcomes",
+                round(pass_rate, 3),
+                outcome_impact,
+                f"{sum(1 for run in labeled if run.outcome == TestOutcome.PASSED)} of "
+                f"{sample_count} recent comparable tests passed.",
+            )
+
+        recurring_impact, recurring_count = self._recurring_pattern_factor(
+            self._store.list_incidents(test_run.bench_id)[:20]
+        )
+        if recurring_count:
+            add_factor(
+                "recurring_pattern",
+                "Recurring incident pattern",
+                recurring_count,
+                recurring_impact,
+                "A repeated physical/digital or root-cause pattern increases test risk.",
+            )
+
+        add_factor(
+            "sensor_freshness",
+            "Sensor freshness",
+            round(data_age, 2),
+            0.0,
+            "Freshness changes estimate confidence rather than the numerical pass estimate.",
+        )
+
+        device = self._store.get("device", "arduino-unoq", DeviceStatus)
+        device_status = device.status if device is not None else "unknown"
+        add_factor(
+            "sensor_device_status",
+            "Sensor device status",
+            device_status,
+            0.0,
+            "Device availability changes input confidence rather than the numerical pass estimate.",
+        )
+
+        score_points = sum(factor.impact_percentage_points for factor in factors)
+        probability = round(_clamp(score_points / 100.0, 0.0, 1.0), 4)
+
+        confidence = 0.25
+        confidence += 0.25  # a latest sensor reading exists
+        if len(readings) >= 3:
+            confidence += 0.10
+        if data_age <= cfg.stale_after_seconds:
+            confidence += 0.15
+        confidence += min(0.15, sample_count * 0.015)
+        if device is not None and device.status in ("offline", "degraded"):
+            confidence -= 0.20
+        confidence = round(_clamp(confidence, 0.15, 0.85), 3)
+        half_width = 0.08 + (1.0 - confidence) * 0.18
+        lower = round(_clamp(probability - half_width, 0.0, 1.0), 4)
+        upper = round(_clamp(probability + half_width, 0.0, 1.0), 4)
+
         prediction = Prediction(
             test_run_id=test_run.test_run_id,
             pipeline_id=test_run.pipeline_id,
             bench_id=test_run.bench_id,
             success_probability=probability,
-            confidence_lower=None,
-            confidence_upper=None,
-            model_confidence=None,
-            model_status=model_status,
-            model_name=str(metadata["model_name"]),
-            data_quality_status=data_quality,
-            feature_snapshot=snapshot,
+            confidence_lower=lower,
+            confidence_upper=upper,
+            model_confidence=confidence,
+            model_status=PredictionModelStatus.UNCALIBRATED,
             contributing_factors=factors,
-            sample_count=int(metadata["training_sample_count"]),
+            sample_count=sample_count,
             generated_at=now,
             input_data_age_seconds=round(data_age, 3),
-            model_version=str(metadata["model_version"]),
+            model_version=cfg.model_version,
             trigger_event_id=event.event_id if event is not None else None,
         )
         self._store.save_prediction(prediction)
-        self._store.prune_prediction_history(test_run.bench_id, self.config.history_max_points)
         logger.info(
-            "prediction_generated id=%s run=%s bench=%s value=%.4f "
-            "data_quality=%s model=%s status=%s",
+            "prediction_generated id=%s run=%s bench=%s value=%.4f confidence=%.3f "
+            "input_age_seconds=%.3f model=%s status=%s",
             prediction.prediction_id,
             prediction.test_run_id,
             prediction.bench_id,
             prediction.success_probability,
-            prediction.data_quality_status,
+            prediction.model_confidence,
+            prediction.input_data_age_seconds,
             prediction.model_version,
             prediction.model_status.value,
         )
         return prediction
-
-    def _feature_snapshot(
-        self,
-        test_run: TestRun,
-        readings: list[SensorReading],
-        now: datetime,
-    ) -> tuple[dict[str, float], str]:
-        latest = readings[-1]
-        # Whole seconds keep identical stored inputs numerically stable while
-        # retaining the freshness signal needed by the model.
-        data_age = float(int(max(0.0, (now - _aware_utc(latest.timestamp)).total_seconds())))
-        digital_events = self._digital_logs_for_run(test_run, now)
-        failures = [
-            item
-            for item in digital_events
-            if item.event_type.lower() in self._settings.digital_failure_event_types
-        ]
-        incidents = self._incidents_for_run(test_run)
-        open_incidents = [
-            item for item in incidents if not self._store.is_incident_closed(item.incident_id)
-        ]
-        highest_severity = max(
-            (self._incident_rank(item.severity) + 1 for item in open_incidents),
-            default=0,
-        )
-        health = self._store.get_bench_health(test_run.bench_id)
-        if health is not None:
-            health_fraction = _clamp(health.health_score / 100.0, 0.0, 1.0)
-        else:
-            # Missing optional context should have zero standardized effect,
-            # not silently make the bench look perfectly healthy.
-            assert self._model is not None
-            scaler = self._model.pipeline.named_steps["standardscaler"]
-            health_index = FEATURE_NAMES.index("bench_health_fraction")
-            health_fraction = float(scaler.mean_[health_index])
-        snapshot = {
-            "temperature_c": float(latest.temperature_c),
-            "humidity_pct": float(latest.humidity_pct),
-            "motion_flag": float(bool(latest.motion)),
-            "temperature_margin_c": float(latest.temperature_c - self._settings.temperature_threshold_c),
-            "humidity_margin_pct": float(latest.humidity_pct - self._settings.humidity_threshold_pct),
-            # Bursty API/demo writes can occur milliseconds apart. Keep that
-            # derived rate inside the range represented in training data.
-            "temperature_slope_c_per_minute": float(
-                _clamp(self._temperature_slope(readings), -3.0, 3.2)
-            ),
-            "recent_failure_flag": float(bool(failures)),
-            "recent_timeout_flag": float(any(item.event_type.lower() == "timeout" for item in failures)),
-            "open_incident_count": float(len(open_incidents)),
-            "highest_open_severity": float(highest_severity),
-            "bench_health_fraction": float(health_fraction),
-            "sensor_age_seconds": float(data_age),
-        }
-        if data_age > self.config.stale_after_seconds:
-            quality = "stale"
-        elif len(readings) < 2 or health is None:
-            quality = "limited"
-        else:
-            quality = "good"
-        return snapshot, quality
-
-    def _feature_contributions(
-        self,
-        snapshot: dict[str, float],
-        row: list[float],
-        probability: float,
-    ) -> list[PredictionFactor]:
-        assert self._model is not None
-        pipeline = self._model.pipeline
-        scaler = pipeline.named_steps["standardscaler"]
-        estimator = pipeline.named_steps["logisticregression"]
-        standardized = scaler.transform([row])[0]
-        contributions = standardized * estimator.coef_[0]
-        full_logit = float(estimator.intercept_[0] + contributions.sum())
-
-        factors: list[PredictionFactor] = []
-        for index, name in enumerate(FEATURE_NAMES):
-            contribution = float(contributions[index])
-            without_feature = 1.0 / (1.0 + exp(-(full_logit - contribution)))
-            impact = (probability - without_feature) * 100.0
-            rounded_impact = round(impact, 3)
-            direction = PredictionDirection.NEUTRAL
-            if rounded_impact > 0:
-                direction = PredictionDirection.POSITIVE
-            elif rounded_impact < 0:
-                direction = PredictionDirection.NEGATIVE
-            observed: float | int | bool = snapshot[name]
-            if name.endswith("_flag"):
-                observed = bool(snapshot[name])
-            elif name in ("open_incident_count", "highest_open_severity"):
-                observed = int(snapshot[name])
-            direction_word = {
-                PredictionDirection.POSITIVE: "upward",
-                PredictionDirection.NEGATIVE: "downward",
-                PredictionDirection.NEUTRAL: "minimally",
-            }[direction]
-            factors.append(
-                PredictionFactor(
-                    name=name,
-                    display_name=FEATURE_DISPLAY_NAMES[name],
-                    observed_value=observed,
-                    impact_percentage_points=rounded_impact,
-                    direction=direction,
-                    reason=(
-                        f"This value moved the fitted model estimate {direction_word}. "
-                        "The contribution is an association in the trained model, not a causal claim."
-                    ),
-                )
-            )
-        return sorted(factors, key=lambda item: abs(item.impact_percentage_points), reverse=True)
 
     # -- feature helpers ----------------------------------------------------
 
@@ -686,10 +739,19 @@ class PredictionService:
         elapsed_seconds = max(60.0, (_aware_utc(latest.timestamp) - _aware_utc(first.timestamp)).total_seconds())
         return (latest.temperature_c - first.temperature_c) / (elapsed_seconds / 60.0)
 
+    @staticmethod
+    def _humidity_slope(readings: list[SensorReading]) -> float:
+        if len(readings) < 2:
+            return 0.0
+        recent = readings[-3:]
+        first, latest = recent[0], recent[-1]
+        elapsed_seconds = max(60.0, (_aware_utc(latest.timestamp) - _aware_utc(first.timestamp)).total_seconds())
+        return (latest.humidity_pct - first.humidity_pct) / (elapsed_seconds / 60.0)
+
     def _digital_logs_for_run(self, test_run: TestRun, now: datetime) -> list[LogEvent]:
         cutoff = max(
             _aware_utc(test_run.started_at),
-            _aware_utc(now) - timedelta(seconds=self._settings.correlation_window_seconds),
+            _aware_utc(now) - timedelta(minutes=self.config.digital_window_minutes),
         )
         failures = [
             event
@@ -715,6 +777,57 @@ class PredictionService:
     def _incident_rank(severity: Severity) -> int:
         return {Severity.INFO: 0, Severity.WARNING: 1, Severity.FAILURE: 2, Severity.CRITICAL: 3}[severity]
 
+    def _recovery_factor(self, incidents: Iterable[IncidentEvent]) -> tuple[float, str | None, str]:
+        plans = [
+            plan
+            for incident in incidents
+            if (plan := self._store.get_recovery_plan(incident.incident_id)) is not None
+        ]
+        if not plans:
+            return 0.0, None, ""
+        plan = max(plans, key=lambda item: _aware_utc(item.updated_at))
+        cfg = self.config
+        if plan.status == RecoveryPlanStatus.SUCCEEDED:
+            return cfg.recovery_completed_bonus_points, plan.status.value, "Recovery completed successfully."
+        if plan.status == RecoveryPlanStatus.FAILED:
+            return -cfg.recovery_failed_penalty_points, plan.status.value, "The most recent recovery failed."
+        if plan.status == RecoveryPlanStatus.IN_PROGRESS:
+            done = sum(1 for step in plan.steps if step.status.value == "done")
+            impact = min(
+                cfg.recovery_completed_bonus_points - 1.0,
+                cfg.recovery_started_bonus_points + done * cfg.recovery_step_bonus_points,
+            )
+            return impact, plan.status.value, f"Recovery is in progress ({done} step(s) completed)."
+        return 0.0, plan.status.value, "Recovery is awaiting authorization."
+
+    def _labeled_outcomes(self, test_run: TestRun) -> list[TestRun]:
+        comparable = [
+            run
+            for run in self._store.list_test_runs(test_run.bench_id)
+            if run.test_run_id != test_run.test_run_id
+            and run.test_type == test_run.test_type
+            and run.status == TestRunStatus.COMPLETED
+            and run.outcome in (TestOutcome.PASSED, TestOutcome.FAILED)
+        ]
+        return comparable[: self.config.outcome_sample_limit]
+
+    def _recurring_pattern_factor(self, incidents: Iterable[IncidentEvent]) -> tuple[float, int]:
+        incidents = list(incidents)
+        correlated_count = sum(
+            1 for incident in incidents if "physical" in incident.signals and "digital" in incident.signals
+        )
+        root_causes = []
+        for incident in incidents:
+            report = self._store.get_root_cause_report(incident.incident_id)
+            if report is not None and report.generated_by != "pending":
+                root_causes.append(_ROOT_CAUSE_NORMALIZE_RE.sub("", report.root_cause.lower()).strip())
+        repeated_causes = sum(1 for count in Counter(root_causes).values() if count >= 2)
+        recurring_count = max(0, correlated_count - 1) + repeated_causes
+        if recurring_count == 0:
+            return 0.0, 0
+        impact = -min(self.config.recurring_pattern_penalty_cap_points, recurring_count * 2.0)
+        return impact, recurring_count
+
     # -- timeline and envelopes --------------------------------------------
 
     def _record_timeline_event(
@@ -735,7 +848,6 @@ class PredictionService:
             timestamp=timestamp or utcnow(),
         )
         self._store.save_prediction_event(event)
-        self._store.prune_prediction_history(test_run.bench_id, self.config.history_max_points)
         return event
 
     def _envelope_for_run(
@@ -751,10 +863,7 @@ class PredictionService:
             available = [
                 self._public_test_run(run) for run in self._store.list_active_test_runs(test_run.bench_id)
             ]
-        if self._model is None:
-            state = "unavailable"
-            prediction = None
-        elif forced_state is not None:
+        if forced_state is not None:
             state = forced_state
         elif test_run.status in (TestRunStatus.COMPLETED, TestRunStatus.ABORTED):
             state = "completed"
@@ -773,8 +882,6 @@ class PredictionService:
             "prediction": prediction.model_dump(mode="json") if prediction is not None else None,
             "available_test_runs": available,
         }
-        if state == "unavailable":
-            envelope["error"] = self._model_error or "prediction model unavailable"
         if timeline_event is not None:
             envelope["timeline_event"] = timeline_event.model_dump(mode="json")
         return envelope

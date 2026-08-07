@@ -25,7 +25,7 @@ def test_static_demo_contains_complete_b3_prediction_story():
 
     assert current["state"] == "completed"
     assert current["bench_id"] == "B3"
-    assert current["prediction"]["model_status"] == "synthetic_only"
+    assert current["prediction"]["model_status"] == "uncalibrated"
     assert len(runs) == 1
     assert runs[0]["status"] == "completed"
     assert runs[0]["outcome"] == "passed"

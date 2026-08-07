@@ -11,8 +11,6 @@ __pycache__/
 app/store/labmate.db
 app/rag/faiss_index.npz
 app/rag/faiss_index.meta.json
-# The reviewed prediction model and matching metadata are intentionally
-# versioned with the training records. Setup may retrain them for its env.
 
 # Editor / OS
 .vscode/
