@@ -71,6 +71,15 @@ INFERENCE_CLOUD_API_KEY=<your Cirrascale AI Suite key>
 ## Running
 
 ```powershell
+.\start.bat
+```
+`start.bat` can be run from a terminal or double-clicked in File Explorer.
+It creates the virtual environment, installs dependencies, initializes any
+missing config/data files, and starts the app. Additional arguments are passed
+to Uvicorn (for example, `.\start.bat --port 9000`).
+
+To start the server directly after setup instead:
+```powershell
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 Open **http://localhost:8000/** -- the backend serves the dashboard
