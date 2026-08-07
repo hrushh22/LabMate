@@ -26,6 +26,7 @@ from app.contracts import (
     RecoveryPlanStatus,
     RootCauseReport,
     SensorReading,
+    SimilarIncident,
     Severity,
     TestOutcome,
     TestRun,
@@ -55,16 +56,22 @@ _BACKGROUND_POLL_SECONDS = 0.5  # real-hardware polling interval -- tighter than
 _SEVERITY_RANK = {Severity.INFO: 0, Severity.WARNING: 1, Severity.FAILURE: 2, Severity.CRITICAL: 3}
 
 
-def _pending_root_cause(incident: IncidentEvent, explanation: IncidentExplanation) -> RootCauseReport:
+def _pending_root_cause(
+    incident: IncidentEvent, explanation: IncidentExplanation, similar_incidents: list[SimilarIncident]
+) -> RootCauseReport:
     """Free, rule-based placeholder so Agent 3's response (dashboard alert,
     LED/buzzer, Jira/Slack drafts) can fire immediately for every incident
-    without ever calling the LLM. Real investigation is on-demand only --
-    see `ChatService.ask`."""
+    without ever calling the LLM. `similar_incidents` IS populated here --
+    plain vector-similarity search is local and free (no LLM call), so
+    unlike the actual root-cause narrative there's no cost reason to gate
+    it behind on-demand chat; it updates live the moment an incident
+    fires. Only the LLM-written root_cause/recommended_fix stay on-demand
+    -- see `ChatService.ask`."""
     return RootCauseReport(
         incident_id=incident.incident_id,
         root_cause=explanation.summary,
         confidence=0.0,
-        similar_incidents=[],
+        similar_incidents=similar_incidents,
         recommended_fix="Not yet investigated -- ask LabMate chat about this incident for a grounded root cause and fix.",
         generated_by="pending",
     )
@@ -450,7 +457,24 @@ class Orchestrator:
                 incident.timestamp,
             )
 
-            report = _pending_root_cause(incident, explanation)
+            # RAG search alone (no LLM) is free -- run it immediately so
+            # the "similar past incidents" panel updates live the moment
+            # an incident fires, instead of waiting for a human to ask a
+            # chat question. The narrative root_cause/recommended_fix
+            # text stays the on-demand "pending" placeholder.
+            query = self.agent2._build_query(incident, explanation)
+            hits = self.index.search(query, top_k=self.settings.rag_top_k)
+            similar_incidents = [
+                SimilarIncident(
+                    source=hit.record["source"],
+                    ref_id=hit.record["id"],
+                    title=hit.record["title"],
+                    resolution=hit.record["resolution"],
+                    similarity=round(hit.similarity, 3),
+                )
+                for hit in hits
+            ]
+            report = _pending_root_cause(incident, explanation, similar_incidents)
             self.store.save_root_cause_report(report)
 
             response_plan = self.agent3.respond(incident, report)
