@@ -10,6 +10,8 @@ instead of failing the response.
 
 from __future__ import annotations
 
+import threading
+
 from app.config import Settings
 from app.contracts import IncidentEvent, ResponseAction, ResponsePlan, RootCauseReport, Severity, utcnow
 from app.integrations.actuator_client import ActuatorClient
@@ -41,6 +43,7 @@ class Agent3Responder:
         self._slack = slack_client
         self._actuator = actuator_client
         self._settings = settings
+        self._buzzer_off_timer: threading.Timer | None = None
 
     def respond(self, incident: IncidentEvent, report: RootCauseReport) -> ResponsePlan:
         timeline: list[str] = []
@@ -70,12 +73,26 @@ class Agent3Responder:
         # audible alarm well before things are actually dangerous. Any
         # reading above this threshold is already >= humidity_critical_
         # threshold_pct too, so it always lands CRITICAL/red-LED on its own.
+        #
+        # It's a fixed-duration pulse (buzzer_pulse_seconds), not a
+        # persistent on/off tied to the incident's lifecycle: this app
+        # polls every ~0.5s, so a state that just tracks "is this still
+        # above threshold" can flip on and back off within a fraction of a
+        # second -- too fast to actually hear -- or stay on indefinitely
+        # depending on whatever happens next. A timed pulse always sounds
+        # for the same audible duration, full stop.
         humidity_pct = _humidity_pct(incident)
         humidity_buzzer_trip = (
             humidity_pct is not None and humidity_pct >= self._settings.humidity_buzzer_threshold_pct
         )
-        buzzer_on = humidity_buzzer_trip
-        buzzer_result = self._actuator.set_buzzer(buzzer_on)
+        if humidity_buzzer_trip:
+            buzzer_result = self._actuator.set_buzzer(True)
+            self._pulse_buzzer_off()
+        else:
+            if self._buzzer_off_timer is not None:
+                self._buzzer_off_timer.cancel()
+                self._buzzer_off_timer = None
+            buzzer_result = self._actuator.set_buzzer(False)
         actions.append(ResponseAction(type="arduino_buzzer", status=buzzer_result["status"], detail=buzzer_result))
         stamp("response_dispatched")
 
@@ -98,3 +115,15 @@ class Agent3Responder:
         stamp("response_complete")
 
         return ResponsePlan(incident_id=incident.incident_id, actions=actions, timeline=timeline)
+
+    def _pulse_buzzer_off(self) -> None:
+        """(Re)schedule turning the buzzer off buzzer_pulse_seconds from
+        now. Cancels any timer already pending so a fresh trigger while
+        one pulse is still sounding extends it into one continuous beep
+        instead of a stale timer cutting the new pulse short."""
+        if self._buzzer_off_timer is not None:
+            self._buzzer_off_timer.cancel()
+        timer = threading.Timer(self._settings.buzzer_pulse_seconds, self._actuator.set_buzzer, args=(False,))
+        timer.daemon = True
+        timer.start()
+        self._buzzer_off_timer = timer

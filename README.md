@@ -69,7 +69,7 @@ Labmate/
 ├── web/                          static dashboard (GitHub Pages-hostable, demo + live modes)
 ├── arduino/labmate_sensor_node/  hand-written UNO Q sketch
 ├── scripts/                      dataset generation, FAISS indexing, demo scenario runner
-├── tests/                        pytest suite (133 tests)
+├── tests/                        pytest suite (135 tests)
 └── docs/                         SWAP_GUIDE, GITHUB_PAGES, DEMO_SCRIPT
 ```
 
@@ -399,7 +399,7 @@ simulator.
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
 ```
-133 tests covering every contract, all four agents (including all of
+135 tests covering every contract, all four agents (including all of
 Agent 1's four detection outcomes and Agent 4's full recovery
 lifecycle), the LLM client's fallback behavior (including the dual
 grounded/capability chat answer), the on-demand `ChatService`, the bench

@@ -101,6 +101,56 @@ def test_buzzer_sounds_at_exactly_its_threshold(settings):
     assert actuator._primary.buzzer_on is True
 
 
+def test_buzzer_turns_itself_off_after_its_pulse_duration(settings):
+    """The buzzer is a fixed-length pulse, not a persistent on/off state
+    tied to the incident's lifecycle -- it must turn itself back off on
+    its own after buzzer_pulse_seconds, without any further response
+    cycle needed."""
+    import time
+
+    pulse_settings = settings.model_copy(update={"buzzer_pulse_seconds": 0.05})
+    responder, actuator = make_responder(pulse_settings)
+    incident = IncidentEvent(
+        bench_id="B3",
+        severity=Severity.WARNING,
+        signals={"physical": {"temperature_c": 25.0, "humidity_pct": 90.0, "threshold_c": settings.temperature_threshold_c}},
+    )
+    report = make_report(incident.incident_id)
+
+    responder.respond(incident, report)
+    assert actuator._primary.buzzer_on is True, "buzzer must sound immediately"
+
+    time.sleep(0.2)
+    assert actuator._primary.buzzer_on is False, "buzzer must turn itself off after the pulse duration"
+
+
+def test_buzzer_retrigger_extends_the_pulse_instead_of_cutting_it_short(settings):
+    """A second trigger while a pulse is still sounding must extend the
+    on-time, not have the first pulse's now-stale off-timer cut the new
+    one short."""
+    import time
+
+    pulse_settings = settings.model_copy(update={"buzzer_pulse_seconds": 0.15})
+    responder, actuator = make_responder(pulse_settings)
+
+    def trigger():
+        incident = IncidentEvent(
+            bench_id="B3",
+            severity=Severity.WARNING,
+            signals={"physical": {"temperature_c": 25.0, "humidity_pct": 90.0, "threshold_c": settings.temperature_threshold_c}},
+        )
+        responder.respond(incident, make_report(incident.incident_id))
+
+    trigger()
+    time.sleep(0.1)
+    trigger()  # re-trigger before the first pulse's 0.15s would have elapsed
+    time.sleep(0.1)
+    assert actuator._primary.buzzer_on is True, "the retrigger should have extended the pulse past 0.2s total"
+
+    time.sleep(0.15)
+    assert actuator._primary.buzzer_on is False
+
+
 def test_buzzer_stays_off_below_its_threshold_for_a_non_critical_incident(settings):
     responder, actuator = make_responder(settings)
     incident = IncidentEvent(
