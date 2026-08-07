@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>LabMate -- AI Lab Incident Commander</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20260807" />
 </head>
 <body>
   <header class="topbar">
@@ -65,7 +65,7 @@
               <div id="prediction-label" class="prediction-metric-label">Estimated success likelihood</div>
               <div class="prediction-value-row">
                 <output id="prediction-value" class="prediction-value" aria-label="Estimated success likelihood">--</output>
-                <span id="prediction-model-status" class="badge uncalibrated">Uncalibrated</span>
+                <span id="prediction-model-status" class="badge uncalibrated" hidden>Uncalibrated</span>
               </div>
             </div>
             <div class="prediction-change">
@@ -309,9 +309,12 @@
 
   <footer>LabMate -- built standalone with a simulated/real swap on every boundary. See docs/SWAP_GUIDE.md.</footer>
 
-  <script src="./config.js"></script>
-  <script src="./prediction_board.js"></script>
-  <script src="./mini_charts.js"></script>
-  <script src="./app.js"></script>
+  <!-- ?v= cache-busts these on every deploy -- this session has edited
+       app.js/styles.css repeatedly without a build step, and a browser
+       that already cached an old copy would silently keep running it. -->
+  <script src="./config.js?v=20260807"></script>
+  <script src="./prediction_board.js?v=20260807"></script>
+  <script src="./mini_charts.js?v=20260807"></script>
+  <script src="./app.js?v=20260807"></script>
 </body>
 </html>

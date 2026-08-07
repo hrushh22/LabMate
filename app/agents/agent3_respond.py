@@ -63,11 +63,18 @@ class Agent3Responder:
         led_result = self._actuator.set_led(led_color)
         actions.append(ResponseAction(type="arduino_led", status=led_result["status"], detail=led_result))
 
+        # Buzzer is driven purely by the humidity_buzzer_threshold_pct
+        # (~85%) crossing, not by severity in general -- a CRITICAL incident
+        # correlating a merely-warm bench (just above humidity_threshold_pct,
+        # 60%) with an unrelated pipeline failure would otherwise trip the
+        # audible alarm well before things are actually dangerous. Any
+        # reading above this threshold is already >= humidity_critical_
+        # threshold_pct too, so it always lands CRITICAL/red-LED on its own.
         humidity_pct = _humidity_pct(incident)
         humidity_buzzer_trip = (
             humidity_pct is not None and humidity_pct > self._settings.humidity_buzzer_threshold_pct
         )
-        buzzer_on = incident.severity == Severity.CRITICAL or humidity_buzzer_trip
+        buzzer_on = humidity_buzzer_trip
         buzzer_result = self._actuator.set_buzzer(buzzer_on)
         actions.append(ResponseAction(type="arduino_buzzer", status=buzzer_result["status"], detail=buzzer_result))
         stamp("response_dispatched")

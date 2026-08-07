@@ -87,7 +87,7 @@ def test_dashboard_uses_no_runtime_cdn_and_loads_prediction_helpers_locally():
     external_assets = re.findall(r"(?:src|href)=\"(https?://[^\"]+)\"", html)
 
     assert external_assets == []
-    assert re.search(r'<script[^>]+src=\"\./prediction_board\.js\"', html)
+    assert re.search(r'<script[^>]+src=\"\./prediction_board\.js(\?[^\"]*)?\"', html)
 
 
 def test_untrusted_prediction_text_is_escaped_before_html_rendering():

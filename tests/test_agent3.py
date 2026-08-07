@@ -28,7 +28,12 @@ def make_report(incident_id: str) -> RootCauseReport:
 @pytest.mark.parametrize(
     "severity,expected_led,expected_buzzer,expects_recovery",
     [
-        (Severity.CRITICAL, "red", True, True),
+        # A CRITICAL incident with no humidity signal at all (e.g. a
+        # temperature/digital-failure correlation) still lights the red LED,
+        # but the buzzer is reserved for humidity actually crossing
+        # humidity_buzzer_threshold_pct -- see test_buzzer_sounds_when_...
+        # below for that case.
+        (Severity.CRITICAL, "red", False, True),
         (Severity.WARNING, "yellow", False, False),
         (Severity.FAILURE, "red", False, False),
     ],

@@ -905,6 +905,12 @@ function addPredictionEventMarker(svg, marker) {
   svg.append(group);
 }
 
+function predictionBandColor(probability) {
+  if (probability >= 0.8) return "var(--green)";
+  if (probability >= 0.6) return "var(--yellow)";
+  return "var(--red)";
+}
+
 function renderPredictionGraph(points, events, panelState) {
   const svg = document.getElementById("prediction-chart");
   const chartWidth = Math.max(320, Math.min(720, Math.round(svg.clientWidth || 720)));
@@ -1012,27 +1018,46 @@ function renderPredictionGraph(points, events, panelState) {
     const areaPath = `${model.linePath} L${last.x.toFixed(2)},${baselineY.toFixed(2)} L${first.x.toFixed(2)},${baselineY.toFixed(2)} Z`;
     svg.append(createSvgElement("path", { class: "prediction-area-fill", d: areaPath, fill: `url(#${gradientId})` }));
   }
-  if (model.linePath) svg.append(createSvgElement("path", { class: "prediction-line", d: model.linePath }));
+  // Color the line itself by risk band (matching the legend above) instead
+  // of a single flat accent color, so "likely/watch/high risk" is actually
+  // visible on the chart, not just implied by the legend and thresholds.
+  // Drawn as short per-segment straight lines (colored by that segment's
+  // average value) rather than one smoothed path, since a single <path>
+  // can only take one stroke color.
+  for (let index = 0; index < model.points.length - 1; index += 1) {
+    const start = model.points[index];
+    const end = model.points[index + 1];
+    const segmentColor = predictionBandColor((start.probability + end.probability) / 2);
+    svg.append(
+      createSvgElement("path", {
+        class: "prediction-line",
+        d: `M${start.x.toFixed(2)},${start.y.toFixed(2)} L${end.x.toFixed(2)},${end.y.toFixed(2)}`,
+        // An inline `style` (not a bare `stroke` presentation attribute) is
+        // required to actually win over the .prediction-line stylesheet
+        // rule's stroke color -- presentation attributes lose that fight.
+        style: `stroke: ${segmentColor};`,
+      })
+    );
+  }
   model.points.forEach((point, index) => {
+    const isCurrent = index === model.points.length - 1;
     const circle = createSvgElement("circle", {
-      class: `prediction-point${index === model.points.length - 1 ? " current" : ""}`,
+      class: `prediction-point${isCurrent ? " current" : ""}`,
       cx: point.x,
       cy: point.y,
-      r: index === model.points.length - 1 ? 4 : 1.5,
+      r: isCurrent ? 4 : 1.5,
+      // style (not a bare `fill` attribute) to win over the stylesheet's
+      // .prediction-point.current fill color, same reasoning as the line.
+      ...(isCurrent ? { style: `fill: ${predictionBandColor(point.probability)};` } : {}),
     });
     circle.append(createSvgElement("title", {}, predictionPointDescription(point)));
     svg.append(circle);
   });
 
-  // Events anchor to a slim fixed-height lane just above the x-axis
-  // (annotations metadata) instead of sitting on the line's own y-value
-  // with a stem piercing the plot -- and are capped to the most recent
-  // few so a busy incident doesn't redraw dozens of markers.
-  const laneY = model.height - model.margins.bottom - 14;
-  const maxVisibleEvents = 6;
-  model.events.slice(-maxVisibleEvents).forEach((marker) => {
-    addPredictionEventMarker(svg, { ...marker, y: laneY });
-  });
+  // Event markers (the annotations lane) were cut per user feedback -- they
+  // still read as clutter in the corner even capped/repositioned.
+  // addPredictionEventMarker() is left defined but unused, not deleted, in
+  // case a future pass wants them back in some other form.
 }
 
 function renderPrediction() {
