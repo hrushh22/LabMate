@@ -38,7 +38,7 @@ key, an unreachable network, a bad credential. This means:
 wheel** -- installing it by default would break this exact class of
 Snapdragon X Elite dev machine that this project targets. `HashingEmbedder`
 needs only `numpy`, is fully deterministic, and is more than accurate
-enough for exact nearest-neighbor search over LabMate's ~120-record
+enough for exact nearest-neighbor search over LabMate's ~250-record
 synthetic corpus (see `app/rag/embeddings.py`'s docstring). Set
 `EMBEDDING_BACKEND=sentence_transformers` and `pip install
 sentence-transformers` only if you specifically want real semantic
@@ -49,7 +49,7 @@ embeddings and your platform can install torch.
 `app/rag/faiss_store.py` implements an exact brute-force cosine-similarity
 search rather than depending on the `faiss-cpu` package. `faiss-cpu` does
 not reliably ship wheels for Windows-on-ARM64, and at this corpus size
-(~120 records) brute force is exact and takes single-digit milliseconds --
+(~250 records) brute force is exact and takes single-digit milliseconds --
 there is no accuracy or meaningful latency being traded away. If the
 corpus ever grows large enough that this stops being instant, swap the
 `VectorIndex.search()` implementation for a real ANN library; nothing

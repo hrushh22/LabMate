@@ -241,6 +241,102 @@ release. SQLite prediction history is pruned per bench, API responses are
 bounded to 600 points/events, and a missing or incompatible artifact produces
 an explicit unavailable state without interrupting the rest of LabMate.
 
+## Storage & retrieval
+
+### SQLite persistence
+
+Every entity LabMate ever creates -- incidents, sensor readings, test
+runs, predictions, chat turns, bench health, learning feedback, and more
+(17 distinct types) -- lands in **one generic table**, not one table per
+model:
+
+```sql
+CREATE TABLE IF NOT EXISTS entities (
+    kind TEXT NOT NULL,        -- entity-type discriminator, e.g. "incident", "sensor_reading"
+    id TEXT NOT NULL,          -- that entity's own natural key
+    bench_id TEXT,             -- pulled out just so it can be indexed/filtered on
+    data TEXT NOT NULL,        -- the full pydantic model, serialized whole as JSON
+    created_at TEXT NOT NULL,  -- set once, preserved across updates
+    updated_at TEXT NOT NULL,  -- refreshed on every write
+    PRIMARY KEY (kind, id)
+);
+CREATE INDEX idx_entities_kind  ON entities (kind, created_at);
+CREATE INDEX idx_entities_bench ON entities (kind, bench_id, created_at);
+```
+
+This is deliberate, not a shortcut: LabMate has no relational queries
+that need joins or foreign keys, every entity is already a self-contained
+pydantic model, and a generic store means **adding a new contract never
+requires a migration** -- it just needs a new `kind` string. Writes go
+through a single upsert (`INSERT ... ON CONFLICT(kind, id) DO UPDATE`),
+reads deserialize the JSON blob straight back into the original pydantic
+model.
+
+The database lives at `app/store/labmate.db` (created automatically on
+first run -- nothing to set up), overridable via `DB_PATH`. It's one
+shared SQLite connection for the whole process (`check_same_thread=False`,
+since FastAPI runs sync endpoints across a thread pool) guarded by a
+single `threading.RLock`, not a connection pool -- appropriate for a
+single-uvicorn-worker app, not a design meant to scale to many
+concurrent writers. There's no WAL mode and no migrations system by
+design; see `app/store/incident_store.py`'s module docstring for the
+full reasoning. `/api/demo/reset` wipes the table for a clean demo
+slate; the Docker Compose setup persists this file (and the vector
+index below) across container replacements via the `labmate-data`
+named volume.
+
+### Retrieval-augmented chat (RAG)
+
+When you ask the dashboard's chat a question about an incident, one of
+its two answers is grounded in **retrieved historical Jira
+tickets/runbooks** -- that retrieval is a small local vector-search
+stack, not an external service:
+
+1. **Corpus** -- `app/rag/seed_incidents.json`, ~250 synthetic records
+   (support tickets + runbooks) covering every incident category from
+   `PLAN.md` (hardware, environment, CI/CD, test infrastructure,
+   software, RF-lab-specific). Generated deterministically (seeded RNG,
+   zero network calls) by `scripts/generate_synthetic_data.py` -- there's
+   no real Jira access, so this is LabMate's substitute institutional
+   memory, built to look and read like the real thing.
+2. **Embeddings** -- `EMBEDDING_BACKEND=hashing` (default): a
+   dependency-free hashing-trick bag-of-words embedder (each token
+   MD5-hashed into one of 512 buckets, L2-normalized so a dot product
+   equals cosine similarity) -- needs only numpy. Set
+   `EMBEDDING_BACKEND=sentence_transformers` for real semantic
+   embeddings (`all-MiniLM-L6-v2`) instead, opt-in because it pulls in
+   `torch`, which has no Windows-on-ARM64 wheel -- this project's own
+   primary target hardware.
+3. **Index** -- `app/rag/faiss_store.py` is named for continuity with
+   `PLAN.md` but is actually an **exact brute-force numpy cosine-similarity
+   search**, not a real FAISS ANN index, for the same reason:
+   `faiss-cpu` doesn't reliably ship Windows-on-ARM64 wheels either. At
+   ~250 records, brute force is exact and takes single-digit
+   milliseconds, so nothing meaningful is being traded away; if the
+   corpus ever grows large enough for that to change, only
+   `VectorIndex.search()` needs to be swapped for a real ANN library --
+   nothing above that module would need to change.
+
+Building the index writes two files (`FAISS_INDEX_PATH`, default
+`app/rag/faiss_index.npz`, plus a matching `.meta.json` alongside it):
+the embedding matrix, and the record list next to a SHA-256 hash of the
+seed file used to build it -- so an index built from a stale corpus is
+detected and rebuilt automatically rather than silently served. Setup
+is one command, and `run.ps1` already runs it for you:
+
+```powershell
+.venv\Scripts\python.exe scripts\generate_synthetic_data.py  # only if seed_incidents.json is missing
+.venv\Scripts\python.exe scripts\seed_faiss.py                # builds + persists the index
+```
+
+After the corpus changes underneath an already-built index (for
+example, the learning-feedback loop appending a newly-resolved
+incident), use `scripts\rebuild_faiss.py` instead of `seed_faiss.py` --
+it force-rebuilds rather than trusting what's already on disk.
+`scripts/run_demo_scenario.py` builds its static snapshot against a
+temporary database, index, and corpus copy, so regenerating demo data
+can never mutate the real database or the checked-in learning corpus.
+
 ## Environment variables
 
 See [`.env.example`](.env.example) for the full list with defaults, and
@@ -335,9 +431,9 @@ one boundary at a time; see `docs/SWAP_GUIDE.md`.
   see `docs/SWAP_GUIDE.md`'s last section for exactly what's needed to
   wire it up.
 - The vector index is an exact brute-force numpy search, not a real
-  FAISS index (see `app/rag/faiss_store.py`'s docstring for why -- this
-  is a deliberate portability decision, not a shortcut with a downside
-  at this corpus size).
+  FAISS index -- see the "Storage & retrieval" section above for why
+  (deliberate portability decision, not a shortcut with a downside at
+  this corpus size).
 - Real Jira/Slack/Arduino paths are implemented and unit-testable but
   have not been exercised against live credentials/hardware in this
   environment.
