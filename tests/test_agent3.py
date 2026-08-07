@@ -59,7 +59,7 @@ def test_response_matches_severity(settings, severity, expected_led, expected_bu
 
 
 def test_buzzer_sounds_when_humidity_crosses_its_own_threshold(settings):
-    """The buzzer must sound above humidity_buzzer_threshold_pct (85%)
+    """The buzzer must sound above humidity_buzzer_threshold_pct (80%)
     even for an incident that isn't itself classified CRITICAL, so a
     change to the severity thresholds can never silently mute the
     audible alarm at extreme humidity."""

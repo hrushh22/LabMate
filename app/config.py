@@ -71,7 +71,7 @@ class Settings(BaseSettings):
     # kept as its own threshold (not just reusing the CRITICAL check)
     # so the audible alarm can be tuned independently of the red-LED
     # threshold above.
-    humidity_buzzer_threshold_pct: float = 85.0
+    humidity_buzzer_threshold_pct: float = 80.0
     correlation_window_seconds: float = 30.0
     digital_failure_event_types: tuple[str, ...] = (
         "timeout",

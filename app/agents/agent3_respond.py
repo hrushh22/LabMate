@@ -64,7 +64,7 @@ class Agent3Responder:
         actions.append(ResponseAction(type="arduino_led", status=led_result["status"], detail=led_result))
 
         # Buzzer is driven purely by the humidity_buzzer_threshold_pct
-        # (~85%) crossing, not by severity in general -- a CRITICAL incident
+        # (~80%) crossing, not by severity in general -- a CRITICAL incident
         # correlating a merely-warm bench (just above humidity_threshold_pct,
         # 60%) with an unrelated pipeline failure would otherwise trip the
         # audible alarm well before things are actually dangerous. Any
