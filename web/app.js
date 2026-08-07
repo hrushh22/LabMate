@@ -836,7 +836,7 @@ function addPredictionEventMarker(svg, marker) {
       class: "prediction-event-hit",
       cx: marker.x,
       cy: marker.y,
-      r: 20,
+      r: 16,
     })
   );
   group.append(
@@ -852,24 +852,24 @@ function addPredictionEventMarker(svg, marker) {
     group.append(
       createSvgElement("path", {
         class: `prediction-event-marker ${kind}`,
-        d: `M${marker.x},${marker.y - 8} L${marker.x + 9},${marker.y + 8} L${marker.x - 9},${marker.y + 8} Z`,
+        d: `M${marker.x},${marker.y - 6} L${marker.x + 7},${marker.y + 6} L${marker.x - 7},${marker.y + 6} Z`,
       })
     );
   } else if (kind === "pipeline") {
     group.append(
       createSvgElement("rect", {
         class: `prediction-event-marker ${kind}`,
-        x: marker.x - 8,
-        y: marker.y - 8,
-        width: 16,
-        height: 16,
+        x: marker.x - 6,
+        y: marker.y - 6,
+        width: 12,
+        height: 12,
       })
     );
   } else if (kind === "incident") {
     group.append(
       createSvgElement("path", {
         class: `prediction-event-marker ${kind}`,
-        d: `M${marker.x},${marker.y - 10} L${marker.x + 10},${marker.y} L${marker.x},${marker.y + 10} L${marker.x - 10},${marker.y} Z`,
+        d: `M${marker.x},${marker.y - 7} L${marker.x + 7},${marker.y} L${marker.x},${marker.y + 7} L${marker.x - 7},${marker.y} Z`,
       })
     );
   } else {
@@ -878,7 +878,7 @@ function addPredictionEventMarker(svg, marker) {
         class: `prediction-event-marker ${kind}`,
         cx: marker.x,
         cy: marker.y,
-        r: 9,
+        r: 7,
       })
     );
   }
@@ -998,7 +998,7 @@ function renderPredictionGraph(points, events, panelState) {
       class: `prediction-point${index === model.points.length - 1 ? " current" : ""}`,
       cx: point.x,
       cy: point.y,
-      r: index === model.points.length - 1 ? 5 : 3,
+      r: index === model.points.length - 1 ? 4 : 1.5,
     });
     circle.append(createSvgElement("title", {}, predictionPointDescription(point)));
     svg.append(circle);

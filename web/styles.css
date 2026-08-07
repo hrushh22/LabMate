@@ -326,17 +326,17 @@ section.panel .prediction-heading h2 { margin-bottom: 0; }
 .prediction-axis-label { fill: var(--muted); font-size: 10px; }
 .prediction-confidence-band { fill: rgba(77,166,255,0.14); stroke: none; }
 .prediction-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.prediction-point { fill: #0a111a; stroke: var(--accent); stroke-width: 2; }
-.prediction-point.current { fill: var(--accent); stroke: #d9efff; }
+.prediction-point { fill: var(--accent); stroke: none; opacity: 0.42; }
+.prediction-point.current { fill: var(--accent); stroke: #d9efff; stroke-width: 1.5; opacity: 1; }
 .prediction-focus-ring { fill: none; stroke: #ffffff; stroke-width: 2; stroke-dasharray: 3 2; pointer-events: none; }
-.prediction-event-stem { stroke: #aebed0; stroke-width: 1; stroke-dasharray: 2 2; }
-.prediction-event-marker { stroke: #f3f7fb; stroke-width: 1.4; }
+.prediction-event-stem { stroke: #aebed0; stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.65; }
+.prediction-event-marker { stroke: #f3f7fb; stroke-width: 1.2; }
 .prediction-event-marker.sensor { fill: var(--yellow); }
 .prediction-event-marker.pipeline { fill: var(--red); }
 .prediction-event-marker.incident { fill: #c084fc; }
 .prediction-event-marker.recovery { fill: var(--accent); }
 .prediction-event-marker.outcome { fill: var(--green); }
-.prediction-event-code { fill: var(--text); font-size: 9px; font-weight: 750; text-anchor: middle; pointer-events: none; }
+.prediction-event-code { fill: var(--text); font-size: 7px; font-weight: 750; text-anchor: middle; pointer-events: none; }
 .prediction-event-hit { fill: transparent; pointer-events: all; }
 .prediction-event { cursor: pointer; }
 .prediction-hit-target { fill: transparent; cursor: crosshair; }
