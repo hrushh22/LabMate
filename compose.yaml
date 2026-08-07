@@ -1,0 +1,21 @@
+services:
+  labmate:
+    build:
+      context: .
+    image: labmate:latest
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${LABMATE_PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_PATH: /data/labmate.db
+      FAISS_INDEX_PATH: /data/faiss_index.npz
+      SEED_INCIDENTS_PATH: /data/seed_incidents.json
+    volumes:
+      - labmate-data:/data
+
+volumes:
+  labmate-data:

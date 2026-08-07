@@ -81,6 +81,71 @@ to a single column on a phone) and the chat panel accepts voice input via
 the browser's Web Speech API (Chrome/Edge; the mic button hides itself on
 unsupported browsers) as well as typed questions.
 
+## Running with Docker
+
+Build and start LabMate with Docker Compose:
+
+```bash
+docker compose up --build -d
+docker compose ps
+```
+
+Open **http://localhost:8000/**. Stop the service with:
+
+```bash
+docker compose down
+```
+
+The `labmate-data` named volume persists the SQLite database, learned incident
+corpus, and vector index across container replacements. `docker compose down`
+keeps this volume; only add `--volumes` when you intentionally want to erase
+all persisted LabMate data.
+
+The simulated/mock configuration works without a `.env` file. To enable live
+integrations, copy `.env.example` to `.env` and add credentials locally. The
+Docker build excludes `.env`, so secrets are supplied at runtime rather than
+stored in the image.
+
+### Run the image on another machine
+
+For machines with the same CPU architecture, transfer the image as a file:
+
+```bash
+# Build and export on the source machine.
+docker build -t labmate:latest .
+docker save -o labmate.tar labmate:latest
+
+# Copy labmate.tar and compose.yaml to the target machine, then run:
+docker load -i labmate.tar
+docker compose up -d --no-build
+```
+
+Alternatively, publish a multi-platform image to a container registry:
+
+```bash
+docker login
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t YOUR_REGISTRY_USER/labmate:latest --push .
+```
+
+On the target machine, replace `image: labmate:latest` in `compose.yaml` with
+the registry image name, remove the `build` section, and run:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+For a one-off run without Compose:
+
+```bash
+docker run -d --name labmate --restart unless-stopped \
+  -p 8000:8000 -v labmate-data:/data \
+  --env-file .env labmate:latest
+```
+
+Omit `--env-file .env` when using the default simulated/mock configuration.
+
 The dashboard keeps two deliberately separate measures:
 
 - **Bench Health** describes whether the bench is operationally healthy now.
