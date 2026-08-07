@@ -968,7 +968,13 @@ ol.timeline-steps { list-style: none; margin: 0; padding: 0; font-size: 0.85rem;
   position: fixed;
   top: 0;
   right: 0;
-  height: 100vh;
+  height: 100vh; /* fallback for browsers without dvh support */
+  /* On mobile, 100vh doesn't shrink when the on-screen keyboard opens, so
+     the panel keeps claiming full-screen height and its last flex child
+     (the input row + Ask button) gets laid out below the actual visible
+     area -- present in the DOM, invisible/untappable behind the keyboard.
+     100dvh tracks the real visible viewport instead. */
+  height: 100dvh;
   width: min(380px, 92vw);
   background: var(--panel);
   border-left: 1px solid var(--panel-border);
