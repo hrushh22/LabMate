@@ -454,3 +454,7 @@ one boundary at a time; see `docs/SWAP_GUIDE.md`.
   required before the `synthetic_only` label can be promoted.
 - Prediction history is bounded to 600 points and events per bench. A longer
   compliance/archive policy remains an operational decision.
+
+## License
+
+[MIT](LICENSE)
