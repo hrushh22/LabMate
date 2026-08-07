@@ -311,9 +311,19 @@ async function loadLiveData() {
   // Chat is intentionally on its OWN incident anchor, not currentIncidentId
   // -- see the state comment. Only re-anchor if nothing's anchored yet, or
   // the anchored incident is gone entirely (e.g. after a full Reset).
+  //
+  // Falls back to the most recent incident overall (state.incidents is
+  // newest-first), not just the currently-open one: incidents on this
+  // system are often short-lived (a reading recovers within a poll tick
+  // or two), so "only chat about a still-open incident" meant a page
+  // load landing between incidents -- extremely common in practice --
+  // left chat permanently anchored to nothing until a brand new incident
+  // happened to be open at that exact moment. Asking "what just happened"
+  // about an incident that closed a minute ago is a completely normal
+  // thing to want, so it shouldn't require catching it while still open.
   const knownIds = new Set(state.incidents.map((i) => i.incident_id));
   if (state.chatIncidentId === null || !knownIds.has(state.chatIncidentId)) {
-    state.chatIncidentId = state.currentIncidentId;
+    state.chatIncidentId = state.currentIncidentId || (state.incidents[0] ? state.incidents[0].incident_id : null);
   }
   state.chatHistory = state.chatIncidentId
     ? (await getJson(apiUrl(`/api/incidents/${encodeURIComponent(state.chatIncidentId)}/chat`))) || []
