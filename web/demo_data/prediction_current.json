@@ -16,17 +16,17 @@
     }
   },
   "prediction": {
-    "prediction_id": "PRED-60a962f0",
+    "prediction_id": "PRED-64cfdbc1",
     "test_run_id": "RUN-B3-DEMO",
     "pipeline_id": "4421",
     "bench_id": "B3",
-    "success_probability": 0.984555,
+    "success_probability": 0.465033,
     "confidence_lower": null,
     "confidence_upper": null,
     "model_confidence": null,
-    "model_status": "synthetic_only",
-    "model_name": "logistic-regression",
-    "data_quality_status": "good",
+    "model_status": "uncalibrated",
+    "model_name": "isolation-forest-numpy",
+    "data_quality_status": "limited",
     "feature_snapshot": {
       "temperature_c": 26.0,
       "humidity_pct": 40.0,
@@ -43,108 +43,43 @@
     },
     "contributing_factors": [
       {
-        "name": "temperature_slope_c_per_minute",
-        "display_name": "Temperature trend",
-        "observed_value": -3.0,
-        "impact_percentage_points": 15.274,
+        "name": "temperature_c",
+        "display_name": "Bench temperature",
+        "observed_value": 26.0,
+        "impact_percentage_points": 0.382,
         "direction": "positive",
-        "reason": "This value moved the fitted model estimate upward. The contribution is an association in the trained model, not a causal claim."
-      },
-      {
-        "name": "bench_health_fraction",
-        "display_name": "Bench Health",
-        "observed_value": 1.0,
-        "impact_percentage_points": 1.165,
-        "direction": "positive",
-        "reason": "This value moved the fitted model estimate upward. The contribution is an association in the trained model, not a causal claim."
-      },
-      {
-        "name": "recent_failure_flag",
-        "display_name": "Recent pipeline failure",
-        "observed_value": true,
-        "impact_percentage_points": -1.011,
-        "direction": "negative",
-        "reason": "This value moved the fitted model estimate downward. The contribution is an association in the trained model, not a causal claim."
-      },
-      {
-        "name": "recent_timeout_flag",
-        "display_name": "Recent timeout",
-        "observed_value": true,
-        "impact_percentage_points": -0.545,
-        "direction": "negative",
-        "reason": "This value moved the fitted model estimate downward. The contribution is an association in the trained model, not a causal claim."
-      },
-      {
-        "name": "highest_open_severity",
-        "display_name": "Highest incident severity",
-        "observed_value": 0,
-        "impact_percentage_points": 0.525,
-        "direction": "positive",
-        "reason": "This value moved the fitted model estimate upward. The contribution is an association in the trained model, not a causal claim."
-      },
-      {
-        "name": "motion_flag",
-        "display_name": "Motion detected",
-        "observed_value": false,
-        "impact_percentage_points": 0.187,
-        "direction": "positive",
-        "reason": "This value moved the fitted model estimate upward. The contribution is an association in the trained model, not a causal claim."
-      },
-      {
-        "name": "open_incident_count",
-        "display_name": "Open incidents",
-        "observed_value": 0,
-        "impact_percentage_points": 0.17,
-        "direction": "positive",
-        "reason": "This value moved the fitted model estimate upward. The contribution is an association in the trained model, not a causal claim."
+        "reason": "This value moved the isolation-forest anomaly estimate upward relative to the bench's recent 26-reading baseline."
       },
       {
         "name": "humidity_pct",
         "display_name": "Bench humidity",
         "observed_value": 40.0,
-        "impact_percentage_points": 0.163,
+        "impact_percentage_points": 0.076,
         "direction": "positive",
-        "reason": "This value moved the fitted model estimate upward. The contribution is an association in the trained model, not a causal claim."
+        "reason": "This value moved the isolation-forest anomaly estimate upward relative to the bench's recent 26-reading baseline."
       },
       {
-        "name": "humidity_margin_pct",
-        "display_name": "Humidity threshold margin",
-        "observed_value": -20.0,
-        "impact_percentage_points": 0.163,
-        "direction": "positive",
-        "reason": "This value moved the fitted model estimate upward. The contribution is an association in the trained model, not a causal claim."
-      },
-      {
-        "name": "temperature_c",
-        "display_name": "Bench temperature",
-        "observed_value": 26.0,
-        "impact_percentage_points": 0.137,
-        "direction": "positive",
-        "reason": "This value moved the fitted model estimate upward. The contribution is an association in the trained model, not a causal claim."
-      },
-      {
-        "name": "temperature_margin_c",
-        "display_name": "Temperature threshold margin",
-        "observed_value": -12.0,
-        "impact_percentage_points": 0.137,
-        "direction": "positive",
-        "reason": "This value moved the fitted model estimate upward. The contribution is an association in the trained model, not a causal claim."
-      },
-      {
-        "name": "sensor_age_seconds",
-        "display_name": "Sensor freshness",
-        "observed_value": 0.0,
-        "impact_percentage_points": 0.11,
-        "direction": "positive",
-        "reason": "This value moved the fitted model estimate upward. The contribution is an association in the trained model, not a causal claim."
+        "name": "motion_flag",
+        "display_name": "Motion detected",
+        "observed_value": false,
+        "impact_percentage_points": 0.0,
+        "direction": "neutral",
+        "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 26-reading baseline."
       }
     ],
-    "sample_count": 800,
+    "sample_count": 26,
     "prediction_horizon": "run_completion",
     "generated_at": "2026-08-06T16:12:00Z",
     "input_data_age_seconds": 0.0,
-    "model_version": "logistic-regression-v1",
-    "trigger_event_id": "PEVT-1e4b3c1c"
+    "model_version": "iforest-v1",
+    "trigger_event_id": "PEVT-2447a6c9"
   },
-  "available_test_runs": []
+  "available_test_runs": [],
+  "trend": {
+    "temperature_rate_c_per_minute": 0.16,
+    "humidity_rate_pct_per_minute": -0.02,
+    "threshold_kind": "temperature",
+    "minutes_to_threshold": 35.1,
+    "message": "Temperature rising +0.16C/min -- threshold in ~35.1 min"
+  }
 }

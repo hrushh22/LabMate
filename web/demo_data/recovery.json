@@ -1,6 +1,6 @@
 [
   {
-    "incident_id": "INC-7aecf306",
+    "incident_id": "INC-45a00101",
     "requires_human_approval": true,
     "status": "succeeded",
     "steps": [
@@ -9,8 +9,8 @@
         "action": "pause_pipeline",
         "label": "Pause affected test run",
         "status": "done",
-        "started_at": "2026-08-06T08:43:02.880543Z",
-        "completed_at": "2026-08-06T08:43:02.880547Z",
+        "started_at": "2026-08-07T04:23:06.644410Z",
+        "completed_at": "2026-08-07T04:23:06.644410Z",
         "detail": "Pipeline paused; no further test iterations will start on this bench."
       },
       {
@@ -18,8 +18,8 @@
         "action": "wait_for_cooldown",
         "label": "Wait for cooldown",
         "status": "done",
-        "started_at": "2026-08-06T08:43:02.881443Z",
-        "completed_at": "2026-08-06T08:43:02.881444Z",
+        "started_at": "2026-08-07T04:23:06.671262Z",
+        "completed_at": "2026-08-07T04:23:06.671262Z",
         "detail": "Simulated cooldown complete; bench temperature decayed back under threshold."
       },
       {
@@ -27,8 +27,8 @@
         "action": "rerun_pipeline",
         "label": "Rerun failed pipeline",
         "status": "done",
-        "started_at": "2026-08-06T08:43:02.883212Z",
-        "completed_at": "2026-08-06T08:43:02.883213Z",
+        "started_at": "2026-08-07T04:23:06.716968Z",
+        "completed_at": "2026-08-07T04:23:06.716968Z",
         "detail": "Pipeline rerun triggered; deterministic simulated pass."
       },
       {
@@ -36,8 +36,8 @@
         "action": "verify_result",
         "label": "Verify pipeline result",
         "status": "done",
-        "started_at": "2026-08-06T08:43:02.885197Z",
-        "completed_at": "2026-08-06T08:43:02.885198Z",
+        "started_at": "2026-08-07T04:23:06.766326Z",
+        "completed_at": "2026-08-07T04:23:06.766326Z",
         "detail": "Verification complete: rerun finished with no errors."
       },
       {
@@ -45,13 +45,13 @@
         "action": "close_incident",
         "label": "Close incident if successful",
         "status": "done",
-        "started_at": "2026-08-06T08:43:02.886129Z",
-        "completed_at": "2026-08-06T08:43:02.886137Z",
+        "started_at": "2026-08-07T04:23:06.793092Z",
+        "completed_at": "2026-08-07T04:23:06.793092Z",
         "detail": "Incident marked resolved; bench returned to a healthy state."
       }
     ],
     "final_result": "recovered",
-    "created_at": "2026-08-06T08:43:02.877898Z",
-    "updated_at": "2026-08-06T08:43:02.886137Z"
+    "created_at": "2026-08-07T04:23:06.576111Z",
+    "updated_at": "2026-08-07T04:23:06.793092Z"
   }
 ]

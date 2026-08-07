@@ -72,7 +72,7 @@ def test_create_duplicate_and_invalid_test_runs_return_structured_errors(client)
     assert invalid.status_code == 422
 
 
-def test_live_prediction_response_contains_explainable_synthetic_only_estimate(client):
+def test_live_prediction_response_contains_explainable_uncalibrated_estimate(client):
     run = _create_run(client, pipeline_id="4421")
     _inject_reading(client)
 
@@ -87,8 +87,8 @@ def test_live_prediction_response_contains_explainable_synthetic_only_estimate(c
     assert prediction["test_run_id"] == run["test_run_id"]
     assert prediction["pipeline_id"] == "4421"
     assert 0 <= prediction["success_probability"] <= 1
-    assert prediction["model_status"] == "synthetic_only"
-    assert prediction["model_name"] == "logistic-regression"
+    assert prediction["model_status"] == "uncalibrated"
+    assert prediction["model_name"] == "isolation-forest-numpy"
     assert prediction["feature_snapshot"]
     assert prediction["contributing_factors"]
 
@@ -298,7 +298,7 @@ def test_evaluation_api_reports_sample_sizes_without_calibration_claim(client):
 
     assert evaluation.status_code == 200
     payload = evaluation.json()
-    assert payload["model_status"] == "synthetic_only"
+    assert payload["model_status"] == "uncalibrated"
     assert payload["total_labeled_runs"] == 2
     assert sum(group["sample_count"] for group in payload["bins"]) == 2
     assert all("observed_pass_rate" in group for group in payload["bins"])

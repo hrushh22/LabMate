@@ -99,9 +99,10 @@
 
           <dl class="prediction-meta">
             <div><dt>Model</dt><dd id="prediction-model-name">--</dd></div>
-            <div><dt>Training samples</dt><dd id="prediction-sample-count">--</dd></div>
+            <div><dt>Baseline</dt><dd id="prediction-sample-count">--</dd></div>
             <div><dt>Input quality</dt><dd id="prediction-data-quality">--</dd></div>
             <div><dt>Freshness</dt><dd id="prediction-freshness">--</dd></div>
+            <div><dt>Trend</dt><dd id="prediction-trend">--</dd></div>
           </dl>
         </div>
         <p id="prediction-chart-summary" class="sr-only" aria-live="polite"></p>
@@ -113,10 +114,60 @@
       <div id="bench-health" class="card-grid"></div>
     </section>
 
-    <section class="panel">
-      <h2>Live Sensor Readings</h2>
-      <div id="sensor-readings"></div>
-    </section>
+    <div class="triple-row" aria-label="Live monitoring">
+      <section class="panel mini-chart-panel">
+        <h2>Live Sensor Readings</h2>
+        <div class="mini-chart-wrap">
+          <svg
+            id="sensor-sparkline"
+            class="mini-chart"
+            viewBox="0 0 300 120"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label="Temperature and humidity over recent readings"
+          ></svg>
+          <div class="mini-chart-legend">
+            <span class="legend-swatch temp"></span>Temp
+            <span class="legend-swatch humidity"></span>Humidity
+          </div>
+        </div>
+        <div id="sensor-stat-cards" class="stat-card-row"></div>
+      </section>
+
+      <section class="panel mini-chart-panel">
+        <h2>Incident Timeline</h2>
+        <div class="mini-chart-wrap">
+          <svg
+            id="health-trend-chart"
+            class="mini-chart"
+            viewBox="0 0 300 120"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label="Bench health score trend"
+          ></svg>
+          <div class="mini-chart-readout">
+            <span id="health-trend-value">--</span>
+            <span id="health-trend-arrow" class="trend-arrow" aria-hidden="true">&rarr;</span>
+          </div>
+        </div>
+        <ol id="incident-timeline" class="timeline-steps"></ol>
+      </section>
+
+      <section class="panel mini-chart-panel">
+        <h2>RAG Similar Incidents</h2>
+        <div class="mini-chart-wrap">
+          <svg
+            id="rag-match-chart"
+            class="mini-chart"
+            viewBox="0 0 300 120"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label="Similar incident match confidence"
+          ></svg>
+        </div>
+        <div id="similar-incidents"></div>
+      </section>
+    </div>
 
     <section class="panel demo-only">
       <h2>Current Incident</h2>
@@ -128,19 +179,9 @@
       <div id="explainability"></div>
     </section>
 
-    <section class="panel">
-      <h2>Incident Timeline</h2>
-      <ol id="incident-timeline" class="timeline"></ol>
-    </section>
-
     <section class="panel demo-only">
       <h2>Root Cause Report</h2>
       <div id="root-cause"></div>
-    </section>
-
-    <section class="panel">
-      <h2>RAG Similar Incidents</h2>
-      <div id="similar-incidents"></div>
     </section>
 
     <section class="panel demo-only">
@@ -247,6 +288,7 @@
 
   <script src="./config.js"></script>
   <script src="./prediction_board.js"></script>
+  <script src="./mini_charts.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

@@ -155,46 +155,32 @@ The dashboard keeps two deliberately separate measures:
 
 ## Live test-success prediction
 
-The Prediction Board uses a local scikit-learn pipeline:
+The Prediction Board runs a pure-numpy Isolation Forest
+(`app/services/isolation_forest.py`) -- no scipy, no scikit-learn. That's
+deliberate: scipy's compiled extensions are blocked outright by a Windows
+Application Control policy on some development machines, which made
+scikit-learn permanently unusable there regardless of version. The forest is
+fit fresh on every prediction from each bench's own rolling sensor history
+(temperature, humidity, motion) -- there is no persisted model artifact, no
+training script, and nothing to go stale or become version-incompatible.
 
-```text
-StandardScaler -> LogisticRegression -> predict_proba()
-```
+A bench needs some history before its estimate is meaningful: with only one
+or two readings, every point trivially looks "normal" (there is nothing yet
+to compare it against), which is reported honestly via
+`data_quality_status: "limited"` and a small `sample_count`. As more readings
+accumulate, the estimate reflects how anomalous the current reading is
+relative to that bench's own recent baseline. `model_status` is always
+`uncalibrated`: this is an anomaly score, not a statistically validated
+probability. The strongest positive and negative drivers are computed by
+re-scoring with each input (temperature, humidity, motion) neutralized to
+the baseline mean and reporting the resulting shift -- the same
+"recompute without this feature" technique the earlier fitted-model version
+used, generalized to a black-box scorer instead of a linear one.
 
-Its ordered feature schema covers temperature, humidity, motion, threshold
-margins, temperature trend, recent failures/timeouts, open incidents, Bench
-Health, and sensor age. Coefficients are fitted from labeled outcomes; runtime
-code contains no hand-authored probability penalties and never substitutes
-Bench Health if the model is unavailable.
-
-Setup generates 800 deterministic synthetic labeled runs and trains
-`logistic-regression-v1`. Because that starter data is synthetic, predictions
-are visibly marked `synthetic_only`; they are estimates, not validated
-real-world probabilities. The strongest positive and negative drivers are
-derived from standardized feature values multiplied by learned coefficients.
-They describe model associations, not causes.
-
-To rebuild the development model manually:
-
-```powershell
-.venv\Scripts\python.exe scripts\generate_prediction_training_data.py
-.venv\Scripts\python.exe scripts\train_prediction_model.py
-```
-
-Completed real test runs automatically persist their final pre-outcome feature
-snapshot alongside the pass/fail result. Export them, optionally merged with
-the starter dataset, and retrain with:
-
-```powershell
-.venv\Scripts\python.exe scripts\export_prediction_training_data.py --db app\store\labmate.db --base app\models\test_success_training.json --output app\models\retraining_data.json
-.venv\Scripts\python.exe scripts\train_prediction_model.py --data app\models\retraining_data.json
-```
-
-The training script keeps newer runs in a held-out 20% validation set and
-writes Brier score, log loss, ROC AUC, average precision, and reliability bins
-to `app/models/test_success_logistic.metadata.json`. A model trained only on
-synthetic data can never become calibrated. Promotion to `calibrated`
-requires representative real outcomes and an approved reliability review.
+A companion manual linear-regression helper (`linear_trend` /
+`minutes_to_threshold` in the same module) projects whether temperature or
+humidity is trending toward its incident threshold and roughly how soon,
+surfaced on the dashboard as the "Trend" line.
 
 Prediction endpoints:
 

@@ -6,7 +6,7 @@
     "status": "simulated",
     "role": "Streams bench temperature/humidity/motion; drives LED + buzzer",
     "mode": "simulated",
-    "last_seen": "2026-08-06T08:43:02.868706Z",
+    "last_seen": "2026-08-07T04:23:06.192596Z",
     "metrics": {},
     "notes": ""
   },
@@ -17,7 +17,7 @@
     "status": "online",
     "role": "Runs Agents 1-4, orchestration, dashboard backend",
     "mode": "real",
-    "last_seen": "2026-08-06T08:43:02.868708Z",
+    "last_seen": "2026-08-07T04:23:06.192596Z",
     "metrics": {},
     "notes": ""
   },
@@ -28,7 +28,7 @@
     "status": "simulated",
     "role": "On-demand incident chat -- grounded (Jira/RAG) + capability (LLM) answers, called only when asked",
     "mode": "simulated",
-    "last_seen": "2026-08-06T08:43:02.868710Z",
+    "last_seen": "2026-08-07T04:23:06.192596Z",
     "metrics": {},
     "notes": ""
   },
@@ -39,7 +39,7 @@
     "status": "simulated",
     "role": "Deferred deep-reasoning pass (stretch goal, not wired yet)",
     "mode": "simulated",
-    "last_seen": "2026-08-06T08:43:02.868711Z",
+    "last_seen": "2026-08-07T04:23:06.192596Z",
     "metrics": {},
     "notes": ""
   },
@@ -50,7 +50,7 @@
     "status": "online",
     "role": "Live + demo-replay command center",
     "mode": "real",
-    "last_seen": "2026-08-06T08:43:02.868712Z",
+    "last_seen": "2026-08-07T04:23:06.192596Z",
     "metrics": {},
     "notes": ""
   },
@@ -61,7 +61,7 @@
     "status": "simulated",
     "role": "Physical incident signaling",
     "mode": "simulated",
-    "last_seen": "2026-08-06T08:43:02.868713Z",
+    "last_seen": "2026-08-07T04:23:06.192596Z",
     "metrics": {},
     "notes": ""
   }

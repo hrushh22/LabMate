@@ -1,8 +1,8 @@
 [
   {
-    "incident_id": "INC-7aecf306",
+    "incident_id": "INC-45a00101",
     "bench_id": "B3",
-    "timestamp": "2026-08-06T08:43:02.875015Z",
+    "timestamp": "2026-08-07T04:23:06.501672Z",
     "severity": "critical",
     "signals": {
       "physical": {

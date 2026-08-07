@@ -1,13 +1,18 @@
-"""Local ML inference and lifecycle service for test-success prediction.
+"""Local anomaly-detection service for test-success prediction.
 
 This service deliberately answers a different question from Bench Health:
 it estimates whether a *running test* will pass.  The numerical estimate is
 calculated locally from structured telemetry and events; it never calls an
 LLM and never reuses incident/root-cause confidence as a probability.
 
-The probability comes only from a persisted scikit-learn pipeline fitted on
-labeled outcomes.  If that artifact is unavailable or incompatible, this
-service reports an unavailable state instead of substituting a heuristic.
+The probability comes from a pure-numpy Isolation Forest (see
+`app.services.isolation_forest`), trained fresh on each call from the
+bench's own recent sensor history -- no scipy, no scikit-learn, no
+persisted artifact to go stale or become incompatible with the runtime.
+That also sidesteps a real constraint on this project: scipy's compiled
+extensions are blocked outright by a Windows Application Control policy on
+some development machines, which made scikit-learn permanently unusable
+there regardless of which version was installed.
 """
 
 from __future__ import annotations
@@ -19,8 +24,9 @@ import time
 from collections import deque
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from math import exp
 from typing import Any, Optional
+
+import numpy as np
 
 from app.config import Settings
 from app.contracts import (
@@ -41,24 +47,24 @@ from app.contracts import (
     utcnow,
 )
 from app.store.incident_store import IncidentStore
-from app.services.prediction_features import (
-    FEATURE_DISPLAY_NAMES,
-    FEATURE_NAMES,
-    FEATURE_SCHEMA_VERSION,
-    ordered_feature_row,
-)
-from app.services.prediction_model import (
-    PredictionModelBundle,
-    PredictionModelError,
-    load_prediction_model,
-)
+from app.services.isolation_forest import SimpleIsolationForest, minutes_to_threshold
+from app.services.prediction_features import FEATURE_DISPLAY_NAMES, FEATURE_SCHEMA_VERSION
 
 logger = logging.getLogger("labmate.prediction")
+
+_MODEL_NAME = "isolation-forest-numpy"
+_MODEL_VERSION = "iforest-v1"
+_FOREST_N_TREES = 50
+_FOREST_SAMPLE_SIZE = 32
+_FOREST_CONTAMINATION = 0.1
+_BENCH_HISTORY_LIMIT = 200
+_GOOD_QUALITY_BASELINE = 30
+_ANOMALY_FEATURE_NAMES = ("temperature_c", "humidity_pct", "motion_flag")
 
 
 @dataclass(frozen=True)
 class PredictionRuntimeConfig:
-    """Runtime windows and retention only; fitted weights live in the model."""
+    """Runtime windows and retention only; the forest is fit on the fly."""
 
     sensor_window_minutes: int = 15
     stale_after_seconds: float = 10.0
@@ -125,31 +131,6 @@ class PredictionService:
         self._lock = threading.RLock()
         self._journal: deque[dict[str, Any]] = deque(maxlen=self.config.journal_max_events)
         self._last_event_id = 0
-        self._model: PredictionModelBundle | None = None
-        self._model_error: str | None = None
-        try:
-            self._model = load_prediction_model(
-                settings.prediction_model_path,
-                settings.prediction_metadata_path,
-            )
-            logger.info(
-                "prediction_model_loaded model=%s version=%s status=%s samples=%s",
-                self._model.metadata["model_name"],
-                self._model.metadata["model_version"],
-                self._model.metadata["model_status"],
-                self._model.metadata["training_sample_count"],
-            )
-        except PredictionModelError as exc:
-            self._model_error = str(exc)
-            logger.warning("prediction_model_unavailable reason=%s", exc)
-
-    @property
-    def model_available(self) -> bool:
-        return self._model is not None
-
-    @property
-    def model_error(self) -> str | None:
-        return self._model_error
 
     # -- test-run lifecycle -------------------------------------------------
 
@@ -427,11 +408,7 @@ class PredictionService:
                     }
                 )
             return {
-                "model_status": (
-                    str(self._model.metadata["model_status"])
-                    if self._model is not None
-                    else PredictionModelStatus.UNAVAILABLE.value
-                ),
+                "model_status": PredictionModelStatus.UNCALIBRATED.value,
                 "total_labeled_runs": len(rows),
                 "bins": bins,
                 "brier_score": (
@@ -440,16 +417,8 @@ class PredictionService:
                     else None
                 ),
                 "calibration_claim": None,
-                "model_version": (
-                    str(self._model.metadata["model_version"])
-                    if self._model is not None
-                    else None
-                ),
-                "training_validation": (
-                    self._model.metadata.get("validation_metrics")
-                    if self._model is not None
-                    else None
-                ),
+                "model_version": _MODEL_VERSION,
+                "training_validation": None,
             }
 
     # -- stream journal -----------------------------------------------------
@@ -486,11 +455,11 @@ class PredictionService:
         test_run: TestRun,
         event: PredictionTimelineEvent | None,
     ) -> Prediction | None:
-        """Build a feature row and infer with the fitted pipeline only."""
+        """Build a feature snapshot and score it with an Isolation Forest
+        trained fresh, on every call, from this bench's own recent sensor
+        history -- no persisted artifact, nothing to go stale."""
         if test_run.status != TestRunStatus.RUNNING:
             return self._store.latest_prediction(test_run.bench_id, test_run.test_run_id)
-        if self._model is None:
-            return None
 
         now = utcnow()
         readings = self._sensor_readings_for_run(test_run)
@@ -498,11 +467,21 @@ class PredictionService:
             return None
 
         try:
+            bench_history = self._bench_sensor_history(test_run.bench_id) or readings
+            forest = self._fit_forest(bench_history)
+
             snapshot, data_quality = self._feature_snapshot(test_run, readings, now)
-            row = ordered_feature_row(snapshot)
-            probability = float(self._model.pipeline.predict_proba([row])[0, 1])
-            probability = round(_clamp(probability, 0.0, 1.0), 6)
-            factors = self._feature_contributions(snapshot, row, probability)
+            if data_quality == "good" and len(bench_history) < _GOOD_QUALITY_BASELINE:
+                data_quality = "limited"
+
+            latest = readings[-1]
+            x = np.array(
+                [latest.temperature_c, latest.humidity_pct, float(bool(latest.motion))],
+                dtype=float,
+            )
+            anomaly_score = _clamp(forest.score(x), 0.0, 1.0)
+            probability = round(_clamp(1.0 - anomaly_score, 0.0, 1.0), 6)
+            factors = self._feature_contributions(forest, bench_history, x, probability)
         except Exception as exc:
             # Prediction is advisory. Inference failure must never interrupt
             # telemetry ingestion, detection, recovery, or other services.
@@ -514,9 +493,7 @@ class PredictionService:
             )
             return self._store.latest_prediction(test_run.bench_id, test_run.test_run_id)
 
-        metadata = self._model.metadata
         data_age = float(snapshot["sensor_age_seconds"])
-        model_status = PredictionModelStatus(str(metadata["model_status"]))
         prediction = Prediction(
             test_run_id=test_run.test_run_id,
             pipeline_id=test_run.pipeline_id,
@@ -525,31 +502,58 @@ class PredictionService:
             confidence_lower=None,
             confidence_upper=None,
             model_confidence=None,
-            model_status=model_status,
-            model_name=str(metadata["model_name"]),
+            model_status=PredictionModelStatus.UNCALIBRATED,
+            model_name=_MODEL_NAME,
             data_quality_status=data_quality,
             feature_snapshot=snapshot,
             contributing_factors=factors,
-            sample_count=int(metadata["training_sample_count"]),
+            sample_count=len(bench_history),
             generated_at=now,
             input_data_age_seconds=round(data_age, 3),
-            model_version=str(metadata["model_version"]),
+            model_version=_MODEL_VERSION,
             trigger_event_id=event.event_id if event is not None else None,
         )
         self._store.save_prediction(prediction)
         self._store.prune_prediction_history(test_run.bench_id, self.config.history_max_points)
         logger.info(
             "prediction_generated id=%s run=%s bench=%s value=%.4f "
-            "data_quality=%s model=%s status=%s",
+            "data_quality=%s model=%s baseline=%d",
             prediction.prediction_id,
             prediction.test_run_id,
             prediction.bench_id,
             prediction.success_probability,
             prediction.data_quality_status,
             prediction.model_version,
-            prediction.model_status.value,
+            len(bench_history),
         )
         return prediction
+
+    def _bench_sensor_history(
+        self, bench_id: str, limit: int = _BENCH_HISTORY_LIMIT
+    ) -> list[SensorReading]:
+        """Most recent readings for the whole bench (not just this test
+        run) -- the rolling baseline the Isolation Forest is trained on."""
+        readings = self._store.list("sensor_reading", SensorReading, bench_id=bench_id, newest_first=True)[:limit]
+        readings.sort(key=lambda reading: _aware_utc(reading.timestamp))
+        return readings
+
+    @staticmethod
+    def _fit_forest(history: list[SensorReading]) -> SimpleIsolationForest:
+        data = np.array(
+            [[r.temperature_c, r.humidity_pct, float(bool(r.motion))] for r in history],
+            dtype=float,
+        )
+        return SimpleIsolationForest(
+            n_trees=_FOREST_N_TREES,
+            sample_size=_FOREST_SAMPLE_SIZE,
+            contamination=_FOREST_CONTAMINATION,
+            # Fixed, not per-call random: an unseeded RNG would make the
+            # estimate jitter randomly on every poll even with an unchanged
+            # bench, since a fresh forest is fit on every call. A fixed seed
+            # keeps identical bench history reproducible while still varying
+            # naturally as new readings actually change that history.
+            random_state=4421,
+        ).fit(data)
 
     def _feature_snapshot(
         self,
@@ -579,12 +583,10 @@ class PredictionService:
         if health is not None:
             health_fraction = _clamp(health.health_score / 100.0, 0.0, 1.0)
         else:
-            # Missing optional context should have zero standardized effect,
-            # not silently make the bench look perfectly healthy.
-            assert self._model is not None
-            scaler = self._model.pipeline.named_steps["standardscaler"]
-            health_index = FEATURE_NAMES.index("bench_health_fraction")
-            health_fraction = float(scaler.mean_[health_index])
+            # No BenchHealth recomputed yet for this bench -- default to
+            # fully healthy, matching HealthScoreService's own starting
+            # assumption, rather than fabricating a worse-than-known state.
+            health_fraction = 1.0
         snapshot = {
             "temperature_c": float(latest.temperature_c),
             "humidity_pct": float(latest.humidity_pct),
@@ -611,36 +613,36 @@ class PredictionService:
             quality = "good"
         return snapshot, quality
 
+    @staticmethod
     def _feature_contributions(
-        self,
-        snapshot: dict[str, float],
-        row: list[float],
+        forest: SimpleIsolationForest,
+        bench_history: list[SensorReading],
+        x: np.ndarray,
         probability: float,
     ) -> list[PredictionFactor]:
-        assert self._model is not None
-        pipeline = self._model.pipeline
-        scaler = pipeline.named_steps["standardscaler"]
-        estimator = pipeline.named_steps["logisticregression"]
-        standardized = scaler.transform([row])[0]
-        contributions = standardized * estimator.coef_[0]
-        full_logit = float(estimator.intercept_[0] + contributions.sum())
+        """Leave-one-out attribution: re-score with each anomaly input
+        neutralized to the bench's own baseline mean and report the shift
+        in probability -- the same "recompute without this feature"
+        technique the earlier fitted-model version used, generalized to a
+        black-box scorer instead of a linear one."""
+        data = np.array(
+            [[r.temperature_c, r.humidity_pct, float(bool(r.motion))] for r in bench_history],
+            dtype=float,
+        )
+        means = data.mean(axis=0)
 
         factors: list[PredictionFactor] = []
-        for index, name in enumerate(FEATURE_NAMES):
-            contribution = float(contributions[index])
-            without_feature = 1.0 / (1.0 + exp(-(full_logit - contribution)))
-            impact = (probability - without_feature) * 100.0
-            rounded_impact = round(impact, 3)
+        for index, name in enumerate(_ANOMALY_FEATURE_NAMES):
+            neutralized = x.copy()
+            neutralized[index] = means[index]
+            neutral_probability = _clamp(1.0 - _clamp(forest.score(neutralized), 0.0, 1.0), 0.0, 1.0)
+            impact = round((probability - neutral_probability) * 100.0, 3)
             direction = PredictionDirection.NEUTRAL
-            if rounded_impact > 0:
+            if impact > 0:
                 direction = PredictionDirection.POSITIVE
-            elif rounded_impact < 0:
+            elif impact < 0:
                 direction = PredictionDirection.NEGATIVE
-            observed: float | int | bool = snapshot[name]
-            if name.endswith("_flag"):
-                observed = bool(snapshot[name])
-            elif name in ("open_incident_count", "highest_open_severity"):
-                observed = int(snapshot[name])
+            observed: float | bool = bool(x[index]) if name == "motion_flag" else round(float(x[index]), 2)
             direction_word = {
                 PredictionDirection.POSITIVE: "upward",
                 PredictionDirection.NEGATIVE: "downward",
@@ -651,11 +653,11 @@ class PredictionService:
                     name=name,
                     display_name=FEATURE_DISPLAY_NAMES[name],
                     observed_value=observed,
-                    impact_percentage_points=rounded_impact,
+                    impact_percentage_points=impact,
                     direction=direction,
                     reason=(
-                        f"This value moved the fitted model estimate {direction_word}. "
-                        "The contribution is an association in the trained model, not a causal claim."
+                        f"This value moved the isolation-forest anomaly estimate {direction_word} "
+                        f"relative to the bench's recent {len(bench_history)}-reading baseline."
                     ),
                 )
             )
@@ -751,10 +753,7 @@ class PredictionService:
             available = [
                 self._public_test_run(run) for run in self._store.list_active_test_runs(test_run.bench_id)
             ]
-        if self._model is None:
-            state = "unavailable"
-            prediction = None
-        elif forced_state is not None:
+        if forced_state is not None:
             state = forced_state
         elif test_run.status in (TestRunStatus.COMPLETED, TestRunStatus.ABORTED):
             state = "completed"
@@ -772,12 +771,59 @@ class PredictionService:
             "test_run": self._public_test_run(test_run),
             "prediction": prediction.model_dump(mode="json") if prediction is not None else None,
             "available_test_runs": available,
+            "trend": self._trend_snapshot(test_run.bench_id),
         }
-        if state == "unavailable":
-            envelope["error"] = self._model_error or "prediction model unavailable"
         if timeline_event is not None:
             envelope["timeline_event"] = timeline_event.model_dump(mode="json")
         return envelope
+
+    def _trend_snapshot(self, bench_id: str) -> Optional[dict[str, Any]]:
+        """Numpy-only linear-regression trend projection: is temperature or
+        humidity rising toward its incident threshold, and how soon."""
+        history = self._bench_sensor_history(bench_id)
+        if len(history) < 5:
+            return None
+
+        timestamps = [_aware_utc(reading.timestamp).timestamp() for reading in history]
+        candidates = [
+            (
+                "temperature",
+                "C/min",
+                *minutes_to_threshold(
+                    timestamps,
+                    [reading.temperature_c for reading in history],
+                    self._settings.temperature_threshold_c,
+                ),
+            ),
+            (
+                "humidity",
+                "%/min",
+                *minutes_to_threshold(
+                    timestamps,
+                    [reading.humidity_pct for reading in history],
+                    self._settings.humidity_threshold_pct,
+                ),
+            ),
+        ]
+        urgent = min(
+            (item for item in candidates if item[2] is not None),
+            key=lambda item: item[2],
+            default=None,
+        )
+        if urgent is not None:
+            kind, unit, minutes, rate = urgent
+            message = f"{kind.capitalize()} rising +{rate}{unit} -- threshold in ~{minutes} min"
+        elif any(item[3] > 0 for item in candidates):
+            message = "Rising, but not projected to cross a threshold soon"
+        else:
+            message = "Stable or falling"
+        return {
+            "temperature_rate_c_per_minute": candidates[0][3],
+            "humidity_rate_pct_per_minute": candidates[1][3],
+            "threshold_kind": urgent[0] if urgent else None,
+            "minutes_to_threshold": urgent[2] if urgent else None,
+            "message": message,
+        }
 
     @staticmethod
     def _public_test_run(test_run: TestRun) -> dict[str, Any]:
