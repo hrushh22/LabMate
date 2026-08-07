@@ -506,7 +506,11 @@ function _stopSse() {
 function setMode(mode) {
   state.mode = mode;
   localStorage.setItem("labmate_mode", mode);
-  document.getElementById("mode-demo-btn").classList.toggle("active", mode === "demo");
+  // #mode-demo-btn is commented out in index.html (Live mode is now
+  // primary) -- the manual toggle button, not the demo data path itself,
+  // which refreshAll() can still fall back to if the live backend fails.
+  const demoBtn = document.getElementById("mode-demo-btn");
+  if (demoBtn) demoBtn.classList.toggle("active", mode === "demo");
   document.getElementById("mode-live-btn").classList.toggle("active", mode === "live");
   // Live mode hides the scripted-demo-only panels (.demo-only in styles.css)
   // -- Demo mode keeps them, since they're driven by the static narrative
@@ -548,7 +552,6 @@ function fmtTime(iso) {
 function render() {
   renderDevices();
   renderPrediction();
-  renderBenchHealth();
   renderHealthTrend();
   renderSensors();
   renderCurrentIncident();
@@ -1168,26 +1171,6 @@ function renderDevices() {
     .join("");
 }
 
-function renderBenchHealth() {
-  const el = document.getElementById("bench-health");
-  if (!state.benchHealth.length) {
-    el.innerHTML = `<div class="empty-state">No bench health data.</div>`;
-    return;
-  }
-  // Detailed risk_reasons text intentionally omitted here -- ask the chat
-  // for the "why", this card is just the at-a-glance score.
-  el.innerHTML = state.benchHealth
-    .map(
-      (h) => `
-    <div class="mini-card">
-      <div class="label">Bench ${escapeHtml(h.bench_id)}</div>
-      <div class="value">${Number(h.health_score).toFixed(0)} / 100</div>
-      <div class="sub">${badge(h.risk_level)}</div>
-    </div>`
-    )
-    .join("");
-}
-
 function renderHealthTrend() {
   const svg = document.getElementById("health-trend-chart");
   const valueEl = document.getElementById("health-trend-value");
@@ -1342,7 +1325,10 @@ function renderSensorStatCards(latest) {
   }
   const temp = Number(latest.temperature_c);
   const humidity = Number(latest.humidity_pct);
-  const motion = Boolean(latest.motion);
+  // Motion card commented out, not deleted -- no motion sensor on the
+  // current hardware. Uncomment both this and the "Motion" card below
+  // together if it comes back.
+  // const motion = Boolean(latest.motion);
   el.innerHTML = [
     sensorStatCard("Temp", `${temp.toFixed(1)}°C`, statusLevel(temp, SENSOR_TEMP_WARN_C, SENSOR_TEMP_CRIT_C)),
     sensorStatCard(
@@ -1350,7 +1336,7 @@ function renderSensorStatCards(latest) {
       `${humidity.toFixed(1)}%`,
       statusLevel(humidity, SENSOR_HUMIDITY_WARN_PCT, SENSOR_HUMIDITY_CRIT_PCT)
     ),
-    sensorStatCard("Motion", motion ? "YES" : "NO", motion ? "warning" : "ok"),
+    // sensorStatCard("Motion", motion ? "YES" : "NO", motion ? "warning" : "ok"),
   ].join("");
 }
 
@@ -2411,7 +2397,8 @@ function setupPredictionBoard() {
 
 // -- boot -----------------------------------------------------------------------
 
-document.getElementById("mode-demo-btn").addEventListener("click", () => setMode("demo"));
+const _demoModeBtn = document.getElementById("mode-demo-btn");
+if (_demoModeBtn) _demoModeBtn.addEventListener("click", () => setMode("demo"));
 document.getElementById("mode-live-btn").addEventListener("click", () => setMode("live"));
 document.getElementById("raw-json-select").addEventListener("change", renderReadableDetail);
 

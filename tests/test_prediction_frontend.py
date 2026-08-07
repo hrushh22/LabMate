@@ -35,13 +35,16 @@ def test_prediction_board_javascript_helpers():
 
 
 def test_overview_row_contains_device_roles_and_prediction_in_order():
+    """The standalone Bench Health panel was removed (redundant with the
+    per-bench health trend already shown in the Incident Timeline panel) --
+    this only checks the overview row's own internal ordering now."""
     html = (WEB / "index.html").read_text(encoding="utf-8")
 
     overview_start = html.index('class="overview-row"')
-    bench_health_position = html.index("<h2>Bench Health</h2>", overview_start)
     device_position = html.index("device-roles", overview_start)
     prediction_position = html.index('id="prediction-panel"', overview_start)
-    assert overview_start < device_position < prediction_position < bench_health_position
+    assert "<h2>Bench Health</h2>" not in html
+    assert overview_start < device_position < prediction_position
 
 
 def test_overview_css_has_two_equal_height_desktop_panels_and_mobile_stacking():

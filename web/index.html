@@ -11,7 +11,12 @@
     <h1>LabMate <span class="subtitle">Autonomous AI Incident Commander for Engineering Labs</span></h1>
     <div class="mode-toggle">
       <span>Mode:</span>
+      <!-- Demo mode is fully working (loadDemoData()/refreshAll()'s automatic
+           fallback if the live backend is unreachable both still function) --
+           the manual toggle is just hidden now that Live mode is the primary
+           path. Uncomment to bring the manual switch back.
       <button id="mode-demo-btn">Demo</button>
+      -->
       <button id="mode-live-btn">Live</button>
     </div>
   </header>
@@ -108,11 +113,6 @@
         <p id="prediction-chart-summary" class="sr-only" aria-live="polite"></p>
       </section>
     </div>
-
-    <section class="panel wide">
-      <h2>Bench Health</h2>
-      <div id="bench-health" class="card-grid"></div>
-    </section>
 
     <div class="triple-row" aria-label="Live monitoring">
       <section class="panel mini-chart-panel">
