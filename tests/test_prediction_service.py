@@ -190,8 +190,10 @@ def test_extreme_readings_are_clamped_to_valid_probability_and_confidence_bounds
 
     result = _refresh(service, "B3", now + timedelta(seconds=1))
 
-    assert 0.0 <= result.confidence_lower <= result.success_probability <= result.confidence_upper <= 1.0
-    assert 0.0 <= result.model_confidence <= 1.0
+    assert 0.0 <= result.success_probability <= 1.0
+    assert result.confidence_lower is None
+    assert result.confidence_upper is None
+    assert result.model_confidence is None
 
 
 def test_driver_directions_match_impact_signs_and_cover_only_the_anomaly_inputs(prediction_service):

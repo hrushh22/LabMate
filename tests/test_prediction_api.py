@@ -188,7 +188,9 @@ def test_history_is_chronological_window_validated_and_response_bounded(client, 
     payload = response.json()
     assert payload["bench_id"] == "B3"
     assert payload["minutes"] == 15
-    assert payload["truncated"] is True
+    # Runtime retention has already pruned this bench to the configured cap,
+    # so the API does not need to truncate the stored result again.
+    assert payload["truncated"] is False
     assert len(payload["points"]) == 3
     assert len(payload["events"]) == 3
     assert [point["generated_at"] for point in payload["points"]] == sorted(

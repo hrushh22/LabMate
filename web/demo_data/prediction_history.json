@@ -156,7 +156,7 @@
           "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 23-reading baseline."
         },
         {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 38.0,
           "impact_percentage_points": -4.645,
@@ -215,7 +215,7 @@
           "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 23-reading baseline."
         },
         {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 38.0,
           "impact_percentage_points": -4.645,
@@ -274,7 +274,7 @@
           "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 38.0,
           "impact_percentage_points": -6.05,

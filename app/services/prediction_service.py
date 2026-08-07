@@ -21,7 +21,7 @@ import logging
 import re
 import threading
 import time
-from collections import Counter, deque
+from collections import deque
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
@@ -30,7 +30,6 @@ import numpy as np
 
 from app.config import Settings
 from app.contracts import (
-    DeviceStatus,
     IncidentEvent,
     LogEvent,
     Prediction,
@@ -38,8 +37,8 @@ from app.contracts import (
     PredictionEventType,
     PredictionFactor,
     PredictionModelStatus,
+    PredictionOutcomeRecord,
     PredictionTimelineEvent,
-    RecoveryPlanStatus,
     SensorReading,
     Severity,
     TestOutcome,
@@ -67,47 +66,17 @@ _ANOMALY_FEATURE_NAMES = ("temperature_c", "humidity_pct", "motion_flag")
 class PredictionRuntimeConfig:
     """Runtime windows and retention only; the forest is fit on the fly."""
 
-    Impacts are percentage points.  These are product heuristics, not fitted
-    coefficients, which is why every produced prediction stays explicitly
-    ``uncalibrated``.
-    """
-
-    model_version: str = "baseline-v1"
-    base_probability_points: float = 82.0
-    comfortable_temperature_c: float = 30.0
-    healthy_temperature_bonus_points: float = 4.0
-    temperature_penalty_per_degree_points: float = 2.2
-    temperature_penalty_cap_points: float = 28.0
-    rising_temperature_penalty_per_c_per_minute: float = 4.0
-    rising_temperature_penalty_cap_points: float = 10.0
-    healthy_humidity_bonus_points: float = 2.0
-    humidity_penalty_per_point: float = 0.8
-    humidity_penalty_cap_points: float = 14.0
-    rising_humidity_penalty_per_pct_per_minute: float = 1.5
-    rising_humidity_penalty_cap_points: float = 6.0
-    no_recent_failure_bonus_points: float = 3.0
-    pipeline_warning_penalty_points: float = 8.0
-    pipeline_failure_penalty_points: float = 18.0
-    build_failure_penalty_points: float = 22.0
-    incident_warning_penalty_points: float = 6.0
-    incident_failure_penalty_points: float = 12.0
-    incident_critical_penalty_points: float = 18.0
-    recovery_started_bonus_points: float = 4.0
-    recovery_step_bonus_points: float = 1.5
-    recovery_completed_bonus_points: float = 12.0
-    recovery_failed_penalty_points: float = 12.0
-    recent_outcome_adjustment_cap_points: float = 6.0
-    recurring_pattern_penalty_cap_points: float = 6.0
-    motion_sensitive_penalty_points: float = 4.0
     sensor_window_minutes: int = 15
-    digital_window_minutes: int = 15
     stale_after_seconds: float = 10.0
     history_max_points: int = 600
     journal_max_events: int = 1_000
-    outcome_sample_limit: int = 20
 
 
-_ROOT_CAUSE_NORMALIZE_RE = re.compile(r"[^a-z0-9 ]+")
+# Kept as an import-compatible alias for integrations built against the first
+# Prediction Board release. It no longer contains hand-authored weights.
+BaselinePredictionConfig = PredictionRuntimeConfig
+
+
 _SENSITIVE_METADATA_RE = re.compile(
     r"api[_-]?key|authorization|cookie|credential|password|secret|token",
     re.IGNORECASE,
@@ -154,11 +123,11 @@ class PredictionService:
         self,
         store: IncidentStore,
         settings: Settings,
-        config: BaselinePredictionConfig | None = None,
+        config: PredictionRuntimeConfig | None = None,
     ) -> None:
         self._store = store
         self._settings = settings
-        self.config = config or BaselinePredictionConfig()
+        self.config = config or PredictionRuntimeConfig()
         self._lock = threading.RLock()
         self._journal: deque[dict[str, Any]] = deque(maxlen=self.config.journal_max_events)
         self._last_event_id = 0
@@ -233,6 +202,26 @@ class PredictionService:
             # model_copy does not revalidate updates in Pydantic v2.
             updated = TestRun.model_validate(updated.model_dump())
             self._store.save_test_run(updated)
+
+            if terminal and final_prediction is not None and updated.outcome in (
+                TestOutcome.PASSED,
+                TestOutcome.FAILED,
+            ):
+                self._store.save_prediction_outcome(
+                    PredictionOutcomeRecord(
+                        test_run_id=updated.test_run_id,
+                        prediction_id=final_prediction.prediction_id,
+                        pipeline_id=updated.pipeline_id,
+                        bench_id=updated.bench_id,
+                        test_type=updated.test_type,
+                        started_at=updated.started_at,
+                        completed_at=updated.completed_at,
+                        prediction_at=final_prediction.generated_at,
+                        outcome=updated.outcome,
+                        feature_schema_version=FEATURE_SCHEMA_VERSION,
+                        feature_snapshot=final_prediction.feature_snapshot,
+                    )
+                )
 
             if terminal:
                 event_type = {
@@ -525,6 +514,7 @@ class PredictionService:
             trigger_event_id=event.event_id if event is not None else None,
         )
         self._store.save_prediction(prediction)
+        self._store.prune_prediction_history(test_run.bench_id, self.config.history_max_points)
         logger.info(
             "prediction_generated id=%s run=%s bench=%s value=%.4f "
             "data_quality=%s model=%s baseline=%d",
@@ -532,8 +522,7 @@ class PredictionService:
             prediction.test_run_id,
             prediction.bench_id,
             prediction.success_probability,
-            prediction.model_confidence,
-            prediction.input_data_age_seconds,
+            prediction.data_quality_status,
             prediction.model_version,
             len(bench_history),
         )
@@ -699,19 +688,10 @@ class PredictionService:
         elapsed_seconds = max(60.0, (_aware_utc(latest.timestamp) - _aware_utc(first.timestamp)).total_seconds())
         return (latest.temperature_c - first.temperature_c) / (elapsed_seconds / 60.0)
 
-    @staticmethod
-    def _humidity_slope(readings: list[SensorReading]) -> float:
-        if len(readings) < 2:
-            return 0.0
-        recent = readings[-3:]
-        first, latest = recent[0], recent[-1]
-        elapsed_seconds = max(60.0, (_aware_utc(latest.timestamp) - _aware_utc(first.timestamp)).total_seconds())
-        return (latest.humidity_pct - first.humidity_pct) / (elapsed_seconds / 60.0)
-
     def _digital_logs_for_run(self, test_run: TestRun, now: datetime) -> list[LogEvent]:
         cutoff = max(
             _aware_utc(test_run.started_at),
-            _aware_utc(now) - timedelta(minutes=self.config.digital_window_minutes),
+            _aware_utc(now) - timedelta(seconds=self._settings.correlation_window_seconds),
         )
         failures = [
             event
@@ -737,57 +717,6 @@ class PredictionService:
     def _incident_rank(severity: Severity) -> int:
         return {Severity.INFO: 0, Severity.WARNING: 1, Severity.FAILURE: 2, Severity.CRITICAL: 3}[severity]
 
-    def _recovery_factor(self, incidents: Iterable[IncidentEvent]) -> tuple[float, str | None, str]:
-        plans = [
-            plan
-            for incident in incidents
-            if (plan := self._store.get_recovery_plan(incident.incident_id)) is not None
-        ]
-        if not plans:
-            return 0.0, None, ""
-        plan = max(plans, key=lambda item: _aware_utc(item.updated_at))
-        cfg = self.config
-        if plan.status == RecoveryPlanStatus.SUCCEEDED:
-            return cfg.recovery_completed_bonus_points, plan.status.value, "Recovery completed successfully."
-        if plan.status == RecoveryPlanStatus.FAILED:
-            return -cfg.recovery_failed_penalty_points, plan.status.value, "The most recent recovery failed."
-        if plan.status == RecoveryPlanStatus.IN_PROGRESS:
-            done = sum(1 for step in plan.steps if step.status.value == "done")
-            impact = min(
-                cfg.recovery_completed_bonus_points - 1.0,
-                cfg.recovery_started_bonus_points + done * cfg.recovery_step_bonus_points,
-            )
-            return impact, plan.status.value, f"Recovery is in progress ({done} step(s) completed)."
-        return 0.0, plan.status.value, "Recovery is awaiting authorization."
-
-    def _labeled_outcomes(self, test_run: TestRun) -> list[TestRun]:
-        comparable = [
-            run
-            for run in self._store.list_test_runs(test_run.bench_id)
-            if run.test_run_id != test_run.test_run_id
-            and run.test_type == test_run.test_type
-            and run.status == TestRunStatus.COMPLETED
-            and run.outcome in (TestOutcome.PASSED, TestOutcome.FAILED)
-        ]
-        return comparable[: self.config.outcome_sample_limit]
-
-    def _recurring_pattern_factor(self, incidents: Iterable[IncidentEvent]) -> tuple[float, int]:
-        incidents = list(incidents)
-        correlated_count = sum(
-            1 for incident in incidents if "physical" in incident.signals and "digital" in incident.signals
-        )
-        root_causes = []
-        for incident in incidents:
-            report = self._store.get_root_cause_report(incident.incident_id)
-            if report is not None and report.generated_by != "pending":
-                root_causes.append(_ROOT_CAUSE_NORMALIZE_RE.sub("", report.root_cause.lower()).strip())
-        repeated_causes = sum(1 for count in Counter(root_causes).values() if count >= 2)
-        recurring_count = max(0, correlated_count - 1) + repeated_causes
-        if recurring_count == 0:
-            return 0.0, 0
-        impact = -min(self.config.recurring_pattern_penalty_cap_points, recurring_count * 2.0)
-        return impact, recurring_count
-
     # -- timeline and envelopes --------------------------------------------
 
     def _record_timeline_event(
@@ -808,6 +737,7 @@ class PredictionService:
             timestamp=timestamp or utcnow(),
         )
         self._store.save_prediction_event(event)
+        self._store.prune_prediction_history(test_run.bench_id, self.config.history_max_points)
         return event
 
     def _envelope_for_run(

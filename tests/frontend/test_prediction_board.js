@@ -69,12 +69,13 @@ test("delta is expressed in percentage points", () => {
   assert.equal(prediction.calculateDelta([point("P1", 0, 0.91)]), 0);
 });
 
-test("panel state covers no-active, collecting, live, stale, completed, and error", () => {
+test("panel state covers no-active, collecting, unavailable, live, stale, completed, and error", () => {
   const run = { test_run_id: "RUN-B3", status: "running" };
   const current = { test_run: run, prediction: point("P1", 0, 0.9), state: "live" };
 
   assert.equal(prediction.derivePanelState({ state: "no_active_test" }), "no-active-test");
   assert.equal(prediction.derivePanelState({ state: "collecting", test_run: run }), "collecting");
+  assert.equal(prediction.derivePanelState({ state: "unavailable", test_run: run }), "unavailable");
   assert.equal(
     prediction.derivePanelState(current, { mode: "live", nowMs: BASE + 1000, lastReceivedAt: BASE }),
     "live"
@@ -110,8 +111,26 @@ test("chart model fixes the y-axis at 0-100, includes risk bands, confidence, an
   assert.deepEqual(model.riskBands.map((band) => band.label), ["Likely to pass", "Watch", "High risk"]);
   assert.equal(model.events.length, 1);
   assert.match(model.linePath, /^M/);
+  assert.match(model.linePath, /C/);
   assert.match(model.confidencePath, /Z$/);
   assert.equal(model.endMs - model.startMs, 5 * 60 * 1000);
+});
+
+test("smoothed probability path stays within the observed segment range", () => {
+  const points = [
+    point("P1", -180, 0.9),
+    point("P2", -120, 0.55),
+    point("P3", -60, 0.7),
+    point("P4", 0, 0.4),
+  ];
+  const model = prediction.buildChartModel(points, [], { minutes: 5, anchorMs: BASE, width: 720 });
+  const plottedCoordinates = [...model.linePath.matchAll(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g)]
+    .map((match) => ({ x: Number(match[1]), y: Number(match[2]) }));
+
+  assert.match(model.linePath, /^M[^C]+C/);
+  assert.equal(model.points.length, 4);
+  assert.ok(plottedCoordinates.every((item) => item.y >= model.margins.top));
+  assert.ok(plottedCoordinates.every((item) => item.y <= model.margins.top + model.plotHeight));
 });
 
 test("text alternative describes value, direction, window, and major drivers", () => {
@@ -136,4 +155,3 @@ test("text alternative describes value, direction, window, and major drivers", (
   assert.match(summary, /Rising temperature/);
   assert.match(summary, /Recovery in progress/);
 });
-

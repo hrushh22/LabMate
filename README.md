@@ -32,7 +32,7 @@ Labmate/
 │   ├── agents/                  Agent 1 (detect) -> 2 (investigate) -> 3 (respond) -> 4 (recover)
 │   ├── rag/                     synthetic Jira/runbook/maintenance corpus + vector search
 │   ├── integrations/            LLM, Jira, Slack, actuator clients (mock + real)
-│   ├── services/                bench health, deterministic prediction, learning, demo scenario
+│   ├── services/                bench health, local ML prediction, learning, demo scenario
 │   └── store/                   SQLite persistence
 ├── web/                          static dashboard (GitHub Pages-hostable, demo + live modes)
 ├── arduino/labmate_sensor_node/  hand-written UNO Q sketch
@@ -193,24 +193,10 @@ POST  /api/test-runs
 PATCH /api/test-runs/{test_run_id}
 ```
 
-The SSE stream carries monotonically ordered prediction/context events and
-five-second heartbeats. History is persisted in SQLite, returned in time order,
-and bounded to 600 prediction points and 600 events per response.
-
-MVP defaults for the PRD's open decisions:
-
-- A CI/test adapter (or operator) explicitly creates and completes test runs
-  through the API; no run is inferred from an incident.
-- One shared baseline is used initially. `test_type` scopes prior outcomes,
-  and metadata can mark a test `motion_sensitive`.
-- Calibration language never changes automatically. Approval requires a
-  representative labeled dataset and offline reliability/Brier evaluation.
-- Prediction history has no automatic retention deletion yet; API and browser
-  responses are bounded (the browser keeps 720 points and renders at most 240).
-- The compact panel shows the two strongest positive and negative live drivers;
-  the API and persisted prediction retain every factor.
-- A score never authorizes recovery or another operational action.
-
+History and stream records remain compatible with the first Prediction Board
+release. SQLite prediction history is pruned per bench, API responses are
+bounded to 600 points/events, and a missing or incompatible artifact produces
+an explicit unavailable state without interrupting the rest of LabMate.
 ## Environment variables
 
 See [`.env.example`](.env.example) for the full list with defaults, and
@@ -266,7 +252,7 @@ simulator.
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
 ```
-119 tests covering every contract, all four agents (including all of
+125 tests covering every contract, all four agents (including all of
 Agent 1's four detection outcomes and Agent 4's full recovery
 lifecycle), the LLM client's fallback behavior (including the dual
 grounded/capability chat answer), the on-demand `ChatService`, the bench
@@ -274,7 +260,7 @@ health score, the learning feedback loop (including a regression test
 proving it never mutates the real, checked-in dataset), a regression test
 proving the automatic pipeline never calls the LLM, and a full end-to-end
 Bench B3 overheating scenario driven through the HTTP API. Prediction coverage
-includes contracts, persistence, formula behavior, API/SSE ordering and
+includes contracts, persistence, model training/inference behavior, API/SSE ordering and
 redaction, no-build frontend helpers, responsive/accessibility checks, static
 demo integrity, update latency, and the complete pass-outcome story. The nine
 dependency-free Node frontend checks are invoked by pytest as part of this
@@ -302,10 +288,10 @@ one boundary at a time; see `docs/SWAP_GUIDE.md`.
 - Real Jira/Slack/Arduino paths are implemented and unit-testable but
   have not been exercised against live credentials/hardware in this
   environment.
-- The success estimate is an explainable heuristic, not a calibrated
-  probability. Both passed and failed outcomes are now retained, and
+- The starter success model is learned from synthetic outcomes, not calibrated
+  against representative real runs. Both passed and failed outcomes are now retained, and
   `/api/predictions/evaluation` reports reliability bins with sample counts,
   but representative production labels and formal calibration are still
-  required before the `uncalibrated` label can be removed.
-- Prediction records currently persist indefinitely in the local SQLite store;
-  retention/archival policy is still an operational decision.
+  required before the `synthetic_only` label can be promoted.
+- Prediction history is bounded to 600 points and events per bench. A longer
+  compliance/archive policy remains an operational decision.

@@ -58,7 +58,8 @@ def test_overview_css_has_two_equal_height_desktop_panels_and_mobile_stacking():
     )
     assert re.search(r"\.overview-row\s*\{[^}]*align-items\s*:\s*stretch", css, re.DOTALL)
     assert re.search(r"\.overview-row\s*>\s*\.panel\s*\{[^}]*height\s*:\s*100%", css, re.DOTALL)
-    assert re.search(r"@media\s*\([^)]*max-width\s*:\s*1023px[^)]*\)[\s\S]*?\.overview-row\s*\{[^}]*1fr", css)
+    assert re.search(r"\.status-panel\s*\{[^}]*grid-column\s*:\s*1\s*/\s*-1", css)
+    assert re.search(r"@media\s*\([^)]*max-width\s*:\s*899px[^)]*\)[\s\S]*?\.overview-row\s*\{[^}]*1fr", css)
     assert re.search(r"@media\s*\([^)]*max-width\s*:\s*640px[^)]*\)[\s\S]*?\.overview-row\s*\{[^}]*1fr", css)
 
 

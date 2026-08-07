@@ -24,6 +24,16 @@ if (-not (Test-Path "app/rag/seed_incidents.json")) {
     & .venv\Scripts\python.exe scripts\generate_synthetic_data.py
 }
 
+if (-not (Test-Path "app/models/test_success_training.json")) {
+    Write-Host "Generating synthetic prediction training records..."
+    & .venv\Scripts\python.exe scripts\generate_prediction_training_data.py
+}
+
+Write-Host "Training the local logistic-regression prediction model..."
+# scikit-learn persistence is version-sensitive, so setup always regenerates
+# the artifact for the dependency version installed above.
+& .venv\Scripts\python.exe scripts\train_prediction_model.py
+
 Write-Host "Building the vector index..."
 & .venv\Scripts\python.exe scripts\seed_faiss.py
 
