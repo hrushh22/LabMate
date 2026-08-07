@@ -1,56 +1,196 @@
 [
   {
     "bench_id": "B3",
-    "timestamp": "2026-08-06T08:43:02.884253Z",
+    "timestamp": "2026-08-07T04:23:06.742415Z",
     "temperature_c": 26.0,
     "humidity_pct": 40.0,
     "motion": false
   },
   {
     "bench_id": "B3",
-    "timestamp": "2026-08-06T08:43:02.882316Z",
+    "timestamp": "2026-08-07T04:23:06.695733Z",
     "temperature_c": 31.0,
     "humidity_pct": 39.0,
     "motion": false
   },
   {
     "bench_id": "B3",
-    "timestamp": "2026-08-06T08:43:02.875015Z",
+    "timestamp": "2026-08-07T04:23:06.501672Z",
     "temperature_c": 41.2,
     "humidity_pct": 38.0,
     "motion": false
   },
   {
     "bench_id": "B2",
-    "timestamp": "2026-08-06T08:43:02.875014Z",
+    "timestamp": "2026-08-07T04:23:06.501672Z",
     "temperature_c": 23.78,
     "humidity_pct": 40.71,
     "motion": false
   },
   {
     "bench_id": "B1",
-    "timestamp": "2026-08-06T08:43:02.875010Z",
+    "timestamp": "2026-08-07T04:23:06.501672Z",
     "temperature_c": 24.11,
     "humidity_pct": 38.58,
     "motion": false
   },
   {
     "bench_id": "B3",
-    "timestamp": "2026-08-06T08:43:02.873302Z",
+    "timestamp": "2026-08-07T04:23:06.456123Z",
     "temperature_c": 41.2,
     "humidity_pct": 38.0,
     "motion": false
   },
   {
     "bench_id": "B3",
-    "timestamp": "2026-08-06T08:43:02.872423Z",
+    "timestamp": "2026-08-07T04:23:06.432267Z",
     "temperature_c": 33.0,
     "humidity_pct": 42.0,
     "motion": false
   },
   {
     "bench_id": "B3",
-    "timestamp": "2026-08-06T08:43:02.871445Z",
+    "timestamp": "2026-08-07T04:23:06.398878Z",
+    "temperature_c": 24.0,
+    "humidity_pct": 40.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:42:06.250730Z",
+    "temperature_c": 24.2,
+    "humidity_pct": 41.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:41:06.250730Z",
+    "temperature_c": 24.0,
+    "humidity_pct": 40.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:40:06.250730Z",
+    "temperature_c": 24.4,
+    "humidity_pct": 41.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:39:06.250730Z",
+    "temperature_c": 24.2,
+    "humidity_pct": 40.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:38:06.250730Z",
+    "temperature_c": 24.0,
+    "humidity_pct": 41.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:37:06.250730Z",
+    "temperature_c": 24.4,
+    "humidity_pct": 40.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:36:06.250730Z",
+    "temperature_c": 24.2,
+    "humidity_pct": 41.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:35:06.250730Z",
+    "temperature_c": 24.0,
+    "humidity_pct": 40.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:34:06.250730Z",
+    "temperature_c": 24.4,
+    "humidity_pct": 41.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:33:06.250730Z",
+    "temperature_c": 24.2,
+    "humidity_pct": 40.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:32:06.250730Z",
+    "temperature_c": 24.0,
+    "humidity_pct": 41.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:31:06.250730Z",
+    "temperature_c": 24.4,
+    "humidity_pct": 40.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:30:06.250730Z",
+    "temperature_c": 24.2,
+    "humidity_pct": 41.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:29:06.250730Z",
+    "temperature_c": 24.0,
+    "humidity_pct": 40.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:28:06.250730Z",
+    "temperature_c": 24.4,
+    "humidity_pct": 41.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:27:06.250730Z",
+    "temperature_c": 24.2,
+    "humidity_pct": 40.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:26:06.250730Z",
+    "temperature_c": 24.0,
+    "humidity_pct": 41.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:25:06.250730Z",
+    "temperature_c": 24.4,
+    "humidity_pct": 40.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:24:06.250730Z",
+    "temperature_c": 24.2,
+    "humidity_pct": 41.0,
+    "motion": false
+  },
+  {
+    "bench_id": "B3",
+    "timestamp": "2026-08-07T03:23:06.250730Z",
     "temperature_c": 24.0,
     "humidity_pct": 40.0,
     "motion": false

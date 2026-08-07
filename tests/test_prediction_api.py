@@ -88,6 +88,8 @@ def test_live_prediction_response_contains_explainable_uncalibrated_estimate(cli
     assert prediction["pipeline_id"] == "4421"
     assert 0 <= prediction["success_probability"] <= 1
     assert prediction["model_status"] == "uncalibrated"
+    assert prediction["model_name"] == "isolation-forest-numpy"
+    assert prediction["feature_snapshot"]
     assert prediction["contributing_factors"]
 
 

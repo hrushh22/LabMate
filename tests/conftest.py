@@ -23,6 +23,7 @@ from app.config import Settings
 from app.orchestrator import Orchestrator
 
 REAL_RAG_DIR = Path(__file__).resolve().parent.parent / "app" / "rag"
+ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture
@@ -36,7 +37,10 @@ def isolated_seed_path(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def settings(tmp_path: Path, isolated_seed_path: Path) -> Settings:
+def settings(
+    tmp_path: Path,
+    isolated_seed_path: Path,
+) -> Settings:
     return Settings(
         db_path=str(tmp_path / "labmate_test.db"),
         faiss_index_path=str(tmp_path / "faiss_index.npz"),

@@ -3,1497 +3,953 @@
   "minutes": 15,
   "points": [
     {
-      "prediction_id": "PRED-66446980",
+      "prediction_id": "PRED-977bcb4b",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.91,
-      "confidence_lower": 0.767,
-      "confidence_upper": 1.0,
-      "model_confidence": 0.65,
+      "success_probability": 0.429561,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 24.0,
+        "humidity_pct": 40.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": -14.0,
+        "humidity_margin_pct": -20.0,
+        "temperature_slope_c_per_minute": 0.0,
+        "recent_failure_flag": 0.0,
+        "recent_timeout_flag": 0.0,
+        "open_incident_count": 0.0,
+        "highest_open_severity": 0.0,
+        "bench_health_fraction": 1.0,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
-          "display_name": "Bench temperature",
-          "observed_value": 24.0,
-          "impact_percentage_points": 4.0,
-          "direction": "positive",
-          "reason": "Temperature is within the stable operating range."
-        },
-        {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": 0.0,
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Temperature is stable over the available sensor window."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 40.0,
-          "impact_percentage_points": 2.0,
+          "impact_percentage_points": 0.8,
           "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
+          "reason": "This value moved the isolation-forest anomaly estimate upward relative to the bench's recent 21-reading baseline."
         },
         {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": 0.0,
+          "name": "temperature_c",
+          "display_name": "Bench temperature",
+          "observed_value": 24.0,
+          "impact_percentage_points": -0.797,
+          "direction": "negative",
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 21-reading baseline."
+        },
+        {
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
           "impact_percentage_points": 0.0,
           "direction": "neutral",
-          "reason": "Humidity is stable over the available sensor window."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "none",
-          "impact_percentage_points": 3.0,
-          "direction": "positive",
-          "reason": "No failure event has been recorded for the active pipeline in the recent window."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 21-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 21,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:00:00Z",
-      "input_data_age_seconds": 0.001,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-0dc8a20a"
+      "input_data_age_seconds": 0.0,
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-ced11e86"
     },
     {
-      "prediction_id": "PRED-8c46437f",
+      "prediction_id": "PRED-1249835f",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.674,
-      "confidence_lower": 0.531,
-      "confidence_upper": 0.817,
-      "model_confidence": 0.65,
+      "success_probability": 0.265707,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 33.0,
+        "humidity_pct": 42.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": -5.0,
+        "humidity_margin_pct": -18.0,
+        "temperature_slope_c_per_minute": 3.2,
+        "recent_failure_flag": 0.0,
+        "recent_timeout_flag": 0.0,
+        "open_incident_count": 0.0,
+        "highest_open_severity": 0.0,
+        "bench_health_fraction": 1.0,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 33.0,
-          "impact_percentage_points": -6.6,
+          "impact_percentage_points": -13.54,
           "direction": "negative",
-          "reason": "Temperature is 3.0 C above the stable operating range."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 22-reading baseline."
         },
         {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": 9.0,
-          "impact_percentage_points": -10.0,
-          "direction": "negative",
-          "reason": "Temperature is rising, which adds risk before a threshold incident fires."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 42.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
-        },
-        {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": 2.0,
-          "impact_percentage_points": -3.0,
+          "impact_percentage_points": -6.42,
           "direction": "negative",
-          "reason": "Humidity is rising, which adds risk before the warning threshold is reached."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 22-reading baseline."
         },
         {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "none",
-          "impact_percentage_points": 3.0,
-          "direction": "positive",
-          "reason": "No failure event has been recorded for the active pipeline in the recent window."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
-          "impact_percentage_points": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
+          "impact_percentage_points": -0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 22-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 22,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:00:48Z",
       "input_data_age_seconds": 0.0,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-f1619250"
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-c565948e"
     },
     {
-      "prediction_id": "PRED-f6affb6a",
+      "prediction_id": "PRED-f5c372b2",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.5436,
-      "confidence_lower": 0.4186,
-      "confidence_upper": 0.6686,
-      "model_confidence": 0.75,
+      "success_probability": 0.331328,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 41.2,
+        "humidity_pct": 38.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": 3.200000000000003,
+        "humidity_margin_pct": -22.0,
+        "temperature_slope_c_per_minute": 3.2,
+        "recent_failure_flag": 0.0,
+        "recent_timeout_flag": 0.0,
+        "open_incident_count": 0.0,
+        "highest_open_severity": 0.0,
+        "bench_health_fraction": 1.0,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 41.2,
-          "impact_percentage_points": -24.64,
+          "impact_percentage_points": -9.77,
           "direction": "negative",
-          "reason": "Temperature is 11.2 C above the stable operating range."
-        },
-        {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": 17.2,
-          "impact_percentage_points": -10.0,
-          "direction": "negative",
-          "reason": "Temperature is rising, which adds risk before a threshold incident fires."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 23-reading baseline."
         },
         {
           "name": "humidity",
           "display_name": "Bench humidity",
           "observed_value": 38.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
+          "impact_percentage_points": -4.645,
+          "direction": "negative",
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 23-reading baseline."
         },
         {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": -2.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is falling, improving the outlook."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "none",
-          "impact_percentage_points": 3.0,
-          "direction": "positive",
-          "reason": "No failure event has been recorded for the active pipeline in the recent window."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
-          "impact_percentage_points": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
+          "impact_percentage_points": -0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 23-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 23,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:01:36Z",
       "input_data_age_seconds": 0.0,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-ea3cd880"
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-c4dc3852"
     },
     {
-      "prediction_id": "PRED-0ceab8e7",
+      "prediction_id": "PRED-053909ed",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.3336,
-      "confidence_lower": 0.2086,
-      "confidence_upper": 0.4586,
-      "model_confidence": 0.75,
+      "success_probability": 0.331328,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 41.2,
+        "humidity_pct": 38.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": 3.200000000000003,
+        "humidity_margin_pct": -22.0,
+        "temperature_slope_c_per_minute": 3.2,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 0.0,
+        "highest_open_severity": 0.0,
+        "bench_health_fraction": 1.0,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 41.2,
-          "impact_percentage_points": -24.64,
+          "impact_percentage_points": -9.77,
           "direction": "negative",
-          "reason": "Temperature is 11.2 C above the stable operating range."
-        },
-        {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": 17.2,
-          "impact_percentage_points": -10.0,
-          "direction": "negative",
-          "reason": "Temperature is rising, which adds risk before a threshold incident fires."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 23-reading baseline."
         },
         {
           "name": "humidity",
           "display_name": "Bench humidity",
           "observed_value": 38.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
-        },
-        {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": -2.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is falling, improving the outlook."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
+          "impact_percentage_points": -4.645,
           "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 23-reading baseline."
         },
         {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
-          "impact_percentage_points": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
+          "impact_percentage_points": -0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 23-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 23,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:02:24Z",
-      "input_data_age_seconds": 0.001,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-9b7c388b"
+      "input_data_age_seconds": 0.0,
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-f1ede0ee"
     },
     {
-      "prediction_id": "PRED-3ed51f0a",
+      "prediction_id": "PRED-354274c8",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.3436,
-      "confidence_lower": 0.2186,
-      "confidence_upper": 0.4686,
-      "model_confidence": 0.75,
+      "success_probability": 0.299953,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 41.2,
+        "humidity_pct": 38.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": 3.200000000000003,
+        "humidity_margin_pct": -22.0,
+        "temperature_slope_c_per_minute": 3.2,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 0.0,
+        "highest_open_severity": 0.0,
+        "bench_health_fraction": 1.0,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 41.2,
-          "impact_percentage_points": -24.64,
+          "impact_percentage_points": -11.275,
           "direction": "negative",
-          "reason": "Temperature is 11.2 C above the stable operating range."
-        },
-        {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": 8.2,
-          "impact_percentage_points": -10.0,
-          "direction": "negative",
-          "reason": "Temperature is rising, which adds risk before a threshold incident fires."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
           "name": "humidity",
           "display_name": "Bench humidity",
           "observed_value": 38.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
-        },
-        {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": -4.0,
-          "impact_percentage_points": 3.0,
-          "direction": "positive",
-          "reason": "Humidity is falling, improving the outlook."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
+          "impact_percentage_points": -6.05,
           "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
-          "impact_percentage_points": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
+          "impact_percentage_points": -0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 24-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 24,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:03:12Z",
-      "input_data_age_seconds": 0.001,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-8a3fd918"
+      "input_data_age_seconds": 0.0,
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-c54de878"
     },
     {
-      "prediction_id": "PRED-b0eb59dd",
+      "prediction_id": "PRED-2892a81d",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.1636,
-      "confidence_lower": 0.0386,
-      "confidence_upper": 0.2886,
-      "model_confidence": 0.75,
+      "success_probability": 0.299953,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 41.2,
+        "humidity_pct": 38.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": 3.200000000000003,
+        "humidity_margin_pct": -22.0,
+        "temperature_slope_c_per_minute": 3.2,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 1.0,
+        "highest_open_severity": 4.0,
+        "bench_health_fraction": 1.0,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 41.2,
-          "impact_percentage_points": -24.64,
+          "impact_percentage_points": -11.275,
           "direction": "negative",
-          "reason": "Temperature is 11.2 C above the stable operating range."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": 8.2,
-          "impact_percentage_points": -10.0,
-          "direction": "negative",
-          "reason": "Temperature is rising, which adds risk before a threshold incident fires."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 38.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
-        },
-        {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": -4.0,
-          "impact_percentage_points": 3.0,
-          "direction": "positive",
-          "reason": "Humidity is falling, improving the outlook."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
+          "impact_percentage_points": -6.05,
           "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
-          "name": "open_incident",
-          "display_name": "Open incident",
-          "observed_value": "critical",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "An open critical incident is associated with this bench."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
-          "impact_percentage_points": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
+          "impact_percentage_points": -0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 24-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 24,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:04:00Z",
-      "input_data_age_seconds": 0.002,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-f9ce4d66"
+      "input_data_age_seconds": 0.0,
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-41b46a61"
     },
     {
-      "prediction_id": "PRED-e8f6824d",
+      "prediction_id": "PRED-3e84246c",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.1636,
-      "confidence_lower": 0.0386,
-      "confidence_upper": 0.2886,
-      "model_confidence": 0.75,
+      "success_probability": 0.299953,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 41.2,
+        "humidity_pct": 38.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": 3.200000000000003,
+        "humidity_margin_pct": -22.0,
+        "temperature_slope_c_per_minute": 3.2,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 1.0,
+        "highest_open_severity": 4.0,
+        "bench_health_fraction": 1.0,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 41.2,
-          "impact_percentage_points": -24.64,
+          "impact_percentage_points": -11.275,
           "direction": "negative",
-          "reason": "Temperature is 11.2 C above the stable operating range."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": 8.2,
-          "impact_percentage_points": -10.0,
-          "direction": "negative",
-          "reason": "Temperature is rising, which adds risk before a threshold incident fires."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 38.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
-        },
-        {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": -4.0,
-          "impact_percentage_points": 3.0,
-          "direction": "positive",
-          "reason": "Humidity is falling, improving the outlook."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
+          "impact_percentage_points": -6.05,
           "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
-          "name": "open_incident",
-          "display_name": "Open incident",
-          "observed_value": "critical",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "An open critical incident is associated with this bench."
-        },
-        {
-          "name": "recovery_state",
-          "display_name": "Recovery progress",
-          "observed_value": "awaiting_authorization",
-          "impact_percentage_points": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
+          "impact_percentage_points": -0.0,
           "direction": "neutral",
-          "reason": "Recovery is awaiting authorization."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 24-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 24,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:04:48Z",
-      "input_data_age_seconds": 0.003,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-3cdf1288"
+      "input_data_age_seconds": 0.0,
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-e921bcf2"
     },
     {
-      "prediction_id": "PRED-7c7f2a21",
+      "prediction_id": "PRED-fb73853c",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.2036,
-      "confidence_lower": 0.0786,
-      "confidence_upper": 0.3286,
-      "model_confidence": 0.75,
+      "success_probability": 0.299953,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 41.2,
+        "humidity_pct": 38.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": 3.200000000000003,
+        "humidity_margin_pct": -22.0,
+        "temperature_slope_c_per_minute": 3.2,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 1.0,
+        "highest_open_severity": 4.0,
+        "bench_health_fraction": 0.75,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 41.2,
-          "impact_percentage_points": -24.64,
+          "impact_percentage_points": -11.275,
           "direction": "negative",
-          "reason": "Temperature is 11.2 C above the stable operating range."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": 8.2,
-          "impact_percentage_points": -10.0,
-          "direction": "negative",
-          "reason": "Temperature is rising, which adds risk before a threshold incident fires."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 38.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
-        },
-        {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": -4.0,
-          "impact_percentage_points": 3.0,
-          "direction": "positive",
-          "reason": "Humidity is falling, improving the outlook."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
+          "impact_percentage_points": -6.05,
           "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
-          "name": "open_incident",
-          "display_name": "Open incident",
-          "observed_value": "critical",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "An open critical incident is associated with this bench."
-        },
-        {
-          "name": "recovery_state",
-          "display_name": "Recovery progress",
-          "observed_value": "in_progress",
-          "impact_percentage_points": 4.0,
-          "direction": "positive",
-          "reason": "Recovery is in progress (0 step(s) completed)."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.01,
-          "impact_percentage_points": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
+          "impact_percentage_points": -0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 24-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 24,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:05:36Z",
-      "input_data_age_seconds": 0.005,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-385d21b7"
+      "input_data_age_seconds": 0.0,
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-1d9edac0"
     },
     {
-      "prediction_id": "PRED-0e2e5689",
+      "prediction_id": "PRED-99dbe03b",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.2186,
-      "confidence_lower": 0.0936,
-      "confidence_upper": 0.3436,
-      "model_confidence": 0.75,
+      "success_probability": 0.299953,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 41.2,
+        "humidity_pct": 38.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": 3.200000000000003,
+        "humidity_margin_pct": -22.0,
+        "temperature_slope_c_per_minute": 3.2,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 1.0,
+        "highest_open_severity": 4.0,
+        "bench_health_fraction": 0.75,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 41.2,
-          "impact_percentage_points": -24.64,
+          "impact_percentage_points": -11.275,
           "direction": "negative",
-          "reason": "Temperature is 11.2 C above the stable operating range."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": 8.2,
-          "impact_percentage_points": -10.0,
-          "direction": "negative",
-          "reason": "Temperature is rising, which adds risk before a threshold incident fires."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 38.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
-        },
-        {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": -4.0,
-          "impact_percentage_points": 3.0,
-          "direction": "positive",
-          "reason": "Humidity is falling, improving the outlook."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
+          "impact_percentage_points": -6.05,
           "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
-          "name": "open_incident",
-          "display_name": "Open incident",
-          "observed_value": "critical",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "An open critical incident is associated with this bench."
-        },
-        {
-          "name": "recovery_state",
-          "display_name": "Recovery progress",
-          "observed_value": "in_progress",
-          "impact_percentage_points": 5.5,
-          "direction": "positive",
-          "reason": "Recovery is in progress (1 step(s) completed)."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.01,
-          "impact_percentage_points": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
+          "impact_percentage_points": -0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 24-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 24,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:06:24Z",
-      "input_data_age_seconds": 0.006,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-1ffda4ad"
+      "input_data_age_seconds": 0.0,
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-bff98a35"
     },
     {
-      "prediction_id": "PRED-7ecce8af",
+      "prediction_id": "PRED-6cdf1b15",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.2336,
-      "confidence_lower": 0.1086,
-      "confidence_upper": 0.3586,
-      "model_confidence": 0.75,
+      "success_probability": 0.299953,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 41.2,
+        "humidity_pct": 38.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": 3.200000000000003,
+        "humidity_margin_pct": -22.0,
+        "temperature_slope_c_per_minute": 3.2,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 1.0,
+        "highest_open_severity": 4.0,
+        "bench_health_fraction": 0.75,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 41.2,
-          "impact_percentage_points": -24.64,
+          "impact_percentage_points": -11.275,
           "direction": "negative",
-          "reason": "Temperature is 11.2 C above the stable operating range."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": 8.2,
-          "impact_percentage_points": -10.0,
-          "direction": "negative",
-          "reason": "Temperature is rising, which adds risk before a threshold incident fires."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 38.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
-        },
-        {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": -4.0,
-          "impact_percentage_points": 3.0,
-          "direction": "positive",
-          "reason": "Humidity is falling, improving the outlook."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
+          "impact_percentage_points": -6.05,
           "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 24-reading baseline."
         },
         {
-          "name": "open_incident",
-          "display_name": "Open incident",
-          "observed_value": "critical",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "An open critical incident is associated with this bench."
-        },
-        {
-          "name": "recovery_state",
-          "display_name": "Recovery progress",
-          "observed_value": "in_progress",
-          "impact_percentage_points": 7.0,
-          "direction": "positive",
-          "reason": "Recovery is in progress (2 step(s) completed)."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.01,
-          "impact_percentage_points": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
+          "impact_percentage_points": -0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 24-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 24,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:07:12Z",
-      "input_data_age_seconds": 0.007,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-079fbe67"
+      "input_data_age_seconds": 0.0,
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-2cf3e176"
     },
     {
-      "prediction_id": "PRED-dd049d75",
+      "prediction_id": "PRED-17eef0d1",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.553,
-      "confidence_lower": 0.428,
-      "confidence_upper": 0.678,
-      "model_confidence": 0.75,
+      "success_probability": 0.36859,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 31.0,
+        "humidity_pct": 39.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": -7.0,
+        "humidity_margin_pct": -21.0,
+        "temperature_slope_c_per_minute": -3.0,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 1.0,
+        "highest_open_severity": 4.0,
+        "bench_health_fraction": 0.75,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 31.0,
-          "impact_percentage_points": -2.2,
+          "impact_percentage_points": -6.725,
           "direction": "negative",
-          "reason": "Temperature is 1.0 C above the stable operating range."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 25-reading baseline."
         },
         {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": -10.2,
-          "impact_percentage_points": 4.0,
-          "direction": "positive",
-          "reason": "Temperature is falling, improving the outlook."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 39.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
-        },
-        {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": 1.0,
-          "impact_percentage_points": -1.5,
+          "impact_percentage_points": -4.295,
           "direction": "negative",
-          "reason": "Humidity is rising, which adds risk before the warning threshold is reached."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 25-reading baseline."
         },
         {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
-        },
-        {
-          "name": "open_incident",
-          "display_name": "Open incident",
-          "observed_value": "critical",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "An open critical incident is associated with this bench."
-        },
-        {
-          "name": "recovery_state",
-          "display_name": "Recovery progress",
-          "observed_value": "in_progress",
-          "impact_percentage_points": 7.0,
-          "direction": "positive",
-          "reason": "Recovery is in progress (2 step(s) completed)."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
           "impact_percentage_points": 0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 25-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 25,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:08:00Z",
       "input_data_age_seconds": 0.0,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-637eef41"
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-621c4f91"
     },
     {
-      "prediction_id": "PRED-060d0dcf",
+      "prediction_id": "PRED-097308ef",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.568,
-      "confidence_lower": 0.443,
-      "confidence_upper": 0.693,
-      "model_confidence": 0.75,
+      "success_probability": 0.36859,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 31.0,
+        "humidity_pct": 39.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": -7.0,
+        "humidity_margin_pct": -21.0,
+        "temperature_slope_c_per_minute": -3.0,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 1.0,
+        "highest_open_severity": 4.0,
+        "bench_health_fraction": 0.75,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 31.0,
-          "impact_percentage_points": -2.2,
+          "impact_percentage_points": -6.725,
           "direction": "negative",
-          "reason": "Temperature is 1.0 C above the stable operating range."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 25-reading baseline."
         },
         {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": -10.2,
-          "impact_percentage_points": 4.0,
-          "direction": "positive",
-          "reason": "Temperature is falling, improving the outlook."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 39.0,
-          "impact_percentage_points": 2.0,
-          "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
-        },
-        {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": 1.0,
-          "impact_percentage_points": -1.5,
+          "impact_percentage_points": -4.295,
           "direction": "negative",
-          "reason": "Humidity is rising, which adds risk before the warning threshold is reached."
+          "reason": "This value moved the isolation-forest anomaly estimate downward relative to the bench's recent 25-reading baseline."
         },
         {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
-        },
-        {
-          "name": "open_incident",
-          "display_name": "Open incident",
-          "observed_value": "critical",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "An open critical incident is associated with this bench."
-        },
-        {
-          "name": "recovery_state",
-          "display_name": "Recovery progress",
-          "observed_value": "in_progress",
-          "impact_percentage_points": 8.5,
-          "direction": "positive",
-          "reason": "Recovery is in progress (3 step(s) completed)."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
           "impact_percentage_points": 0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 25-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 25,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:08:48Z",
-      "input_data_age_seconds": 0.001,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-b184bc25"
+      "input_data_age_seconds": 0.0,
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-2ec17c33"
     },
     {
-      "prediction_id": "PRED-8a7aaca2",
+      "prediction_id": "PRED-070ece0a",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.615,
-      "confidence_lower": 0.49,
-      "confidence_upper": 0.74,
-      "model_confidence": 0.75,
+      "success_probability": 0.465033,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 26.0,
+        "humidity_pct": 40.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": -12.0,
+        "humidity_margin_pct": -20.0,
+        "temperature_slope_c_per_minute": -3.0,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 1.0,
+        "highest_open_severity": 4.0,
+        "bench_health_fraction": 0.75,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 26.0,
-          "impact_percentage_points": 4.0,
+          "impact_percentage_points": 0.382,
           "direction": "positive",
-          "reason": "Temperature is within the stable operating range."
+          "reason": "This value moved the isolation-forest anomaly estimate upward relative to the bench's recent 26-reading baseline."
         },
         {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": -15.2,
-          "impact_percentage_points": 4.0,
-          "direction": "positive",
-          "reason": "Temperature is falling, improving the outlook."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 40.0,
-          "impact_percentage_points": 2.0,
+          "impact_percentage_points": 0.076,
           "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
+          "reason": "This value moved the isolation-forest anomaly estimate upward relative to the bench's recent 26-reading baseline."
         },
         {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": 2.0,
-          "impact_percentage_points": -3.0,
-          "direction": "negative",
-          "reason": "Humidity is rising, which adds risk before the warning threshold is reached."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
-        },
-        {
-          "name": "open_incident",
-          "display_name": "Open incident",
-          "observed_value": "critical",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "An open critical incident is associated with this bench."
-        },
-        {
-          "name": "recovery_state",
-          "display_name": "Recovery progress",
-          "observed_value": "in_progress",
-          "impact_percentage_points": 8.5,
-          "direction": "positive",
-          "reason": "Recovery is in progress (3 step(s) completed)."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
           "impact_percentage_points": 0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 26-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 26,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:09:36Z",
       "input_data_age_seconds": 0.0,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-4a0f9ba7"
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-80309fef"
     },
     {
-      "prediction_id": "PRED-7aaa9b74",
+      "prediction_id": "PRED-c7aa3efd",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.63,
-      "confidence_lower": 0.505,
-      "confidence_upper": 0.755,
-      "model_confidence": 0.75,
+      "success_probability": 0.465033,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 26.0,
+        "humidity_pct": 40.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": -12.0,
+        "humidity_margin_pct": -20.0,
+        "temperature_slope_c_per_minute": -3.0,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 1.0,
+        "highest_open_severity": 4.0,
+        "bench_health_fraction": 0.75,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 26.0,
-          "impact_percentage_points": 4.0,
+          "impact_percentage_points": 0.382,
           "direction": "positive",
-          "reason": "Temperature is within the stable operating range."
+          "reason": "This value moved the isolation-forest anomaly estimate upward relative to the bench's recent 26-reading baseline."
         },
         {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": -15.2,
-          "impact_percentage_points": 4.0,
-          "direction": "positive",
-          "reason": "Temperature is falling, improving the outlook."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 40.0,
-          "impact_percentage_points": 2.0,
+          "impact_percentage_points": 0.076,
           "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
+          "reason": "This value moved the isolation-forest anomaly estimate upward relative to the bench's recent 26-reading baseline."
         },
         {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": 2.0,
-          "impact_percentage_points": -3.0,
-          "direction": "negative",
-          "reason": "Humidity is rising, which adds risk before the warning threshold is reached."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
-        },
-        {
-          "name": "open_incident",
-          "display_name": "Open incident",
-          "observed_value": "critical",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "An open critical incident is associated with this bench."
-        },
-        {
-          "name": "recovery_state",
-          "display_name": "Recovery progress",
-          "observed_value": "in_progress",
-          "impact_percentage_points": 10.0,
-          "direction": "positive",
-          "reason": "Recovery is in progress (4 step(s) completed)."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
           "impact_percentage_points": 0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 26-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 26,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:10:24Z",
-      "input_data_age_seconds": 0.001,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-0046d707"
+      "input_data_age_seconds": 0.0,
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-9560a18f"
     },
     {
-      "prediction_id": "PRED-7ca9c635",
+      "prediction_id": "PRED-85958160",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.65,
-      "confidence_lower": 0.525,
-      "confidence_upper": 0.775,
-      "model_confidence": 0.75,
+      "success_probability": 0.465033,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 26.0,
+        "humidity_pct": 40.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": -12.0,
+        "humidity_margin_pct": -20.0,
+        "temperature_slope_c_per_minute": -3.0,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 1.0,
+        "highest_open_severity": 4.0,
+        "bench_health_fraction": 0.75,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 26.0,
-          "impact_percentage_points": 4.0,
+          "impact_percentage_points": 0.382,
           "direction": "positive",
-          "reason": "Temperature is within the stable operating range."
+          "reason": "This value moved the isolation-forest anomaly estimate upward relative to the bench's recent 26-reading baseline."
         },
         {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": -15.2,
-          "impact_percentage_points": 4.0,
-          "direction": "positive",
-          "reason": "Temperature is falling, improving the outlook."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 40.0,
-          "impact_percentage_points": 2.0,
+          "impact_percentage_points": 0.076,
           "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
+          "reason": "This value moved the isolation-forest anomaly estimate upward relative to the bench's recent 26-reading baseline."
         },
         {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": 2.0,
-          "impact_percentage_points": -3.0,
-          "direction": "negative",
-          "reason": "Humidity is rising, which adds risk before the warning threshold is reached."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
-        },
-        {
-          "name": "open_incident",
-          "display_name": "Open incident",
-          "observed_value": "critical",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "An open critical incident is associated with this bench."
-        },
-        {
-          "name": "recovery_state",
-          "display_name": "Recovery progress",
-          "observed_value": "succeeded",
-          "impact_percentage_points": 12.0,
-          "direction": "positive",
-          "reason": "Recovery completed successfully."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
           "impact_percentage_points": 0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 26-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 26,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:11:12Z",
-      "input_data_age_seconds": 0.002,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-4169f026"
+      "input_data_age_seconds": 0.0,
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-1d967e6b"
     },
     {
-      "prediction_id": "PRED-e6b959bb",
+      "prediction_id": "PRED-64cfdbc1",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
-      "success_probability": 0.83,
-      "confidence_lower": 0.705,
-      "confidence_upper": 0.955,
-      "model_confidence": 0.75,
+      "success_probability": 0.465033,
+      "confidence_lower": null,
+      "confidence_upper": null,
+      "model_confidence": null,
       "model_status": "uncalibrated",
+      "model_name": "isolation-forest-numpy",
+      "data_quality_status": "limited",
+      "feature_snapshot": {
+        "temperature_c": 26.0,
+        "humidity_pct": 40.0,
+        "motion_flag": 0.0,
+        "temperature_margin_c": -12.0,
+        "humidity_margin_pct": -20.0,
+        "temperature_slope_c_per_minute": -3.0,
+        "recent_failure_flag": 1.0,
+        "recent_timeout_flag": 1.0,
+        "open_incident_count": 0.0,
+        "highest_open_severity": 0.0,
+        "bench_health_fraction": 1.0,
+        "sensor_age_seconds": 0.0
+      },
       "contributing_factors": [
         {
-          "name": "baseline",
-          "display_name": "Uncalibrated baseline",
-          "observed_value": 82.0,
-          "impact_percentage_points": 82.0,
-          "direction": "positive",
-          "reason": "Starting estimate for a running test before live evidence is applied."
-        },
-        {
-          "name": "temperature",
+          "name": "temperature_c",
           "display_name": "Bench temperature",
           "observed_value": 26.0,
-          "impact_percentage_points": 4.0,
+          "impact_percentage_points": 0.382,
           "direction": "positive",
-          "reason": "Temperature is within the stable operating range."
+          "reason": "This value moved the isolation-forest anomaly estimate upward relative to the bench's recent 26-reading baseline."
         },
         {
-          "name": "temperature_slope",
-          "display_name": "Temperature trend",
-          "observed_value": -15.2,
-          "impact_percentage_points": 4.0,
-          "direction": "positive",
-          "reason": "Temperature is falling, improving the outlook."
-        },
-        {
-          "name": "humidity",
+          "name": "humidity_pct",
           "display_name": "Bench humidity",
           "observed_value": 40.0,
-          "impact_percentage_points": 2.0,
+          "impact_percentage_points": 0.076,
           "direction": "positive",
-          "reason": "Humidity is below the configured warning threshold."
+          "reason": "This value moved the isolation-forest anomaly estimate upward relative to the bench's recent 26-reading baseline."
         },
         {
-          "name": "humidity_slope",
-          "display_name": "Humidity trend",
-          "observed_value": 2.0,
-          "impact_percentage_points": -3.0,
-          "direction": "negative",
-          "reason": "Humidity is rising, which adds risk before the warning threshold is reached."
-        },
-        {
-          "name": "pipeline_failure",
-          "display_name": "Pipeline failure signal",
-          "observed_value": "timeout",
-          "impact_percentage_points": -18.0,
-          "direction": "negative",
-          "reason": "The active pipeline reported a timeout event."
-        },
-        {
-          "name": "recovery_state",
-          "display_name": "Recovery progress",
-          "observed_value": "succeeded",
-          "impact_percentage_points": 12.0,
-          "direction": "positive",
-          "reason": "Recovery completed successfully."
-        },
-        {
-          "name": "sensor_freshness",
-          "display_name": "Sensor freshness",
-          "observed_value": 0.0,
+          "name": "motion_flag",
+          "display_name": "Motion detected",
+          "observed_value": false,
           "impact_percentage_points": 0.0,
           "direction": "neutral",
-          "reason": "Freshness changes estimate confidence rather than the numerical pass estimate."
-        },
-        {
-          "name": "sensor_device_status",
-          "display_name": "Sensor device status",
-          "observed_value": "simulated",
-          "impact_percentage_points": 0.0,
-          "direction": "neutral",
-          "reason": "Device availability changes input confidence rather than the numerical pass estimate."
+          "reason": "This value moved the isolation-forest anomaly estimate minimally relative to the bench's recent 26-reading baseline."
         }
       ],
-      "sample_count": 0,
+      "sample_count": 26,
       "prediction_horizon": "run_completion",
       "generated_at": "2026-08-06T16:12:00Z",
-      "input_data_age_seconds": 0.004,
-      "model_version": "baseline-v1",
-      "trigger_event_id": "PEVT-2c1666d8"
+      "input_data_age_seconds": 0.0,
+      "model_version": "iforest-v1",
+      "trigger_event_id": "PEVT-2447a6c9"
     }
   ],
   "events": [
     {
-      "event_id": "PEVT-15a1b3b6",
+      "event_id": "PEVT-3c1f4e74",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1503,7 +959,7 @@
       "timestamp": "2026-08-06T16:00:00Z"
     },
     {
-      "event_id": "PEVT-0dc8a20a",
+      "event_id": "PEVT-ced11e86",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1513,7 +969,7 @@
       "timestamp": "2026-08-06T16:00:00Z"
     },
     {
-      "event_id": "PEVT-f1619250",
+      "event_id": "PEVT-c565948e",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1523,7 +979,7 @@
       "timestamp": "2026-08-06T16:00:48Z"
     },
     {
-      "event_id": "PEVT-ea3cd880",
+      "event_id": "PEVT-c4dc3852",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1533,7 +989,7 @@
       "timestamp": "2026-08-06T16:01:36Z"
     },
     {
-      "event_id": "PEVT-9b7c388b",
+      "event_id": "PEVT-f1ede0ee",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1543,7 +999,7 @@
       "timestamp": "2026-08-06T16:02:24Z"
     },
     {
-      "event_id": "PEVT-8a3fd918",
+      "event_id": "PEVT-c54de878",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1553,17 +1009,17 @@
       "timestamp": "2026-08-06T16:03:12Z"
     },
     {
-      "event_id": "PEVT-f9ce4d66",
+      "event_id": "PEVT-41b46a61",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
       "event_type": "incident_opened",
       "label": "Incident opened",
-      "detail": "Critical incident INC-7aecf306 opened",
+      "detail": "Critical incident INC-45a00101 opened",
       "timestamp": "2026-08-06T16:04:00Z"
     },
     {
-      "event_id": "PEVT-3cdf1288",
+      "event_id": "PEVT-e921bcf2",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1573,7 +1029,7 @@
       "timestamp": "2026-08-06T16:04:48Z"
     },
     {
-      "event_id": "PEVT-385d21b7",
+      "event_id": "PEVT-1d9edac0",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1583,7 +1039,7 @@
       "timestamp": "2026-08-06T16:05:36Z"
     },
     {
-      "event_id": "PEVT-1ffda4ad",
+      "event_id": "PEVT-bff98a35",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1593,7 +1049,7 @@
       "timestamp": "2026-08-06T16:06:24Z"
     },
     {
-      "event_id": "PEVT-079fbe67",
+      "event_id": "PEVT-2cf3e176",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1603,7 +1059,7 @@
       "timestamp": "2026-08-06T16:07:12Z"
     },
     {
-      "event_id": "PEVT-637eef41",
+      "event_id": "PEVT-621c4f91",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1613,7 +1069,7 @@
       "timestamp": "2026-08-06T16:08:00Z"
     },
     {
-      "event_id": "PEVT-b184bc25",
+      "event_id": "PEVT-2ec17c33",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1623,7 +1079,7 @@
       "timestamp": "2026-08-06T16:08:48Z"
     },
     {
-      "event_id": "PEVT-4a0f9ba7",
+      "event_id": "PEVT-80309fef",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1633,7 +1089,7 @@
       "timestamp": "2026-08-06T16:09:36Z"
     },
     {
-      "event_id": "PEVT-0046d707",
+      "event_id": "PEVT-9560a18f",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1643,7 +1099,7 @@
       "timestamp": "2026-08-06T16:10:24Z"
     },
     {
-      "event_id": "PEVT-4169f026",
+      "event_id": "PEVT-1d967e6b",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
@@ -1653,17 +1109,17 @@
       "timestamp": "2026-08-06T16:11:12Z"
     },
     {
-      "event_id": "PEVT-2c1666d8",
+      "event_id": "PEVT-2447a6c9",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",
       "event_type": "incident_closed",
       "label": "Incident closed",
-      "detail": "Incident INC-7aecf306 was closed",
+      "detail": "Incident INC-45a00101 was closed",
       "timestamp": "2026-08-06T16:12:00Z"
     },
     {
-      "event_id": "PEVT-1217b1b5",
+      "event_id": "PEVT-d0e30413",
       "test_run_id": "RUN-B3-DEMO",
       "pipeline_id": "4421",
       "bench_id": "B3",

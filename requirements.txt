@@ -22,5 +22,8 @@ pytest-timeout>=2.1
 # docs/SWAP_GUIDE.md before enabling this.
 # sentence-transformers>=2.7
 
-# Optional -- only needed if SENSOR_SOURCE=real (Arduino UNO Q over serial).
-# pyserial>=3.5
+# Needed for SENSOR_SOURCE=real / ACTUATOR_MODE=real (Arduino UNO Q over
+# serial). Install manually and re-pin here if you ever go back to
+# simulated-only -- a venv rebuild without it silently falls back to
+# simulated sensors/actuator with no hard error.
+pyserial>=3.5

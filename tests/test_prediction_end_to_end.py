@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+from app.contracts import SensorReading, utcnow
 
 
 def _probability(client, run_id="RUN-B3-STORY") -> float:
@@ -25,8 +27,26 @@ def _inject_sensor(client, temperature: float, humidity: float = 40.0):
     assert response.status_code == 200, response.text
 
 
+def _seed_baseline(app, bench_id="B3", count=20, temperature=24.0, humidity=40.0):
+    """A stable population of readings, well before the run starts, so the
+    Isolation Forest has something meaningful to isolate against -- a
+    single-point baseline trivially isolates any value, healthy or not."""
+    store = app.state.orchestrator.store
+    anchor = utcnow() - timedelta(minutes=60)
+    for i in range(count):
+        store.save_sensor_reading(
+            SensorReading(
+                bench_id=bench_id,
+                temperature_c=temperature + (i % 3) * 0.2,
+                humidity_pct=humidity + (i % 2),
+                timestamp=anchor + timedelta(minutes=i),
+            )
+        )
+
+
 def test_bench_b3_prediction_falls_on_heat_and_failure_then_recovers_and_records_pass(client, app):
     client.post("/api/demo/reset")
+    _seed_baseline(app)
     run_id = "RUN-B3-STORY"
     create = client.post(
         "/api/test-runs",
@@ -81,11 +101,22 @@ def test_bench_b3_prediction_falls_on_heat_and_failure_then_recovers_and_records
     _inject_sensor(client, 24.0, 40.0)
     cooled = _probability(client, run_id)
 
-    assert healthy > rising > overheating > digital_failure
-    assert with_incident < digital_failure
-    assert recovery_started > with_incident
-    assert recovery_completed > recovery_started
-    assert cooled > recovery_completed
+    assert healthy > rising > overheating
+    # Pipeline failures and incidents are no longer direct model inputs --
+    # the Isolation Forest scores only the bench's own sensor telemetry
+    # (temperature/humidity/motion) against its rolling baseline. Logging
+    # the failure triggers no new sensor reading, so the estimate is
+    # exactly unchanged (same inputs, deterministic forest).
+    assert overheating == digital_failure
+    # `/api/demo/run` (which raises the incident) also advances the
+    # simulated sensor source by one ambient tick, so the estimate moves by
+    # a small, deterministic amount here -- but authorizing/stepping
+    # recovery itself adds no further sensor readings, so those three stay
+    # exactly equal to each other.
+    assert with_incident == recovery_started == recovery_completed
+    # Improvement only appears once recovery actually changes a sensor
+    # input -- the cooled reading returning to the established baseline.
+    assert cooled > overheating
 
     before_outcome = client.get(
         "/api/benches/B3/prediction", params={"test_run_id": run_id}

@@ -7,6 +7,7 @@
 // functions never know or care which mode produced the data.
 
 const PredictionBoard = window.LabMatePrediction;
+const MiniCharts = window.LabMateMiniCharts;
 const escapeHtml = PredictionBoard.escapeHtml;
 
 function safeClassToken(value) {
@@ -21,6 +22,20 @@ const state = {
   status: null,
   devices: [],
   benchHealth: [],
+  // Bench Health has no history endpoint -- accumulated locally, one point
+  // per poll tick, so the mini trend chart has something real to draw
+  // (not fabricated). Keyed by bench_id since the focus bench can change.
+  healthHistory: {},
+  // First-observed wall-clock time per timeline step label, so the
+  // redesigned timeline can show honest "3s ago"-style relative time
+  // without the backend needing to add per-step timestamps it doesn't have.
+  timelineFirstSeen: {},
+  // Live mode's sensor endpoints (both /api/sensors/latest and the SSE
+  // stream) only ever return the single newest reading per bench, not a
+  // history -- accumulated here, same rationale as healthHistory above.
+  // Demo mode's static snapshot already contains real multi-point history,
+  // so sensorHistoryForBench() uses that directly instead when present.
+  sensorHistory: {},
   sensors: [],
   logs: [],
   incidents: [],
@@ -114,6 +129,7 @@ function setPredictionEnvelope(payload, options = {}) {
     test_run: envelope.test_run || null,
     prediction: envelope.prediction || null,
     available_test_runs: normalizeTestRuns(envelope.available_test_runs || envelope.test_runs),
+    trend: envelope.trend || null,
   };
   const available = normalizeTestRuns(envelope.available_test_runs || envelope.test_runs);
   if (
@@ -490,7 +506,11 @@ function _stopSse() {
 function setMode(mode) {
   state.mode = mode;
   localStorage.setItem("labmate_mode", mode);
-  document.getElementById("mode-demo-btn").classList.toggle("active", mode === "demo");
+  // #mode-demo-btn is commented out in index.html (Live mode is now
+  // primary) -- the manual toggle button, not the demo data path itself,
+  // which refreshAll() can still fall back to if the live backend fails.
+  const demoBtn = document.getElementById("mode-demo-btn");
+  if (demoBtn) demoBtn.classList.toggle("active", mode === "demo");
   document.getElementById("mode-live-btn").classList.toggle("active", mode === "live");
   // Live mode hides the scripted-demo-only panels (.demo-only in styles.css)
   // -- Demo mode keeps them, since they're driven by the static narrative
@@ -532,7 +552,7 @@ function fmtTime(iso) {
 function render() {
   renderDevices();
   renderPrediction();
-  renderBenchHealth();
+  renderHealthTrend();
   renderSensors();
   renderCurrentIncident();
   renderExplainability();
@@ -1100,12 +1120,16 @@ function renderPrediction() {
     predictionDisplayFactors(prediction, "positive"),
     "positive"
   );
-  document.getElementById("prediction-confidence").textContent =
-    PredictionBoard.formatPercent(prediction.model_confidence);
+  document.getElementById("prediction-model-name").textContent =
+    `${prediction.model_name || "isolation-forest-numpy"} · ${prediction.model_version || "unknown"}`;
+  document.getElementById("prediction-data-quality").textContent =
+    String(prediction.data_quality_status || "unknown").replace(/_/g, " ");
   document.getElementById("prediction-sample-count").textContent =
     prediction.sample_count == null ? "--" : Number(prediction.sample_count).toLocaleString();
   document.getElementById("prediction-freshness").textContent =
     formatPredictionFreshness(prediction, panelState);
+  document.getElementById("prediction-trend").textContent =
+    envelope.trend && envelope.trend.message ? envelope.trend.message : "--";
   document.getElementById("prediction-chart-summary").textContent = PredictionBoard.buildSummary({
     state: panelState,
     benchId: state.prediction.selectedBenchId,
@@ -1138,44 +1162,179 @@ function renderDevices() {
     .join("");
 }
 
-function renderBenchHealth() {
-  const el = document.getElementById("bench-health");
-  if (!state.benchHealth.length) {
-    el.innerHTML = `<div class="empty-state">No bench health data.</div>`;
+function renderHealthTrend() {
+  const svg = document.getElementById("health-trend-chart");
+  const valueEl = document.getElementById("health-trend-value");
+  const arrowEl = document.getElementById("health-trend-arrow");
+  if (!svg || !valueEl || !arrowEl) return;
+
+  const bench = focusBenchId();
+  const current = state.benchHealth.find((h) => h && String(h.bench_id) === String(bench));
+  if (!current) {
+    svg.innerHTML = "";
+    valueEl.textContent = "--";
+    arrowEl.textContent = "→";
+    arrowEl.className = "trend-arrow";
     return;
   }
-  // Detailed risk_reasons text intentionally omitted here -- ask the chat
-  // for the "why", this card is just the at-a-glance score.
-  el.innerHTML = state.benchHealth
-    .map(
-      (h) => `
-    <div class="mini-card">
-      <div class="label">Bench ${escapeHtml(h.bench_id)}</div>
-      <div class="value">${Number(h.health_score).toFixed(0)} / 100</div>
-      <div class="sub">${badge(h.risk_level)}</div>
-    </div>`
-    )
-    .join("");
+
+  const score = MiniCharts.clamp(Number(current.health_score), 0, 100);
+  // Bench Health has no history endpoint -- one point is appended locally
+  // per poll tick when the score actually changes, building a real trend
+  // out of genuine observations instead of a fabricated curve.
+  const history = state.healthHistory[bench] || (state.healthHistory[bench] = []);
+  if (!history.length || history[history.length - 1].score !== score) {
+    history.push({ t: Date.now(), score });
+    while (history.length > 20) history.shift();
+  }
+
+  const width = 300;
+  const height = 120;
+  const values = history.length ? history.map((point) => point.score) : [score];
+  const plot = MiniCharts.buildPlot(values, { width, height, domainMin: 0, domainMax: 100, padding: 8 });
+  const fillColor = score >= 70 ? "var(--green)" : score >= 40 ? "var(--yellow)" : "var(--red)";
+  if (plot.points.length > 1) {
+    const area = MiniCharts.areaPath(plot.points, height - 8);
+    const line = MiniCharts.smoothPath(plot.points);
+    svg.innerHTML = `<path d="${area}" fill="${fillColor}" opacity="0.18"></path><path d="${line}" fill="none" stroke="${fillColor}" stroke-width="2" stroke-linecap="round"></path>`;
+  } else {
+    const point = plot.points[0];
+    svg.innerHTML = `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="3" fill="${fillColor}"></circle>`;
+  }
+
+  valueEl.textContent = String(Math.round(score));
+  valueEl.style.color = fillColor;
+  const delta = score - values[0];
+  let direction = "flat";
+  let arrow = "→";
+  if (delta > 2) {
+    direction = "up";
+    arrow = "↑";
+  } else if (delta < -2) {
+    direction = "down";
+    arrow = "↓";
+  }
+  arrowEl.textContent = arrow;
+  arrowEl.className = `trend-arrow ${direction}`;
 }
 
-function renderSensors() {
-  const el = document.getElementById("sensor-readings");
-  if (!state.sensors.length) {
+// Cosmetic early-warning thresholds for the sparkline bands/stat cards --
+// deliberately independent of the backend's incident-trigger thresholds
+// (config.py's temperature_threshold_c=38/humidity_threshold_pct=60): this
+// panel gives an earlier visual heads-up, it does not claim to be the
+// incident indicator (Bench Health / the LED already are that).
+const SENSOR_TEMP_WARN_C = 30;
+const SENSOR_TEMP_CRIT_C = 35;
+const SENSOR_HUMIDITY_WARN_PCT = 60;
+const SENSOR_HUMIDITY_CRIT_PCT = 75;
+
+function focusBenchId() {
+  return state.prediction.selectedBenchId || "B3";
+}
+
+function sensorHistoryForBench(benchId, limit) {
+  const fromSnapshot = state.sensors
+    .filter((r) => r && String(r.bench_id) === String(benchId))
+    .slice()
+    .sort((a, b) => (PredictionBoard.toTimestamp(a.timestamp) || 0) - (PredictionBoard.toTimestamp(b.timestamp) || 0));
+
+  if (fromSnapshot.length > 1) {
+    // Demo mode's static export already has real multi-point history --
+    // use it directly rather than shadowing it with the accumulator below.
+    return fromSnapshot.slice(-limit);
+  }
+
+  const latest = fromSnapshot[0] || null;
+  const history = state.sensorHistory[benchId] || (state.sensorHistory[benchId] = []);
+  if (latest) {
+    const latestTimestamp = PredictionBoard.toTimestamp(latest.timestamp);
+    const lastEntry = history[history.length - 1];
+    if (!lastEntry || PredictionBoard.toTimestamp(lastEntry.timestamp) !== latestTimestamp) {
+      history.push(latest);
+      while (history.length > limit) history.shift();
+    }
+  }
+  return history;
+}
+
+function statusLevel(value, warnAt, critAt) {
+  if (value >= critAt) return "critical";
+  if (value >= warnAt) return "warning";
+  return "ok";
+}
+
+function renderSensorSparkline(readings) {
+  const svg = document.getElementById("sensor-sparkline");
+  if (!svg) return;
+  if (readings.length < 2) {
+    svg.innerHTML = "";
+    return;
+  }
+  const width = 300;
+  const height = 120;
+  const temps = readings.map((r) => Number(r.temperature_c));
+  const humidity = readings.map((r) => Number(r.humidity_pct));
+  const domainMin = Math.min(0, ...temps, ...humidity);
+  const domainMax = Math.max(SENSOR_TEMP_CRIT_C, SENSOR_HUMIDITY_CRIT_PCT, ...temps, ...humidity);
+  const options = { width, height, domainMin, domainMax, padding: 8 };
+  const tempPlot = MiniCharts.buildPlot(temps, options);
+  const humidityPlot = MiniCharts.buildPlot(humidity, options);
+  const tempCritY = tempPlot.yFor(SENSOR_TEMP_CRIT_C);
+  const humidityCritY = humidityPlot.yFor(SENSOR_HUMIDITY_CRIT_PCT);
+  const tempPath = MiniCharts.smoothPath(tempPlot.points);
+  const humidityPath = MiniCharts.smoothPath(humidityPlot.points);
+
+  svg.innerHTML = `
+    <defs>
+      <clipPath id="temp-danger-clip"><rect x="0" y="0" width="${width}" height="${Math.max(0, tempCritY).toFixed(1)}"></rect></clipPath>
+      <clipPath id="humidity-danger-clip"><rect x="0" y="0" width="${width}" height="${Math.max(0, humidityCritY).toFixed(1)}"></rect></clipPath>
+    </defs>
+    <rect x="0" y="0" width="${width}" height="${Math.max(0, tempCritY).toFixed(1)}" fill="var(--red)" opacity="0.08"></rect>
+    <rect x="0" y="0" width="${width}" height="${Math.max(0, humidityCritY).toFixed(1)}" fill="var(--yellow)" opacity="0.08"></rect>
+    <path d="${humidityPath}" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round"></path>
+    <path d="${humidityPath}" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" clip-path="url(#humidity-danger-clip)"></path>
+    <path d="${tempPath}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"></path>
+    <path d="${tempPath}" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" clip-path="url(#temp-danger-clip)"></path>
+  `;
+}
+
+function sensorStatCard(label, value, level) {
+  const statusText = { ok: "OK", warning: "Warning", critical: "Critical" }[level];
+  const icon = { ok: "✅", warning: "⚠️", critical: "🔴" }[level];
+  return `<div class="stat-card status-${level}">
+    <div class="stat-label">${escapeHtml(label)}</div>
+    <div class="stat-value">${escapeHtml(value)}</div>
+    <div class="stat-status">${icon} ${statusText}</div>
+  </div>`;
+}
+
+function renderSensorStatCards(latest) {
+  const el = document.getElementById("sensor-stat-cards");
+  if (!latest) {
     el.innerHTML = `<div class="empty-state">No sensor readings yet.</div>`;
     return;
   }
-  const rows = state.sensors
-    .map(
-      (r) => `<tr>
-        <td>${escapeHtml(r.bench_id)}</td>
-        <td>${Number(r.temperature_c).toFixed(1)}C</td>
-        <td>${Number(r.humidity_pct).toFixed(1)}%</td>
-        <td>${r.motion ? "yes" : "no"}</td>
-        <td>${fmtTime(r.timestamp)}</td>
-      </tr>`
-    )
-    .join("");
-  el.innerHTML = `<table><thead><tr><th>Bench</th><th>Temp</th><th>Humidity</th><th>Motion</th><th>At</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const temp = Number(latest.temperature_c);
+  const humidity = Number(latest.humidity_pct);
+  // Motion card commented out, not deleted -- no motion sensor on the
+  // current hardware. Uncomment both this and the "Motion" card below
+  // together if it comes back.
+  // const motion = Boolean(latest.motion);
+  el.innerHTML = [
+    sensorStatCard("Temp", `${temp.toFixed(1)}°C`, statusLevel(temp, SENSOR_TEMP_WARN_C, SENSOR_TEMP_CRIT_C)),
+    sensorStatCard(
+      "Humidity",
+      `${humidity.toFixed(1)}%`,
+      statusLevel(humidity, SENSOR_HUMIDITY_WARN_PCT, SENSOR_HUMIDITY_CRIT_PCT)
+    ),
+    // sensorStatCard("Motion", motion ? "YES" : "NO", motion ? "warning" : "ok"),
+  ].join("");
+}
+
+function renderSensors() {
+  const history = sensorHistoryForBench(focusBenchId(), 20);
+  renderSensorSparkline(history);
+  renderSensorStatCards(history.length ? history[history.length - 1] : null);
 }
 
 function renderExplainability() {
@@ -1236,6 +1395,16 @@ function renderCurrentIncident() {
   `;
 }
 
+function fmtRelativeTime(ms) {
+  if (ms == null) return "";
+  const seconds = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (seconds < 2) return "Just now";
+  if (seconds < 60) return `${seconds}s ago`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  return `${Math.round(minutes / 60)}h ago`;
+}
+
 function renderTimeline() {
   const el = document.getElementById("incident-timeline");
   let items = [];
@@ -1248,7 +1417,31 @@ function renderTimeline() {
     el.innerHTML = `<li class="empty-state">No timeline yet.</li>`;
     return;
   }
-  el.innerHTML = items.map((step, i) => `<li class="${i === items.length - 1 ? "active" : ""}">${escapeHtml(step)}</li>`).join("");
+
+  // The backend timeline is a plain, append-only list of strings with no
+  // per-step timestamp -- "just now"/"3s ago" is tracked here instead, from
+  // the moment this dashboard first observed each step, which is honest
+  // for a live-polling view (and self-corrects for demo/new-incident
+  // resets since the key embeds the step text, not just its position).
+  const incidentOpen = Boolean(state.currentIncidentId) && !(state.recovery && state.recovery.final_result === "recovered");
+  const seenKeys = new Set();
+  el.innerHTML = items
+    .map((step, index) => {
+      const key = `${index}:${step}`;
+      seenKeys.add(key);
+      if (state.timelineFirstSeen[key] == null) state.timelineFirstSeen[key] = Date.now();
+      const isLast = index === items.length - 1;
+      const status = isLast && incidentOpen ? "active" : "done";
+      const icon = status === "active"
+        ? `<span class="step-spinner" aria-hidden="true"></span>`
+        : `<span class="step-icon" aria-hidden="true">✅</span>`;
+      return `<li class="${status}">${icon}<span class="step-label">${escapeHtml(step)}</span><span class="step-time">${escapeHtml(fmtRelativeTime(state.timelineFirstSeen[key]))}</span></li>`;
+    })
+    .join("");
+
+  Object.keys(state.timelineFirstSeen).forEach((key) => {
+    if (!seenKeys.has(key)) delete state.timelineFirstSeen[key];
+  });
 }
 
 function _latestChatTurn() {
@@ -1294,6 +1487,54 @@ function renderRootCause() {
   `;
 }
 
+function renderRagMatchChart(hits) {
+  const svg = document.getElementById("rag-match-chart");
+  if (!svg) return;
+  if (!hits.length) {
+    svg.innerHTML = "";
+    return;
+  }
+  const width = 300;
+  const height = 120;
+  const top = hits.slice(0, 3);
+  const barHeight = 22;
+  const gap = (height - top.length * barHeight) / (top.length + 1);
+  const labelWidth = 62;
+  const barMaxWidth = width - labelWidth - 34;
+
+  const defs = top
+    .map(
+      (_, index) => `
+    <linearGradient id="rag-bar-gradient-${index}" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="var(--accent)"></stop>
+      <stop offset="100%" stop-color="var(--cyan)"></stop>
+    </linearGradient>`
+    )
+    .join("");
+
+  const bars = top
+    .map((hit, index) => {
+      const y = gap + index * (barHeight + gap);
+      const textY = (y + barHeight / 2 + 4).toFixed(1);
+      const pct = MiniCharts.clamp(Number(hit.similarity) * 100, 0, 100);
+      const barWidth = Math.max(2, (pct / 100) * barMaxWidth);
+      return `
+      <text x="0" y="${textY}" fill="var(--muted)" font-size="10">${escapeHtml(String(hit.ref_id || "--").slice(0, 9))}</text>
+      <rect x="${labelWidth}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight}" rx="4" fill="url(#rag-bar-gradient-${index})"></rect>
+      <text x="${(labelWidth + barWidth + 6).toFixed(1)}" y="${textY}" fill="var(--text)" font-size="11" font-weight="700">${pct.toFixed(0)}%</text>`;
+    })
+    .join("");
+
+  svg.innerHTML = `<defs>${defs}</defs>${bars}`;
+}
+
+function toggleEvidenceDesc(id, button) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const expanded = el.classList.toggle("expanded");
+  button.textContent = expanded ? "Show less" : "Show more";
+}
+
 function renderSimilar() {
   const el = document.getElementById("similar-incidents");
   let hits = (state.rootCause && state.rootCause.similar_incidents) || [];
@@ -1301,16 +1542,34 @@ function renderSimilar() {
     const turn = _latestChatTurn();
     hits = (turn && turn.citations) || [];
   }
+  hits = hits.slice().sort((a, b) => (Number(b.similarity) || 0) - (Number(a.similarity) || 0));
+  renderRagMatchChart(hits);
+
   if (!hits.length) {
     el.innerHTML = `<div class="empty-state">No similar incidents retrieved.</div>`;
     return;
   }
   el.innerHTML = hits
-    .map(
-      (h) => `<div class="evidence-item"><span class="sim">${(h.similarity * 100).toFixed(0)}% match</span>
-      [${escapeHtml(h.source)}:${escapeHtml(h.ref_id)}] ${escapeHtml(h.title)}<br/><span class="sub">${escapeHtml(h.resolution)}</span></div>`
-    )
+    .map((h, index) => {
+      const pct = Math.round((Number(h.similarity) || 0) * 100);
+      const descId = `evidence-desc-${index}`;
+      return `<div class="evidence-item ${index === 0 ? "top-match" : ""}">
+        <span class="evidence-badge">${pct}% match</span>
+        <span class="evidence-ticket">[${escapeHtml(h.source)}:${escapeHtml(h.ref_id)}]</span> ${escapeHtml(h.title)}
+        <div class="evidence-desc" id="${descId}">${escapeHtml(h.resolution)}</div>
+        <button type="button" class="evidence-toggle" onclick="toggleEvidenceDesc('${descId}', this)">Show more</button>
+      </div>`;
+    })
     .join("");
+
+  requestAnimationFrame(() => {
+    el.querySelectorAll(".evidence-desc").forEach((node) => {
+      const toggle = node.nextElementSibling;
+      if (toggle && toggle.classList.contains("evidence-toggle")) {
+        toggle.hidden = node.scrollHeight <= node.clientHeight + 1;
+      }
+    });
+  });
 }
 
 function renderResponseActions() {
@@ -2129,7 +2388,8 @@ function setupPredictionBoard() {
 
 // -- boot -----------------------------------------------------------------------
 
-document.getElementById("mode-demo-btn").addEventListener("click", () => setMode("demo"));
+const _demoModeBtn = document.getElementById("mode-demo-btn");
+if (_demoModeBtn) _demoModeBtn.addEventListener("click", () => setMode("demo"));
 document.getElementById("mode-live-btn").addEventListener("click", () => setMode("live"));
 document.getElementById("raw-json-select").addEventListener("change", renderReadableDetail);
 

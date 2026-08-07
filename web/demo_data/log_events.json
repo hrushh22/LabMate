@@ -1,7 +1,7 @@
 [
   {
     "bench_id": "B3",
-    "timestamp": "2026-08-06T08:43:02.874225Z",
+    "timestamp": "2026-08-07T04:23:06.476882Z",
     "pipeline_id": "4421",
     "event_type": "timeout",
     "raw_log_line": "ERROR: pipeline #4400 timed out after 300s"

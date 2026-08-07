@@ -81,6 +81,71 @@ to a single column on a phone) and the chat panel accepts voice input via
 the browser's Web Speech API (Chrome/Edge; the mic button hides itself on
 unsupported browsers) as well as typed questions.
 
+## Running with Docker
+
+Build and start LabMate with Docker Compose:
+
+```bash
+docker compose up --build -d
+docker compose ps
+```
+
+Open **http://localhost:8000/**. Stop the service with:
+
+```bash
+docker compose down
+```
+
+The `labmate-data` named volume persists the SQLite database, learned incident
+corpus, and vector index across container replacements. `docker compose down`
+keeps this volume; only add `--volumes` when you intentionally want to erase
+all persisted LabMate data.
+
+The simulated/mock configuration works without a `.env` file. To enable live
+integrations, copy `.env.example` to `.env` and add credentials locally. The
+Docker build excludes `.env`, so secrets are supplied at runtime rather than
+stored in the image.
+
+### Run the image on another machine
+
+For machines with the same CPU architecture, transfer the image as a file:
+
+```bash
+# Build and export on the source machine.
+docker build -t labmate:latest .
+docker save -o labmate.tar labmate:latest
+
+# Copy labmate.tar and compose.yaml to the target machine, then run:
+docker load -i labmate.tar
+docker compose up -d --no-build
+```
+
+Alternatively, publish a multi-platform image to a container registry:
+
+```bash
+docker login
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t YOUR_REGISTRY_USER/labmate:latest --push .
+```
+
+On the target machine, replace `image: labmate:latest` in `compose.yaml` with
+the registry image name, remove the `build` section, and run:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+For a one-off run without Compose:
+
+```bash
+docker run -d --name labmate --restart unless-stopped \
+  -p 8000:8000 -v labmate-data:/data \
+  --env-file .env labmate:latest
+```
+
+Omit `--env-file .env` when using the default simulated/mock configuration.
+
 The dashboard keeps two deliberately separate measures:
 
 - **Bench Health** describes whether the bench is operationally healthy now.
@@ -90,31 +155,32 @@ The dashboard keeps two deliberately separate measures:
 
 ## Live test-success prediction
 
-The baseline starts at 82 percentage points and adds centralized, explainable
-feature impacts before clamping the result to 0-100%:
+The Prediction Board runs a pure-numpy Isolation Forest
+(`app/services/isolation_forest.py`) -- no scipy, no scikit-learn. That's
+deliberate: scipy's compiled extensions are blocked outright by a Windows
+Application Control policy on some development machines, which made
+scikit-learn permanently unusable there regardless of version. The forest is
+fit fresh on every prediction from each bench's own rolling sensor history
+(temperature, humidity, motion) -- there is no persisted model artifact, no
+training script, and nothing to go stale or become version-incompatible.
 
-```text
-estimated_success = clamp((82 + sum(feature_impacts_pp)) / 100, 0, 1)
-```
+A bench needs some history before its estimate is meaningful: with only one
+or two readings, every point trivially looks "normal" (there is nothing yet
+to compare it against), which is reported honestly via
+`data_quality_status: "limited"` and a small `sample_count`. As more readings
+accumulate, the estimate reflects how anomalous the current reading is
+relative to that bench's own recent baseline. `model_status` is always
+`uncalibrated`: this is an anomaly score, not a statistically validated
+probability. The strongest positive and negative drivers are computed by
+re-scoring with each input (temperature, humidity, motion) neutralized to
+the baseline mean and reporting the resulting shift -- the same
+"recompute without this feature" technique the earlier fitted-model version
+used, generalized to a black-box scorer instead of a linear one.
 
-The feature impacts cover current temperature and humidity, both rolling
-slopes, sensor freshness/device state, motion for motion-sensitive tests,
-pipeline warnings and failures, open incident severity, recovery progress,
-recent labeled outcomes for the same bench and test type, and recurring
-physical/digital or root-cause patterns. The main weights are reviewed in one
-immutable `BaselinePredictionConfig` in
-`app/services/prediction_service.py`: temperature above 30 C is -2.2 pp/C
-(capped at -28), rising temperature is capped at -10 pp, humidity excess and
-rise are capped at -14/-6 pp, pipeline warning/failure/build failure are
--8/-18/-22 pp, open warning/failure/critical incidents are -6/-12/-18 pp,
-and successful recovery is +12 pp. Recent comparable outcomes can move the
-estimate by at most +/-6 pp.
-
-`model_confidence` reports input completeness and freshness, not statistical
-calibration. The confidence interval widens as that input confidence falls.
-`sample_count` is the number of labeled passed/failed runs for the same bench
-and test type. Every baseline result is explicitly `uncalibrated`, regardless
-of sample count.
+A companion manual linear-regression helper (`linear_trend` /
+`minutes_to_threshold` in the same module) projects whether temperature or
+humidity is trending toward its incident threshold and roughly how soon,
+surfaced on the dashboard as the "Trend" line.
 
 Prediction endpoints:
 

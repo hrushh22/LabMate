@@ -8,17 +8,36 @@ is a thin CLI wrapper around this.
 from __future__ import annotations
 
 import time
+from datetime import timedelta
 
-from app.contracts import RecoveryPlanStatus, TestOutcome, TestRun
+from app.contracts import RecoveryPlanStatus, SensorReading, TestOutcome, TestRun, utcnow
 from app.orchestrator import Orchestrator
 
 BENCH_ID = "B3"
 PIPELINE_ID = "4421"
+_BASELINE_READING_COUNT = 20
 
 
 class DemoService:
     def __init__(self, orchestrator: Orchestrator) -> None:
         self._o = orchestrator
+
+    def _seed_healthy_baseline(self) -> None:
+        """A stable pre-existing sensor history, well before the story
+        starts, so the Isolation Forest prediction has a real population to
+        isolate the overheating spike against -- without this, the very
+        first reading of the story is trivially "normal" no matter its
+        value (there is nothing yet to compare it to)."""
+        anchor = utcnow() - timedelta(minutes=60)
+        for i in range(_BASELINE_READING_COUNT):
+            self._o.store.save_sensor_reading(
+                SensorReading(
+                    bench_id=BENCH_ID,
+                    temperature_c=24.0 + (i % 3) * 0.2,
+                    humidity_pct=40.0 + (i % 2),
+                    timestamp=anchor + timedelta(minutes=i),
+                )
+            )
 
     def run_bench_b3_overheating(self, step_delay_seconds: float = 0.0) -> dict:
         """Runs the full scripted story end-to-end and returns every
@@ -26,6 +45,7 @@ class DemoService:
         as demo_data (see `scripts/run_demo_scenario.py`)."""
         o = self._o
         o.reset()
+        self._seed_healthy_baseline()
 
         log: list[str] = []
 

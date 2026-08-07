@@ -110,6 +110,15 @@ def main() -> None:
             faiss_index_path=str(Path(tmp) / "demo_scenario_index.npz"),
             seed_incidents_path=str(isolated_seed_path),
             llm_backend="mock",
+            # This script scripts synthetic sensor/log anomalies -- it must
+            # run fully simulated regardless of the real .env's SENSOR_SOURCE
+            # (e.g. a dev machine with real Arduino hardware attached, which
+            # can't be commanded to report a fake temperature).
+            sensor_source="simulated",
+            log_source="simulated",
+            actuator_mode="simulated",
+            jira_mode="mock",
+            slack_mode="mock",
         )
         orchestrator = Orchestrator(settings)
         result = DemoService(orchestrator).run_bench_b3_overheating()

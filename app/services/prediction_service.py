@@ -1,13 +1,18 @@
-"""Deterministic, explainable test-success prediction service.
+"""Local anomaly-detection service for test-success prediction.
 
 This service deliberately answers a different question from Bench Health:
 it estimates whether a *running test* will pass.  The numerical estimate is
 calculated locally from structured telemetry and events; it never calls an
 LLM and never reuses incident/root-cause confidence as a probability.
 
-The baseline is an uncalibrated weighted estimate.  We persist both sides of
-the future calibration dataset -- predictions and pass/fail test outcomes --
-but do not claim calibration until an offline validation process supports it.
+The probability comes from a pure-numpy Isolation Forest (see
+`app.services.isolation_forest`), trained fresh on each call from the
+bench's own recent sensor history -- no scipy, no scikit-learn, no
+persisted artifact to go stale or become incompatible with the runtime.
+That also sidesteps a real constraint on this project: scipy's compiled
+extensions are blocked outright by a Windows Application Control policy on
+some development machines, which made scikit-learn permanently unusable
+there regardless of which version was installed.
 """
 
 from __future__ import annotations
@@ -19,7 +24,9 @@ import time
 from collections import Counter, deque
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, Iterable, Optional
+from typing import Any, Optional
+
+import numpy as np
 
 from app.config import Settings
 from app.contracts import (
@@ -41,13 +48,24 @@ from app.contracts import (
     utcnow,
 )
 from app.store.incident_store import IncidentStore
+from app.services.isolation_forest import SimpleIsolationForest, minutes_to_threshold
+from app.services.prediction_features import FEATURE_DISPLAY_NAMES, FEATURE_SCHEMA_VERSION
 
 logger = logging.getLogger("labmate.prediction")
 
+_MODEL_NAME = "isolation-forest-numpy"
+_MODEL_VERSION = "iforest-v1"
+_FOREST_N_TREES = 50
+_FOREST_SAMPLE_SIZE = 32
+_FOREST_CONTAMINATION = 0.1
+_BENCH_HISTORY_LIMIT = 200
+_GOOD_QUALITY_BASELINE = 30
+_ANOMALY_FEATURE_NAMES = ("temperature_c", "humidity_pct", "motion_flag")
+
 
 @dataclass(frozen=True)
-class BaselinePredictionConfig:
-    """All baseline weights live here so changes are reviewable and testable.
+class PredictionRuntimeConfig:
+    """Runtime windows and retention only; the forest is fit on the fly."""
 
     Impacts are percentage points.  These are product heuristics, not fitted
     coefficients, which is why every produced prediction stays explicitly
@@ -410,6 +428,8 @@ class PredictionService:
                     else None
                 ),
                 "calibration_claim": None,
+                "model_version": _MODEL_VERSION,
+                "training_validation": None,
             }
 
     # -- stream journal -----------------------------------------------------
@@ -446,6 +466,9 @@ class PredictionService:
         test_run: TestRun,
         event: PredictionTimelineEvent | None,
     ) -> Prediction | None:
+        """Build a feature snapshot and score it with an Isolation Forest
+        trained fresh, on every call, from this bench's own recent sensor
+        history -- no persisted artifact, nothing to go stale."""
         if test_run.status != TestRunStatus.RUNNING:
             return self._store.latest_prediction(test_run.bench_id, test_run.test_run_id)
 
@@ -454,255 +477,57 @@ class PredictionService:
         if not readings:
             return None
 
-        latest = readings[-1]
-        latest_timestamp = _aware_utc(latest.timestamp)
-        data_age = max(0.0, (now - latest_timestamp).total_seconds())
-        cfg = self.config
-        factors: list[PredictionFactor] = []
+        try:
+            bench_history = self._bench_sensor_history(test_run.bench_id) or readings
+            forest = self._fit_forest(bench_history)
 
-        def add_factor(name: str, display: str, observed: Any, impact: float, reason: str) -> None:
-            direction = PredictionDirection.NEUTRAL
-            if impact > 0:
-                direction = PredictionDirection.POSITIVE
-            elif impact < 0:
-                direction = PredictionDirection.NEGATIVE
-            factors.append(
-                PredictionFactor(
-                    name=name,
-                    display_name=display,
-                    observed_value=observed,
-                    impact_percentage_points=round(impact, 2),
-                    direction=direction,
-                    reason=_safe_context(reason),
-                )
+            snapshot, data_quality = self._feature_snapshot(test_run, readings, now)
+            if data_quality == "good" and len(bench_history) < _GOOD_QUALITY_BASELINE:
+                data_quality = "limited"
+
+            latest = readings[-1]
+            x = np.array(
+                [latest.temperature_c, latest.humidity_pct, float(bool(latest.motion))],
+                dtype=float,
             )
-
-        add_factor(
-            "baseline",
-            "Uncalibrated baseline",
-            cfg.base_probability_points,
-            cfg.base_probability_points,
-            "Starting estimate for a running test before live evidence is applied.",
-        )
-
-        if latest.temperature_c <= cfg.comfortable_temperature_c:
-            temp_impact = cfg.healthy_temperature_bonus_points
-            temp_reason = "Temperature is within the stable operating range."
-        else:
-            temp_impact = -min(
-                cfg.temperature_penalty_cap_points,
-                (latest.temperature_c - cfg.comfortable_temperature_c) * cfg.temperature_penalty_per_degree_points,
+            anomaly_score = _clamp(forest.score(x), 0.0, 1.0)
+            probability = round(_clamp(1.0 - anomaly_score, 0.0, 1.0), 6)
+            factors = self._feature_contributions(forest, bench_history, x, probability)
+        except Exception as exc:
+            # Prediction is advisory. Inference failure must never interrupt
+            # telemetry ingestion, detection, recovery, or other services.
+            logger.exception(
+                "prediction_inference_failed run=%s bench=%s error=%s",
+                test_run.test_run_id,
+                test_run.bench_id,
+                exc,
             )
-            temp_reason = (
-                f"Temperature is {latest.temperature_c - cfg.comfortable_temperature_c:.1f} C "
-                "above the stable operating range."
-            )
-        add_factor("temperature", "Bench temperature", round(latest.temperature_c, 2), temp_impact, temp_reason)
+            return self._store.latest_prediction(test_run.bench_id, test_run.test_run_id)
 
-        slope = self._temperature_slope(readings)
-        slope_impact = 0.0
-        if slope > 0.05:
-            slope_impact = -min(
-                cfg.rising_temperature_penalty_cap_points,
-                slope * cfg.rising_temperature_penalty_per_c_per_minute,
-            )
-            slope_reason = "Temperature is rising, which adds risk before a threshold incident fires."
-        elif slope < -0.05:
-            slope_impact = min(4.0, abs(slope) * 2.0)
-            slope_reason = "Temperature is falling, improving the outlook."
-        else:
-            slope_reason = "Temperature is stable over the available sensor window."
-        add_factor("temperature_slope", "Temperature trend", round(slope, 3), slope_impact, slope_reason)
-
-        if latest.humidity_pct <= self._settings.humidity_threshold_pct:
-            humidity_impact = cfg.healthy_humidity_bonus_points
-            humidity_reason = "Humidity is below the configured warning threshold."
-        else:
-            humidity_impact = -min(
-                cfg.humidity_penalty_cap_points,
-                (latest.humidity_pct - self._settings.humidity_threshold_pct) * cfg.humidity_penalty_per_point,
-            )
-            humidity_reason = "Humidity is above the configured warning threshold."
-        add_factor("humidity", "Bench humidity", round(latest.humidity_pct, 2), humidity_impact, humidity_reason)
-
-        humidity_slope = self._humidity_slope(readings)
-        humidity_slope_impact = 0.0
-        if humidity_slope > 0.1:
-            humidity_slope_impact = -min(
-                cfg.rising_humidity_penalty_cap_points,
-                humidity_slope * cfg.rising_humidity_penalty_per_pct_per_minute,
-            )
-            humidity_slope_reason = "Humidity is rising, which adds risk before the warning threshold is reached."
-        elif humidity_slope < -0.1:
-            humidity_slope_impact = min(3.0, abs(humidity_slope))
-            humidity_slope_reason = "Humidity is falling, improving the outlook."
-        else:
-            humidity_slope_reason = "Humidity is stable over the available sensor window."
-        add_factor(
-            "humidity_slope",
-            "Humidity trend",
-            round(humidity_slope, 3),
-            humidity_slope_impact,
-            humidity_slope_reason,
-        )
-
-        if bool(test_run.metadata.get("motion_sensitive")) and latest.motion:
-            add_factor(
-                "motion",
-                "Unexpected motion",
-                True,
-                -cfg.motion_sensitive_penalty_points,
-                "Motion was detected during a motion-sensitive test.",
-            )
-
-        digital_events = self._digital_logs_for_run(test_run, now)
-        failures = [
-            event for event in digital_events if event.event_type in self._settings.digital_failure_event_types
-        ]
-        warnings = [event for event in digital_events if event.event_type.lower() in ("warning", "warn")]
-        if failures:
-            latest_failure = failures[-1]
-            digital_impact = -(
-                cfg.build_failure_penalty_points
-                if latest_failure.event_type == "build_failure"
-                else cfg.pipeline_failure_penalty_points
-            )
-            add_factor(
-                "pipeline_failure",
-                "Pipeline failure signal",
-                latest_failure.event_type,
-                digital_impact,
-                f"The active pipeline reported a {latest_failure.event_type} event.",
-            )
-        elif warnings:
-            latest_warning = warnings[-1]
-            add_factor(
-                "pipeline_warning",
-                "Pipeline warning signal",
-                latest_warning.event_type,
-                -cfg.pipeline_warning_penalty_points,
-                "The active pipeline reported a warning event.",
-            )
-        else:
-            add_factor(
-                "pipeline_failure",
-                "Pipeline failure signal",
-                "none",
-                cfg.no_recent_failure_bonus_points,
-                "No failure event has been recorded for the active pipeline in the recent window.",
-            )
-
-        relevant_incidents = self._incidents_for_run(test_run)
-        open_incidents = [
-            incident for incident in relevant_incidents if not self._store.is_incident_closed(incident.incident_id)
-        ]
-        if open_incidents:
-            worst = max(open_incidents, key=lambda item: self._incident_rank(item.severity))
-            incident_penalty = {
-                Severity.WARNING: cfg.incident_warning_penalty_points,
-                Severity.FAILURE: cfg.incident_failure_penalty_points,
-                Severity.CRITICAL: cfg.incident_critical_penalty_points,
-                Severity.INFO: 0.0,
-            }[worst.severity]
-            add_factor(
-                "open_incident",
-                "Open incident",
-                worst.severity.value,
-                -incident_penalty,
-                f"An open {worst.severity.value} incident is associated with this bench.",
-            )
-
-        recovery_impact, recovery_observed, recovery_reason = self._recovery_factor(relevant_incidents)
-        if recovery_observed is not None:
-            add_factor(
-                "recovery_state",
-                "Recovery progress",
-                recovery_observed,
-                recovery_impact,
-                recovery_reason,
-            )
-
-        labeled = self._labeled_outcomes(test_run)
-        sample_count = len(labeled)
-        if labeled:
-            pass_rate = sum(1 for run in labeled if run.outcome == TestOutcome.PASSED) / sample_count
-            outcome_impact = (pass_rate - 0.5) * cfg.recent_outcome_adjustment_cap_points * 2.0
-            add_factor(
-                "recent_outcomes",
-                "Recent comparable outcomes",
-                round(pass_rate, 3),
-                outcome_impact,
-                f"{sum(1 for run in labeled if run.outcome == TestOutcome.PASSED)} of "
-                f"{sample_count} recent comparable tests passed.",
-            )
-
-        recurring_impact, recurring_count = self._recurring_pattern_factor(
-            self._store.list_incidents(test_run.bench_id)[:20]
-        )
-        if recurring_count:
-            add_factor(
-                "recurring_pattern",
-                "Recurring incident pattern",
-                recurring_count,
-                recurring_impact,
-                "A repeated physical/digital or root-cause pattern increases test risk.",
-            )
-
-        add_factor(
-            "sensor_freshness",
-            "Sensor freshness",
-            round(data_age, 2),
-            0.0,
-            "Freshness changes estimate confidence rather than the numerical pass estimate.",
-        )
-
-        device = self._store.get("device", "arduino-unoq", DeviceStatus)
-        device_status = device.status if device is not None else "unknown"
-        add_factor(
-            "sensor_device_status",
-            "Sensor device status",
-            device_status,
-            0.0,
-            "Device availability changes input confidence rather than the numerical pass estimate.",
-        )
-
-        score_points = sum(factor.impact_percentage_points for factor in factors)
-        probability = round(_clamp(score_points / 100.0, 0.0, 1.0), 4)
-
-        confidence = 0.25
-        confidence += 0.25  # a latest sensor reading exists
-        if len(readings) >= 3:
-            confidence += 0.10
-        if data_age <= cfg.stale_after_seconds:
-            confidence += 0.15
-        confidence += min(0.15, sample_count * 0.015)
-        if device is not None and device.status in ("offline", "degraded"):
-            confidence -= 0.20
-        confidence = round(_clamp(confidence, 0.15, 0.85), 3)
-        half_width = 0.08 + (1.0 - confidence) * 0.18
-        lower = round(_clamp(probability - half_width, 0.0, 1.0), 4)
-        upper = round(_clamp(probability + half_width, 0.0, 1.0), 4)
-
+        data_age = float(snapshot["sensor_age_seconds"])
         prediction = Prediction(
             test_run_id=test_run.test_run_id,
             pipeline_id=test_run.pipeline_id,
             bench_id=test_run.bench_id,
             success_probability=probability,
-            confidence_lower=lower,
-            confidence_upper=upper,
-            model_confidence=confidence,
+            confidence_lower=None,
+            confidence_upper=None,
+            model_confidence=None,
             model_status=PredictionModelStatus.UNCALIBRATED,
+            model_name=_MODEL_NAME,
+            data_quality_status=data_quality,
+            feature_snapshot=snapshot,
             contributing_factors=factors,
-            sample_count=sample_count,
+            sample_count=len(bench_history),
             generated_at=now,
             input_data_age_seconds=round(data_age, 3),
-            model_version=cfg.model_version,
+            model_version=_MODEL_VERSION,
             trigger_event_id=event.event_id if event is not None else None,
         )
         self._store.save_prediction(prediction)
         logger.info(
-            "prediction_generated id=%s run=%s bench=%s value=%.4f confidence=%.3f "
-            "input_age_seconds=%.3f model=%s status=%s",
+            "prediction_generated id=%s run=%s bench=%s value=%.4f "
+            "data_quality=%s model=%s baseline=%d",
             prediction.prediction_id,
             prediction.test_run_id,
             prediction.bench_id,
@@ -710,9 +535,144 @@ class PredictionService:
             prediction.model_confidence,
             prediction.input_data_age_seconds,
             prediction.model_version,
-            prediction.model_status.value,
+            len(bench_history),
         )
         return prediction
+
+    def _bench_sensor_history(
+        self, bench_id: str, limit: int = _BENCH_HISTORY_LIMIT
+    ) -> list[SensorReading]:
+        """Most recent readings for the whole bench (not just this test
+        run) -- the rolling baseline the Isolation Forest is trained on."""
+        readings = self._store.list("sensor_reading", SensorReading, bench_id=bench_id, newest_first=True)[:limit]
+        readings.sort(key=lambda reading: _aware_utc(reading.timestamp))
+        return readings
+
+    @staticmethod
+    def _fit_forest(history: list[SensorReading]) -> SimpleIsolationForest:
+        data = np.array(
+            [[r.temperature_c, r.humidity_pct, float(bool(r.motion))] for r in history],
+            dtype=float,
+        )
+        return SimpleIsolationForest(
+            n_trees=_FOREST_N_TREES,
+            sample_size=_FOREST_SAMPLE_SIZE,
+            contamination=_FOREST_CONTAMINATION,
+            # Fixed, not per-call random: an unseeded RNG would make the
+            # estimate jitter randomly on every poll even with an unchanged
+            # bench, since a fresh forest is fit on every call. A fixed seed
+            # keeps identical bench history reproducible while still varying
+            # naturally as new readings actually change that history.
+            random_state=4421,
+        ).fit(data)
+
+    def _feature_snapshot(
+        self,
+        test_run: TestRun,
+        readings: list[SensorReading],
+        now: datetime,
+    ) -> tuple[dict[str, float], str]:
+        latest = readings[-1]
+        # Whole seconds keep identical stored inputs numerically stable while
+        # retaining the freshness signal needed by the model.
+        data_age = float(int(max(0.0, (now - _aware_utc(latest.timestamp)).total_seconds())))
+        digital_events = self._digital_logs_for_run(test_run, now)
+        failures = [
+            item
+            for item in digital_events
+            if item.event_type.lower() in self._settings.digital_failure_event_types
+        ]
+        incidents = self._incidents_for_run(test_run)
+        open_incidents = [
+            item for item in incidents if not self._store.is_incident_closed(item.incident_id)
+        ]
+        highest_severity = max(
+            (self._incident_rank(item.severity) + 1 for item in open_incidents),
+            default=0,
+        )
+        health = self._store.get_bench_health(test_run.bench_id)
+        if health is not None:
+            health_fraction = _clamp(health.health_score / 100.0, 0.0, 1.0)
+        else:
+            # No BenchHealth recomputed yet for this bench -- default to
+            # fully healthy, matching HealthScoreService's own starting
+            # assumption, rather than fabricating a worse-than-known state.
+            health_fraction = 1.0
+        snapshot = {
+            "temperature_c": float(latest.temperature_c),
+            "humidity_pct": float(latest.humidity_pct),
+            "motion_flag": float(bool(latest.motion)),
+            "temperature_margin_c": float(latest.temperature_c - self._settings.temperature_threshold_c),
+            "humidity_margin_pct": float(latest.humidity_pct - self._settings.humidity_threshold_pct),
+            # Bursty API/demo writes can occur milliseconds apart. Keep that
+            # derived rate inside the range represented in training data.
+            "temperature_slope_c_per_minute": float(
+                _clamp(self._temperature_slope(readings), -3.0, 3.2)
+            ),
+            "recent_failure_flag": float(bool(failures)),
+            "recent_timeout_flag": float(any(item.event_type.lower() == "timeout" for item in failures)),
+            "open_incident_count": float(len(open_incidents)),
+            "highest_open_severity": float(highest_severity),
+            "bench_health_fraction": float(health_fraction),
+            "sensor_age_seconds": float(data_age),
+        }
+        if data_age > self.config.stale_after_seconds:
+            quality = "stale"
+        elif len(readings) < 2 or health is None:
+            quality = "limited"
+        else:
+            quality = "good"
+        return snapshot, quality
+
+    @staticmethod
+    def _feature_contributions(
+        forest: SimpleIsolationForest,
+        bench_history: list[SensorReading],
+        x: np.ndarray,
+        probability: float,
+    ) -> list[PredictionFactor]:
+        """Leave-one-out attribution: re-score with each anomaly input
+        neutralized to the bench's own baseline mean and report the shift
+        in probability -- the same "recompute without this feature"
+        technique the earlier fitted-model version used, generalized to a
+        black-box scorer instead of a linear one."""
+        data = np.array(
+            [[r.temperature_c, r.humidity_pct, float(bool(r.motion))] for r in bench_history],
+            dtype=float,
+        )
+        means = data.mean(axis=0)
+
+        factors: list[PredictionFactor] = []
+        for index, name in enumerate(_ANOMALY_FEATURE_NAMES):
+            neutralized = x.copy()
+            neutralized[index] = means[index]
+            neutral_probability = _clamp(1.0 - _clamp(forest.score(neutralized), 0.0, 1.0), 0.0, 1.0)
+            impact = round((probability - neutral_probability) * 100.0, 3)
+            direction = PredictionDirection.NEUTRAL
+            if impact > 0:
+                direction = PredictionDirection.POSITIVE
+            elif impact < 0:
+                direction = PredictionDirection.NEGATIVE
+            observed: float | bool = bool(x[index]) if name == "motion_flag" else round(float(x[index]), 2)
+            direction_word = {
+                PredictionDirection.POSITIVE: "upward",
+                PredictionDirection.NEGATIVE: "downward",
+                PredictionDirection.NEUTRAL: "minimally",
+            }[direction]
+            factors.append(
+                PredictionFactor(
+                    name=name,
+                    display_name=FEATURE_DISPLAY_NAMES[name],
+                    observed_value=observed,
+                    impact_percentage_points=impact,
+                    direction=direction,
+                    reason=(
+                        f"This value moved the isolation-forest anomaly estimate {direction_word} "
+                        f"relative to the bench's recent {len(bench_history)}-reading baseline."
+                    ),
+                )
+            )
+        return sorted(factors, key=lambda item: abs(item.impact_percentage_points), reverse=True)
 
     # -- feature helpers ----------------------------------------------------
 
@@ -881,10 +841,59 @@ class PredictionService:
             "test_run": self._public_test_run(test_run),
             "prediction": prediction.model_dump(mode="json") if prediction is not None else None,
             "available_test_runs": available,
+            "trend": self._trend_snapshot(test_run.bench_id),
         }
         if timeline_event is not None:
             envelope["timeline_event"] = timeline_event.model_dump(mode="json")
         return envelope
+
+    def _trend_snapshot(self, bench_id: str) -> Optional[dict[str, Any]]:
+        """Numpy-only linear-regression trend projection: is temperature or
+        humidity rising toward its incident threshold, and how soon."""
+        history = self._bench_sensor_history(bench_id)
+        if len(history) < 5:
+            return None
+
+        timestamps = [_aware_utc(reading.timestamp).timestamp() for reading in history]
+        candidates = [
+            (
+                "temperature",
+                "C/min",
+                *minutes_to_threshold(
+                    timestamps,
+                    [reading.temperature_c for reading in history],
+                    self._settings.temperature_threshold_c,
+                ),
+            ),
+            (
+                "humidity",
+                "%/min",
+                *minutes_to_threshold(
+                    timestamps,
+                    [reading.humidity_pct for reading in history],
+                    self._settings.humidity_threshold_pct,
+                ),
+            ),
+        ]
+        urgent = min(
+            (item for item in candidates if item[2] is not None),
+            key=lambda item: item[2],
+            default=None,
+        )
+        if urgent is not None:
+            kind, unit, minutes, rate = urgent
+            message = f"{kind.capitalize()} rising +{rate}{unit} -- threshold in ~{minutes} min"
+        elif any(item[3] > 0 for item in candidates):
+            message = "Rising, but not projected to cross a threshold soon"
+        else:
+            message = "Stable or falling"
+        return {
+            "temperature_rate_c_per_minute": candidates[0][3],
+            "humidity_rate_pct_per_minute": candidates[1][3],
+            "threshold_kind": urgent[0] if urgent else None,
+            "minutes_to_threshold": urgent[2] if urgent else None,
+            "message": message,
+        }
 
     @staticmethod
     def _public_test_run(test_run: TestRun) -> dict[str, Any]:

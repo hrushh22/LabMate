@@ -26,6 +26,7 @@ def test_static_demo_contains_complete_b3_prediction_story():
     assert current["state"] == "completed"
     assert current["bench_id"] == "B3"
     assert current["prediction"]["model_status"] == "uncalibrated"
+    assert current["prediction"]["model_name"] == "isolation-forest-numpy"
     assert len(runs) == 1
     assert runs[0]["status"] == "completed"
     assert runs[0]["outcome"] == "passed"
@@ -41,7 +42,10 @@ def test_static_demo_contains_complete_b3_prediction_story():
     values = [point["success_probability"] for point in points]
     minimum = min(values)
     minimum_index = values.index(minimum)
-    assert values[0] >= 0.8
+    # The Isolation Forest scores sensor anomaly only, not pipeline/incident
+    # signal -- the dip comes from the temperature spike itself, not from a
+    # specific downstream event, so this only asserts the shape (a real dip
+    # that recovers), not a fixed starting floor or an exact driving event.
     assert minimum < values[0]
     assert minimum_index > 0
     assert max(values[minimum_index + 1 :]) > minimum
@@ -50,17 +54,18 @@ def test_static_demo_contains_complete_b3_prediction_story():
     event_types = {event["event_type"] for event in events}
     assert {"pipeline_failure", "recovery_started", "recovery_completed", "test_passed"} <= event_types
 
-    failure_time = min(
+    recovery_completed_time = min(
         datetime.fromisoformat(event["timestamp"].replace("Z", "+00:00"))
         for event in events
-        if event["event_type"] == "pipeline_failure"
+        if event["event_type"] == "recovery_completed"
     )
-    first_at_or_after_failure = next(
+    after_recovery = [
         point
         for point in points
-        if datetime.fromisoformat(point["generated_at"].replace("Z", "+00:00")) >= failure_time
-    )
-    assert first_at_or_after_failure["success_probability"] < values[0]
+        if datetime.fromisoformat(point["generated_at"].replace("Z", "+00:00")) >= recovery_completed_time
+    ]
+    assert after_recovery
+    assert min(point["success_probability"] for point in after_recovery) > minimum
 
 
 def test_demo_generator_uses_an_isolated_seed_corpus(monkeypatch, tmp_path):

@@ -5,9 +5,12 @@
 // FastAPI backend at apiBaseUrl; if that call fails, the dashboard
 // automatically falls back to demo mode so a judge never sees a broken
 // page. The in-page toggle overrides this at runtime and remembers the
-// choice in localStorage.
+// choice in localStorage. Defaulted to "live" now that the live backend
+// is the primary path (the manual Demo button is commented out in
+// index.html, not deleted -- the demo data path itself still works as
+// the automatic fallback above).
 window.LABMATE_CONFIG = {
-  mode: "demo", // "demo" or "live"
+  mode: "live", // "demo" or "live"
   apiBaseUrl: "http://localhost:8000",
   demoDataPath: "./demo_data",
   pollIntervalMs: 4000,
