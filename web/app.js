@@ -1349,8 +1349,8 @@ function renderSensorSparkline(readings) {
       <clipPath id="temp-danger-clip"><rect x="0" y="0" width="${width}" height="${Math.max(0, tempCritY).toFixed(1)}"></rect></clipPath>
       <clipPath id="humidity-danger-clip"><rect x="0" y="0" width="${width}" height="${Math.max(0, humidityCritY).toFixed(1)}"></rect></clipPath>
     </defs>
-    <rect x="0" y="0" width="${width}" height="${Math.max(0, tempCritY).toFixed(1)}" fill="var(--red)" opacity="0.08"></rect>
-    <rect x="0" y="0" width="${width}" height="${Math.max(0, humidityCritY).toFixed(1)}" fill="var(--yellow)" opacity="0.08"></rect>
+    <rect class="sensor-danger-zone temp" x="0" y="0" width="${width}" height="${Math.max(0, tempCritY).toFixed(1)}"></rect>
+    <rect class="sensor-danger-zone humidity" x="0" y="0" width="${width}" height="${Math.max(0, humidityCritY).toFixed(1)}"></rect>
     <path d="${humidityPath}" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round"></path>
     <path d="${humidityPath}" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" clip-path="url(#humidity-danger-clip)"></path>
     <path d="${tempPath}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"></path>

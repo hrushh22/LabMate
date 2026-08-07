@@ -23,6 +23,12 @@
   --code-bg: #05080c;
   --point-ring: #d9efff;
   --text-on-accent: #04101c;
+  --chip-overlay-bg: rgba(11, 15, 20, 0.6);
+  /* Same --red/--yellow at the same opacity reads very differently over a
+     near-black chart backdrop versus white -- 8% is a barely-there wash on
+     dark, a loud pink/cream slab on light. Themed separately below instead
+     of sharing one fixed opacity. */
+  --sensor-danger-wash-opacity: 0.08;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", "Inter", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -53,6 +59,8 @@
   --code-bg: #f5f7f9;
   --point-ring: #ffffff;
   --text-on-accent: #ffffff;
+  --chip-overlay-bg: rgba(244, 246, 249, 0.88);
+  --sensor-danger-wash-opacity: 0.045;
 }
 
 * { box-sizing: border-box; }
@@ -716,7 +724,7 @@ footer {
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  background: rgba(11, 15, 20, 0.6);
+  background: var(--chip-overlay-bg);
   padding: 2px 6px;
   border-radius: 4px;
 }
@@ -741,11 +749,15 @@ footer {
   font-size: 1.3rem;
   font-weight: 700;
   color: var(--text);
-  background: rgba(11, 15, 20, 0.6);
+  background: var(--chip-overlay-bg);
   padding: 2px 8px;
   border-radius: 6px;
   line-height: 1.2;
 }
+.sensor-danger-zone { opacity: var(--sensor-danger-wash-opacity); }
+.sensor-danger-zone.temp { fill: var(--red); }
+.sensor-danger-zone.humidity { fill: var(--yellow); }
+
 .trend-arrow { font-size: 1rem; color: var(--muted); }
 .trend-arrow.up { color: var(--green); }
 .trend-arrow.down { color: var(--red); }
