@@ -23,6 +23,13 @@ plain answer, with no incident data dragged in.
 See [`PLAN.md`](PLAN.md) for the full build specification this
 implementation follows.
 
+## Team
+
+- Hrushik Mehta — hrushikmehta22@gmail.com
+- Jusung Han — jusunghan2@gmail.com
+- Amol Dhamane — amol24d@gmail.com
+- Sridhar Gopa — sridhargopa@gmail.com
+
 ## Highlights
 
 - **Correlated incident detection** -- a physical anomaly (temperature/
@@ -88,7 +95,35 @@ simulated/real implementation directly. See
 
 ## Setup
 
+### Prerequisites
+
+LabMate's primary target is a Copilot+ PC running Windows 11 on ARM64. Before
+starting, install:
+
+- [Git for Windows](https://git-scm.com/download/win)
+- [Python 3.12 for Windows ARM64](https://www.python.org/downloads/windows/),
+  with `python` added to `PATH`
+- Windows PowerShell 5.1 or PowerShell 7
+
+No API keys, external services, Arduino, Node.js, or C/C++ build tools are
+required for the default simulated application. Internet access is required
+the first time Python installs the packages in `requirements.txt`.
+
+### Install from scratch
+
+Open PowerShell and run:
+
 ```powershell
+git clone https://github.com/hrushh22/LabMate.git
+cd LabMate
+.\run.ps1
+```
+
+If Windows prevents local scripts from running, enable them only for the
+current PowerShell process and retry setup:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\run.ps1
 ```
 
@@ -458,3 +493,11 @@ one boundary at a time; see `docs/SWAP_GUIDE.md`.
 ## License
 
 [MIT](LICENSE)
+
+## References
+
+- [FastAPI documentation](https://fastapi.tiangolo.com/)
+- [Pydantic documentation](https://docs.pydantic.dev/)
+- [NumPy documentation](https://numpy.org/doc/)
+- [Arduino UNO Q documentation](https://docs.arduino.cc/hardware/uno-q/)
+- [GitHub Pages documentation](https://docs.github.com/pages)
