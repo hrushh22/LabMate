@@ -530,6 +530,7 @@ function fmtTime(iso) {
 }
 
 function render() {
+  renderStatus();
   renderDevices();
   renderPrediction();
   renderBenchHealth();
@@ -1114,6 +1115,16 @@ function renderPrediction() {
     delta,
     windowMinutes: state.prediction.windowMinutes,
   });
+}
+
+function renderStatus() {
+  const s = state.status || {};
+  const backends = s.backends || {};
+  const el = document.getElementById("status-summary");
+  const rows = Object.entries(backends)
+    .map(([k, v]) => `<div class="mini-card"><div class="label">${escapeHtml(k.replace(/_/g, " "))}</div><div class="value">${escapeHtml(v)}</div></div>`)
+    .join("");
+  el.innerHTML = `<div class="mini-card"><div class="label">Service</div><div class="value">${badge(s.status || "unknown")}</div></div>${rows}`;
 }
 
 function renderDevices() {

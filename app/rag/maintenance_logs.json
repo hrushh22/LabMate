@@ -1,194 +1,194 @@
 [
   {
     "log_id": "MAINT-001",
-    "bench_id": "B5",
-    "date": "2026-06-12",
+    "bench_id": "B4",
+    "date": "2025-07-07",
+    "maintenance_type": "firmware_update",
+    "performed_by": "T. Nguyen",
+    "notes": "Applied the latest stable firmware to bench control electronics."
+  },
+  {
+    "log_id": "MAINT-002",
+    "bench_id": "B3",
+    "date": "2026-04-17",
+    "maintenance_type": "filter_cleaning",
+    "performed_by": "L. Martins",
+    "notes": "Cleaned intake air filters and verified airflow."
+  },
+  {
+    "log_id": "MAINT-003",
+    "bench_id": "B4",
+    "date": "2025-07-29",
+    "maintenance_type": "filter_cleaning",
+    "performed_by": "L. Martins",
+    "notes": "Cleaned intake air filters and verified airflow."
+  },
+  {
+    "log_id": "MAINT-004",
+    "bench_id": "B2",
+    "date": "2025-10-15",
+    "maintenance_type": "filter_cleaning",
+    "performed_by": "M. Chen",
+    "notes": "Cleaned intake air filters and verified airflow."
+  },
+  {
+    "log_id": "MAINT-005",
+    "bench_id": "B1",
+    "date": "2025-08-24",
     "maintenance_type": "calibration",
     "performed_by": "J. Okafor",
     "notes": "Performed routine sensor calibration against a certified reference."
   },
   {
-    "log_id": "MAINT-002",
-    "bench_id": "B1",
-    "date": "2025-11-28",
-    "maintenance_type": "cable_replacement",
-    "performed_by": "L. Martins",
-    "notes": "Replaced aging RF cables identified during the annual sweep."
-  },
-  {
-    "log_id": "MAINT-003",
-    "bench_id": "B2",
-    "date": "2026-05-17",
-    "maintenance_type": "psu_load_test",
-    "performed_by": "S. Patel",
-    "notes": "Ran a PSU load test across the full operating range; no anomalies."
-  },
-  {
-    "log_id": "MAINT-004",
-    "bench_id": "B2",
-    "date": "2025-08-09",
-    "maintenance_type": "reference_clock_check",
-    "performed_by": "A. Rao",
-    "notes": "Verified reference clock distribution phase noise within spec."
-  },
-  {
-    "log_id": "MAINT-005",
-    "bench_id": "B1",
-    "date": "2025-10-29",
-    "maintenance_type": "reference_clock_check",
-    "performed_by": "M. Chen",
-    "notes": "Verified reference clock distribution phase noise within spec."
-  },
-  {
     "log_id": "MAINT-006",
-    "bench_id": "B2",
-    "date": "2025-06-22",
-    "maintenance_type": "fan_inspection",
-    "performed_by": "J. Okafor",
-    "notes": "Inspected and cleaned bench cooling fans; verified RPM within spec."
+    "bench_id": "B4",
+    "date": "2025-08-03",
+    "maintenance_type": "firmware_update",
+    "performed_by": "S. Patel",
+    "notes": "Applied the latest stable firmware to bench control electronics."
   },
   {
     "log_id": "MAINT-007",
-    "bench_id": "B5",
-    "date": "2025-12-21",
+    "bench_id": "B4",
+    "date": "2025-10-18",
     "maintenance_type": "firmware_update",
     "performed_by": "L. Martins",
     "notes": "Applied the latest stable firmware to bench control electronics."
   },
   {
     "log_id": "MAINT-008",
-    "bench_id": "B3",
-    "date": "2025-06-19",
+    "bench_id": "B4",
+    "date": "2025-07-12",
     "maintenance_type": "reference_clock_check",
-    "performed_by": "T. Nguyen",
+    "performed_by": "L. Martins",
     "notes": "Verified reference clock distribution phase noise within spec."
   },
   {
     "log_id": "MAINT-009",
-    "bench_id": "B3",
-    "date": "2025-11-30",
-    "maintenance_type": "filter_cleaning",
-    "performed_by": "A. Rao",
-    "notes": "Cleaned intake air filters and verified airflow."
+    "bench_id": "B4",
+    "date": "2026-06-12",
+    "maintenance_type": "fan_inspection",
+    "performed_by": "J. Okafor",
+    "notes": "Inspected and cleaned bench cooling fans; verified RPM within spec."
   },
   {
     "log_id": "MAINT-010",
-    "bench_id": "B3",
-    "date": "2025-08-03",
-    "maintenance_type": "psu_load_test",
-    "performed_by": "J. Okafor",
-    "notes": "Ran a PSU load test across the full operating range; no anomalies."
+    "bench_id": "B1",
+    "date": "2025-07-17",
+    "maintenance_type": "firmware_update",
+    "performed_by": "M. Chen",
+    "notes": "Applied the latest stable firmware to bench control electronics."
   },
   {
     "log_id": "MAINT-011",
-    "bench_id": "B4",
-    "date": "2026-06-16",
-    "maintenance_type": "connector_torque_check",
-    "performed_by": "S. Patel",
-    "notes": "Verified connector torque specs on all DUT interfaces."
+    "bench_id": "B3",
+    "date": "2026-03-23",
+    "maintenance_type": "fan_inspection",
+    "performed_by": "A. Rao",
+    "notes": "Inspected and cleaned bench cooling fans; verified RPM within spec."
   },
   {
     "log_id": "MAINT-012",
-    "bench_id": "B3",
-    "date": "2025-09-04",
-    "maintenance_type": "connector_torque_check",
-    "performed_by": "S. Patel",
-    "notes": "Verified connector torque specs on all DUT interfaces."
+    "bench_id": "B4",
+    "date": "2026-02-21",
+    "maintenance_type": "cable_replacement",
+    "performed_by": "T. Nguyen",
+    "notes": "Replaced aging RF cables identified during the annual sweep."
   },
   {
     "log_id": "MAINT-013",
     "bench_id": "B3",
-    "date": "2026-02-21",
+    "date": "2025-09-01",
     "maintenance_type": "reference_clock_check",
-    "performed_by": "J. Okafor",
+    "performed_by": "L. Martins",
     "notes": "Verified reference clock distribution phase noise within spec."
   },
   {
     "log_id": "MAINT-014",
     "bench_id": "B4",
-    "date": "2025-07-11",
-    "maintenance_type": "calibration",
+    "date": "2025-07-17",
+    "maintenance_type": "connector_torque_check",
     "performed_by": "S. Patel",
-    "notes": "Performed routine sensor calibration against a certified reference."
+    "notes": "Verified connector torque specs on all DUT interfaces."
   },
   {
     "log_id": "MAINT-015",
-    "bench_id": "B5",
-    "date": "2025-10-29",
-    "maintenance_type": "cable_replacement",
+    "bench_id": "B4",
+    "date": "2025-11-18",
+    "maintenance_type": "psu_load_test",
     "performed_by": "J. Okafor",
-    "notes": "Replaced aging RF cables identified during the annual sweep."
+    "notes": "Ran a PSU load test across the full operating range; no anomalies."
   },
   {
     "log_id": "MAINT-016",
-    "bench_id": "B1",
-    "date": "2025-11-15",
+    "bench_id": "B2",
+    "date": "2025-11-16",
     "maintenance_type": "calibration",
-    "performed_by": "T. Nguyen",
+    "performed_by": "S. Patel",
     "notes": "Performed routine sensor calibration against a certified reference."
   },
   {
     "log_id": "MAINT-017",
     "bench_id": "B3",
-    "date": "2026-01-15",
-    "maintenance_type": "firmware_update",
-    "performed_by": "L. Martins",
-    "notes": "Applied the latest stable firmware to bench control electronics."
+    "date": "2026-05-06",
+    "maintenance_type": "reference_clock_check",
+    "performed_by": "S. Patel",
+    "notes": "Verified reference clock distribution phase noise within spec."
   },
   {
     "log_id": "MAINT-018",
-    "bench_id": "B2",
-    "date": "2026-05-20",
-    "maintenance_type": "connector_torque_check",
-    "performed_by": "S. Patel",
-    "notes": "Verified connector torque specs on all DUT interfaces."
+    "bench_id": "B4",
+    "date": "2025-07-16",
+    "maintenance_type": "fan_inspection",
+    "performed_by": "J. Okafor",
+    "notes": "Inspected and cleaned bench cooling fans; verified RPM within spec."
   },
   {
     "log_id": "MAINT-019",
-    "bench_id": "B4",
-    "date": "2025-06-22",
-    "maintenance_type": "psu_load_test",
-    "performed_by": "T. Nguyen",
-    "notes": "Ran a PSU load test across the full operating range; no anomalies."
+    "bench_id": "B3",
+    "date": "2025-07-30",
+    "maintenance_type": "firmware_update",
+    "performed_by": "S. Patel",
+    "notes": "Applied the latest stable firmware to bench control electronics."
   },
   {
     "log_id": "MAINT-020",
     "bench_id": "B5",
-    "date": "2026-01-09",
-    "maintenance_type": "psu_load_test",
-    "performed_by": "J. Okafor",
-    "notes": "Ran a PSU load test across the full operating range; no anomalies."
+    "date": "2026-01-23",
+    "maintenance_type": "fan_inspection",
+    "performed_by": "S. Patel",
+    "notes": "Inspected and cleaned bench cooling fans; verified RPM within spec."
   },
   {
     "log_id": "MAINT-021",
-    "bench_id": "B1",
-    "date": "2026-05-10",
+    "bench_id": "B2",
+    "date": "2026-02-21",
     "maintenance_type": "fan_inspection",
-    "performed_by": "T. Nguyen",
+    "performed_by": "J. Okafor",
     "notes": "Inspected and cleaned bench cooling fans; verified RPM within spec."
   },
   {
     "log_id": "MAINT-022",
-    "bench_id": "B3",
-    "date": "2026-02-18",
-    "maintenance_type": "connector_torque_check",
-    "performed_by": "T. Nguyen",
-    "notes": "Verified connector torque specs on all DUT interfaces."
-  },
-  {
-    "log_id": "MAINT-023",
-    "bench_id": "B1",
-    "date": "2025-08-13",
-    "maintenance_type": "cable_replacement",
-    "performed_by": "L. Martins",
-    "notes": "Replaced aging RF cables identified during the annual sweep."
-  },
-  {
-    "log_id": "MAINT-024",
-    "bench_id": "B1",
-    "date": "2025-08-04",
+    "bench_id": "B4",
+    "date": "2026-06-25",
     "maintenance_type": "reference_clock_check",
     "performed_by": "A. Rao",
     "notes": "Verified reference clock distribution phase noise within spec."
+  },
+  {
+    "log_id": "MAINT-023",
+    "bench_id": "B3",
+    "date": "2026-03-09",
+    "maintenance_type": "filter_cleaning",
+    "performed_by": "M. Chen",
+    "notes": "Cleaned intake air filters and verified airflow."
+  },
+  {
+    "log_id": "MAINT-024",
+    "bench_id": "B4",
+    "date": "2026-05-24",
+    "maintenance_type": "firmware_update",
+    "performed_by": "S. Patel",
+    "notes": "Applied the latest stable firmware to bench control electronics."
   }
 ]

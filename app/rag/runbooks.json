@@ -302,327 +302,6 @@
   },
   {
     "runbook_id": "RB-013",
-    "title": "Diagnosing humidity warning no digital failure",
-    "category": "environment",
-    "applies_to_tags": [
-      "humidity",
-      "warning",
-      "threshold",
-      "no-digital-failure"
-    ],
-    "symptoms": [
-      "Bench humidity sensor reading exceeds the warning threshold",
-      "No digital failure observed yet on the affected bench"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: humidity trend reviewed against the warning threshold: the reading exceeded threshold with no corresponding pipeline or digital failure logged, consistent with early-stage environmental drift rather than a hardware or software fault.",
-      "Likely root cause if confirmed: Local humidity buildup from a partially blocked bench exhaust vent, not yet severe enough to affect pipeline execution"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Bench exhaust vent cleared; humidity returned below the warning threshold within the hour.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Bench-local humidity trend added to the daily automated health check."
-  },
-  {
-    "runbook_id": "RB-014",
-    "title": "Diagnosing humidity warning hvac drift no digital failure",
-    "category": "environment",
-    "applies_to_tags": [
-      "humidity",
-      "warning",
-      "threshold",
-      "no-digital-failure",
-      "hvac"
-    ],
-    "symptoms": [
-      "Bench humidity sensor reading exceeds the warning threshold",
-      "No digital failure observed yet; lab-wide HVAC dew point trending upward"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: facilities hvac telemetry showed a gradual dew-point rise correlated with the bench reading, with no corresponding digital failure, pointing at lab-wide hvac drift rather than a bench-local fault.",
-      "Likely root cause if confirmed: Lab HVAC dehumidification drifting out of spec, raising bench humidity gradually with no digital failure yet"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "HVAC dehumidification setpoint corrected; bench humidity returned below the warning threshold.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Lab-wide dew point added to the daily automated health check alongside bench-local humidity."
-  },
-  {
-    "runbook_id": "RB-015",
-    "title": "Diagnosing humidity warning dehumidifier degrading no digital failure",
-    "category": "environment",
-    "applies_to_tags": [
-      "humidity",
-      "warning",
-      "threshold",
-      "no-digital-failure",
-      "dehumidifier"
-    ],
-    "symptoms": [
-      "Bench humidity sensor reading exceeds the warning threshold",
-      "No digital failure observed yet; dehumidifier runtime longer than baseline"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: dehumidifier runtime logs showed longer cycles for the same humidity reduction versus baseline, with no digital failure logged, consistent with a unit nearing end of service life rather than a sudden failure.",
-      "Likely root cause if confirmed: Bench-local dehumidifier unit degrading, gradually losing capacity ahead of a full outage"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Dehumidifier unit serviced; humidity returned below the warning threshold within the hour.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Dehumidifier runtime trend added to the monthly maintenance review."
-  },
-  {
-    "runbook_id": "RB-016",
-    "title": "Diagnosing humidity warning door propped no digital failure",
-    "category": "environment",
-    "applies_to_tags": [
-      "humidity",
-      "warning",
-      "threshold",
-      "no-digital-failure",
-      "facilities"
-    ],
-    "symptoms": [
-      "Bench humidity sensor reading exceeds the warning threshold",
-      "No digital failure observed yet; a brief door-open window preceded the reading"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: facilities badge log correlated a brief door-open window with the humidity rise; climate control recovered on its own shortly after, with no digital failure logged during the window.",
-      "Likely root cause if confirmed: Lab door propped open briefly, letting ambient humidity into the room before climate control recovered"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Door closed; humidity returned below the warning threshold once climate control re-stabilized.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Door-open duration alert threshold lowered."
-  },
-  {
-    "runbook_id": "RB-017",
-    "title": "Diagnosing humidity critical no digital failure",
-    "category": "environment",
-    "applies_to_tags": [
-      "humidity",
-      "critical",
-      "threshold",
-      "no-digital-failure"
-    ],
-    "symptoms": [
-      "Bench humidity sensor reading exceeds the critical threshold on its own",
-      "No digital failure observed; the physical reading alone is in the critical range"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: reading confirmed sustained above the critical humidity level across consecutive samples with no corresponding digital failure, distinguishing this from a correlated physical+digital incident and pointing at a local ventilation fault.",
-      "Likely root cause if confirmed: Bench-local ventilation fan failure allowed humidity to climb into the critical range even though no pipeline or digital failure had occurred"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Bench-local ventilation fan replaced; humidity returned below the critical threshold within 20 minutes.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Bench-local ventilation fans added to the weekly critical-humidity watchlist."
-  },
-  {
-    "runbook_id": "RB-018",
-    "title": "Diagnosing humidity critical dehumidifier outage no digital failure",
-    "category": "environment",
-    "applies_to_tags": [
-      "humidity",
-      "critical",
-      "threshold",
-      "no-digital-failure",
-      "dehumidifier"
-    ],
-    "symptoms": [
-      "Bench humidity sensor reading exceeds the critical threshold on its own",
-      "No digital failure observed; dehumidifier unit found powered off"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: dehumidifier unit found powered off during the incident window with no corresponding digital failure, isolating the cause to the outage rather than a correlated hardware/software fault.",
-      "Likely root cause if confirmed: Bench-local dehumidifier unit outage allowed humidity to climb into the critical range with no digital failure"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Dehumidifier unit power restored and verified; humidity returned below the critical threshold.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Dehumidifier power state added to the bench health check."
-  },
-  {
-    "runbook_id": "RB-019",
-    "title": "Diagnosing humidity critical hvac compressor no digital failure",
-    "category": "environment",
-    "applies_to_tags": [
-      "humidity",
-      "critical",
-      "threshold",
-      "no-digital-failure",
-      "hvac"
-    ],
-    "symptoms": [
-      "Bench humidity sensor reading exceeds the critical threshold on its own",
-      "No digital failure observed; facilities HVAC alarm logged a compressor fault around the same time"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: facilities hvac alarm log showed a compressor fault at the same time as the critical reading, with no corresponding digital failure, confirming a lab-wide environmental cause rather than a bench-local one.",
-      "Likely root cause if confirmed: Lab HVAC compressor fault caused a sharp humidity rise into the critical range independent of any bench-local hardware or software fault"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "HVAC compressor serviced by facilities; humidity returned below the critical threshold once cooling/dehumidification resumed.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "HVAC compressor fault alarm wired directly into the bench health dashboard."
-  },
-  {
-    "runbook_id": "RB-020",
-    "title": "Diagnosing humidity critical extended door open no digital failure",
-    "category": "environment",
-    "applies_to_tags": [
-      "humidity",
-      "critical",
-      "threshold",
-      "no-digital-failure",
-      "facilities"
-    ],
-    "symptoms": [
-      "Bench humidity sensor reading exceeds the critical threshold on its own",
-      "No digital failure observed; facilities badge log shows an extended door-open period"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: facilities badge log showed the door held open well past the normal access window, with humidity climbing steadily throughout and no digital failure logged, pointing squarely at the extended exposure rather than a hardware fault.",
-      "Likely root cause if confirmed: Lab door left open for an extended period let humidity climb into the critical range before climate control could recover, with no digital failure occurring"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Door closed and climate control allowed to recover; humidity returned below the critical threshold within 40 minutes.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Door-open duration alarm added specifically for extended (over 15 minute) openings."
-  },
-  {
-    "runbook_id": "RB-021",
-    "title": "Diagnosing temperature warning fan wear no digital failure",
-    "category": "environment",
-    "applies_to_tags": [
-      "temperature",
-      "warning",
-      "threshold",
-      "no-digital-failure"
-    ],
-    "symptoms": [
-      "Bench temperature sensor reading exceeds the warning threshold",
-      "No digital failure observed yet on the affected bench"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: temperature trend reviewed against the warning threshold: reading exceeded threshold with no corresponding pipeline or digital failure logged, consistent with early-stage fan wear rather than a full fan failure or software fault.",
-      "Likely root cause if confirmed: Early-stage cooling fan bearing wear raising bench temperature gradually, not yet severe enough to affect pipeline execution"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Fan bearing lubricated and RPM verified back within spec; temperature returned below the warning threshold within 30 minutes.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Fan RPM trend added to the daily automated health check."
-  },
-  {
-    "runbook_id": "RB-022",
-    "title": "Diagnosing temperature warning ambient no digital failure",
-    "category": "environment",
-    "applies_to_tags": [
-      "temperature",
-      "warning",
-      "threshold",
-      "no-digital-failure",
-      "ambient"
-    ],
-    "symptoms": [
-      "Bench temperature sensor reading exceeds the warning threshold",
-      "Other benches in the same lab zone also trending warm"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: cross-checked against neighboring bench temperature trends: a shared upward trend across the zone with no corresponding digital failure pointed at ambient conditions rather than a bench-local fault.",
-      "Likely root cause if confirmed: Unusually warm ambient conditions in the lab raised bench temperature without any bench-local hardware fault"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Lab HVAC setpoint adjusted; temperature returned below the warning threshold within the hour.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Zone-wide ambient temperature check added before flagging a bench-local fault."
-  },
-  {
-    "runbook_id": "RB-023",
-    "title": "Diagnosing temperature warning airflow no digital failure",
-    "category": "environment",
-    "applies_to_tags": [
-      "temperature",
-      "warning",
-      "threshold",
-      "no-digital-failure",
-      "airflow"
-    ],
-    "symptoms": [
-      "Bench temperature sensor reading exceeds the warning threshold",
-      "No digital failure observed yet; intake airflow visibly reduced"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: airflow measurement showed a moderate reduction versus baseline, not yet severe enough to have caused a digital failure, distinguishing this from a full thermal-throttling incident.",
-      "Likely root cause if confirmed: Partially restricted intake airflow raising bench temperature before any pipeline was affected"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Intake path cleared of debris; airflow and temperature returned to baseline.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Intake airflow spot-check added to the weekly bench walkthrough."
-  },
-  {
-    "runbook_id": "RB-024",
-    "title": "Diagnosing temperature warning sensor drift no digital failure",
-    "category": "environment",
-    "applies_to_tags": [
-      "temperature",
-      "warning",
-      "threshold",
-      "no-digital-failure",
-      "sensor-drift"
-    ],
-    "symptoms": [
-      "Bench temperature sensor reading exceeds the warning threshold",
-      "Reading inconsistent with a handheld reference measurement"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: cross-checked the flagged reading against a handheld reference meter; the reference reading was within normal range, isolating the cause to sensor drift rather than an actual thermal event.",
-      "Likely root cause if confirmed: Temperature sensor calibration drift causing an artificially high reading with no corresponding real thermal issue"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Sensor recalibrated against the reference meter; readings returned to expected accuracy.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Sensor cross-validation added to the monthly calibration routine."
-  },
-  {
-    "runbook_id": "RB-025",
     "title": "Diagnosing lab door left open",
     "category": "environment",
     "applies_to_tags": [
@@ -647,7 +326,7 @@
     "preventive_action": "Door-open alarm added to the lab access system."
   },
   {
-    "runbook_id": "RB-026",
+    "runbook_id": "RB-014",
     "title": "Diagnosing pipeline timeout",
     "category": "ci_cd",
     "applies_to_tags": [
@@ -671,7 +350,7 @@
     "preventive_action": "Per-stage timeout added so slow stages fail fast instead of hanging."
   },
   {
-    "runbook_id": "RB-027",
+    "runbook_id": "RB-015",
     "title": "Diagnosing agent crash",
     "category": "ci_cd",
     "applies_to_tags": [
@@ -695,7 +374,7 @@
     "preventive_action": "Memory usage alerting added to CI agent hosts."
   },
   {
-    "runbook_id": "RB-028",
+    "runbook_id": "RB-016",
     "title": "Diagnosing build failure",
     "category": "ci_cd",
     "applies_to_tags": [
@@ -719,7 +398,7 @@
     "preventive_action": "Lockfile drift check added as a pre-merge gate."
   },
   {
-    "runbook_id": "RB-029",
+    "runbook_id": "RB-017",
     "title": "Diagnosing storage exhaustion",
     "category": "ci_cd",
     "applies_to_tags": [
@@ -743,7 +422,7 @@
     "preventive_action": "Automatic cache eviction policy added (14-day TTL)."
   },
   {
-    "runbook_id": "RB-030",
+    "runbook_id": "RB-018",
     "title": "Diagnosing docker failure",
     "category": "ci_cd",
     "applies_to_tags": [
@@ -767,132 +446,7 @@
     "preventive_action": "Periodic layer-cache integrity check added to runner maintenance."
   },
   {
-    "runbook_id": "RB-031",
-    "title": "Diagnosing pipeline failure no physical anomaly",
-    "category": "ci_cd",
-    "applies_to_tags": [
-      "pipeline",
-      "failure",
-      "no-physical-anomaly"
-    ],
-    "symptoms": [
-      "Pipeline reported a failure event",
-      "No physical anomaly observed on the bench at the time of the failure"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: physical sensor readings at the time of failure were entirely within normal range, ruling out an environmental cause; log inspection traced the failure to a non-deterministic fixture race condition.",
-      "Likely root cause if confirmed: Test assertion failure caused by a flaky upstream test fixture, unrelated to bench environmental conditions"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Flaky fixture stabilized with a deterministic setup/teardown fix; pipeline rerun passed.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Flaky-test quarantine added to CI so a single non-deterministic fixture failure doesn't block the pipeline."
-  },
-  {
-    "runbook_id": "RB-032",
-    "title": "Diagnosing pipeline timeout no physical anomaly",
-    "category": "ci_cd",
-    "applies_to_tags": [
-      "pipeline",
-      "timeout",
-      "no-physical-anomaly"
-    ],
-    "symptoms": [
-      "Pipeline reported a timeout event",
-      "No physical anomaly observed on the bench at the time of the timeout"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: physical sensor readings at the time of the timeout were entirely within normal range, ruling out an environmental or thermal cause; stage timing showed the artifact-fetch stage abnormally slow, consistent with an upstream dependency issue.",
-      "Likely root cause if confirmed: Upstream dependency service degraded, slowing the pipeline past its timeout with no bench-local physical cause"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Pipeline rerun once the upstream dependency service recovered.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Per-stage timeout added so a slow upstream dependency fails fast instead of hanging the whole pipeline."
-  },
-  {
-    "runbook_id": "RB-033",
-    "title": "Diagnosing pipeline error no physical anomaly",
-    "category": "ci_cd",
-    "applies_to_tags": [
-      "pipeline",
-      "error",
-      "no-physical-anomaly"
-    ],
-    "symptoms": [
-      "Pipeline reported an error event",
-      "No physical anomaly observed on the bench at the time of the error"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: physical sensor readings at the time of the error were entirely within normal range; stack trace pointed to an unhandled exception in the harness's input-parsing path.",
-      "Likely root cause if confirmed: Unhandled exception in test harness code triggered by an edge-case input, unrelated to bench environmental conditions"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Input-parsing edge case fixed in the test harness; pipeline rerun passed.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Fuzz-style edge-case tests added for the harness's input parser."
-  },
-  {
-    "runbook_id": "RB-034",
-    "title": "Diagnosing pipeline crash no physical anomaly",
-    "category": "ci_cd",
-    "applies_to_tags": [
-      "pipeline",
-      "crash",
-      "no-physical-anomaly"
-    ],
-    "symptoms": [
-      "Pipeline reported a crash event",
-      "No physical anomaly observed on the bench at the time of the crash"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: physical sensor readings at the time of the crash were entirely within normal range; ci host syslog showed an oom-killer event matching the crash timestamp.",
-      "Likely root cause if confirmed: Test agent process crashed due to an out-of-memory condition on the CI host, unrelated to bench environmental conditions"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Job resource limits reduced; CI agent host memory increased.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Memory usage alerting added to the CI agent host."
-  },
-  {
-    "runbook_id": "RB-035",
-    "title": "Diagnosing pipeline build failure no physical anomaly",
-    "category": "ci_cd",
-    "applies_to_tags": [
-      "pipeline",
-      "build-failure",
-      "no-physical-anomaly"
-    ],
-    "symptoms": [
-      "Pipeline reported a build failure event",
-      "No physical anomaly observed on the bench at the time of the failure"
-    ],
-    "diagnostic_steps": [
-      "Confirm the anomaly is reproducible: re-check the latest sensor reading and log tail for the affected bench.",
-      "Look for: physical sensor readings at the time of the build failure were entirely within normal range; diffing the lockfile against the last green build isolated the bumped dependency.",
-      "Likely root cause if confirmed: Unpinned transitive dependency introduced a breaking change, unrelated to bench environmental conditions"
-    ],
-    "recovery_playbook": [
-      "Pause the affected pipeline.",
-      "Dependency pinned to the last known-good version; pipeline rerun passed.",
-      "Verify with a rerun before closing the incident."
-    ],
-    "preventive_action": "Lockfile drift check added as a pre-merge gate."
-  },
-  {
-    "runbook_id": "RB-036",
+    "runbook_id": "RB-019",
     "title": "Diagnosing instrument comm loss",
     "category": "test_infra",
     "applies_to_tags": [
@@ -917,7 +471,7 @@
     "preventive_action": "Shielded hub standardized across all instrument racks."
   },
   {
-    "runbook_id": "RB-037",
+    "runbook_id": "RB-020",
     "title": "Diagnosing ads job failure",
     "category": "test_infra",
     "applies_to_tags": [
@@ -941,7 +495,7 @@
     "preventive_action": "Macro deprecation lint added to the ADS template review."
   },
   {
-    "runbook_id": "RB-038",
+    "runbook_id": "RB-021",
     "title": "Diagnosing simulation crash",
     "category": "test_infra",
     "applies_to_tags": [
@@ -965,7 +519,7 @@
     "preventive_action": "Sweep size capped in the job template until the vendor fix ships."
   },
   {
-    "runbook_id": "RB-039",
+    "runbook_id": "RB-022",
     "title": "Diagnosing data corruption",
     "category": "test_infra",
     "applies_to_tags": [
@@ -989,7 +543,7 @@
     "preventive_action": "Write-then-verify checksum step added to the data pipeline."
   },
   {
-    "runbook_id": "RB-040",
+    "runbook_id": "RB-023",
     "title": "Diagnosing configuration mismatch",
     "category": "software",
     "applies_to_tags": [
@@ -1013,7 +567,7 @@
     "preventive_action": "Config sync now alerts on failure instead of swallowing errors."
   },
   {
-    "runbook_id": "RB-041",
+    "runbook_id": "RB-024",
     "title": "Diagnosing driver incompatibility",
     "category": "software",
     "applies_to_tags": [
@@ -1037,7 +591,7 @@
     "preventive_action": "Patch staging environment added before lab-wide OS updates."
   },
   {
-    "runbook_id": "RB-042",
+    "runbook_id": "RB-025",
     "title": "Diagnosing broken dependency",
     "category": "software",
     "applies_to_tags": [
@@ -1061,7 +615,7 @@
     "preventive_action": "Shared library updates now require a compatibility test pass first."
   },
   {
-    "runbook_id": "RB-043",
+    "runbook_id": "RB-026",
     "title": "Diagnosing invalid firmware deployment",
     "category": "software",
     "applies_to_tags": [
@@ -1085,7 +639,7 @@
     "preventive_action": "Firmware deploy script now checks hardware revision before flashing."
   },
   {
-    "runbook_id": "RB-044",
+    "runbook_id": "RB-027",
     "title": "Diagnosing pa thermal runaway",
     "category": "rf_lab",
     "applies_to_tags": [
@@ -1110,7 +664,7 @@
     "preventive_action": "SOA check added to the characterization job's pre-flight validation."
   },
   {
-    "runbook_id": "RB-045",
+    "runbook_id": "RB-028",
     "title": "Diagnosing vsa vsg comm failure",
     "category": "rf_lab",
     "applies_to_tags": [
@@ -1136,7 +690,7 @@
     "preventive_action": "Trigger cable added to the annual cable replacement schedule."
   },
   {
-    "runbook_id": "RB-046",
+    "runbook_id": "RB-029",
     "title": "Diagnosing calibration drift",
     "category": "rf_lab",
     "applies_to_tags": [
@@ -1161,7 +715,7 @@
     "preventive_action": "Cal-check standard measurement automated before every measurement session."
   },
   {
-    "runbook_id": "RB-047",
+    "runbook_id": "RB-030",
     "title": "Diagnosing load pull setup failure",
     "category": "rf_lab",
     "applies_to_tags": [
@@ -1186,7 +740,7 @@
     "preventive_action": "Tuner self-test added before every load-pull session."
   },
   {
-    "runbook_id": "RB-048",
+    "runbook_id": "RB-031",
     "title": "Diagnosing dpd training job crash",
     "category": "rf_lab",
     "applies_to_tags": [
@@ -1210,7 +764,7 @@
     "preventive_action": "Transient guard added to the DPD capture trigger logic."
   },
   {
-    "runbook_id": "RB-049",
+    "runbook_id": "RB-032",
     "title": "Diagnosing measurement sync failure",
     "category": "rf_lab",
     "applies_to_tags": [
