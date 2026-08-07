@@ -1958,7 +1958,14 @@ function chatPendingMarkup(pending) {
 async function actionSubmitChat() {
   const input = document.getElementById("chat-input");
   const question = input.value.trim();
-  if (!question || !state.chatIncidentId) return;
+  if (!question) return;
+  if (!state.chatIncidentId) {
+    // Silently no-op-ing here reads as a broken/dead button -- there's
+    // nothing subtle happening, so say so instead of leaving the click
+    // unexplained.
+    showBanner("No active incident to ask about yet -- inject an anomaly to start a conversation.", true);
+    return;
+  }
   const sendBtn = document.getElementById("chat-send-btn");
   sendBtn.disabled = true;
   const attachment = state.chatAttachment;
