@@ -11,10 +11,8 @@ __pycache__/
 app/store/labmate.db
 app/rag/faiss_index.npz
 app/rag/faiss_index.meta.json
-# Generated locally from the reviewed synthetic records. scikit-learn model
-# persistence is version-sensitive, so setup retrains it for the active env.
-app/models/test_success_logistic.joblib
-app/models/test_success_logistic.metadata.json
+# The reviewed prediction model and matching metadata are intentionally
+# versioned with the training records. Setup may retrain them for its env.
 
 # Editor / OS
 .vscode/

@@ -1,0 +1,73 @@
+{
+  "fail_count": 189,
+  "feature_names": [
+    "temperature_c",
+    "humidity_pct",
+    "motion_flag",
+    "temperature_margin_c",
+    "humidity_margin_pct",
+    "temperature_slope_c_per_minute",
+    "recent_failure_flag",
+    "recent_timeout_flag",
+    "open_incident_count",
+    "highest_open_severity",
+    "bench_health_fraction",
+    "sensor_age_seconds"
+  ],
+  "feature_schema_version": "test-success-features-v1",
+  "model_name": "logistic-regression",
+  "model_status": "synthetic_only",
+  "model_version": "logistic-regression-v1",
+  "pass_count": 611,
+  "scikit_learn_version": "1.7.2",
+  "trained_at": "2025-04-10T21:10:00+00:00",
+  "training_sample_count": 800,
+  "training_source": [
+    "synthetic"
+  ],
+  "validation_metrics": {
+    "average_precision": 0.926922,
+    "brier_score": 0.132497,
+    "log_loss": 0.416559,
+    "reliability_bins": [
+      {
+        "mean_estimate": 0.125042,
+        "observed_pass_rate": 0.0,
+        "range_lower": 0.0,
+        "range_upper": 0.2,
+        "sample_count": 4
+      },
+      {
+        "mean_estimate": 0.332014,
+        "observed_pass_rate": 0.444444,
+        "range_lower": 0.2,
+        "range_upper": 0.4,
+        "sample_count": 9
+      },
+      {
+        "mean_estimate": 0.514141,
+        "observed_pass_rate": 0.52,
+        "range_lower": 0.4,
+        "range_upper": 0.6,
+        "sample_count": 25
+      },
+      {
+        "mean_estimate": 0.737571,
+        "observed_pass_rate": 0.642857,
+        "range_lower": 0.6,
+        "range_upper": 0.8,
+        "sample_count": 28
+      },
+      {
+        "mean_estimate": 0.912209,
+        "observed_pass_rate": 0.93617,
+        "range_lower": 0.8,
+        "range_upper": 1.0,
+        "sample_count": 94
+      }
+    ],
+    "roc_auc": 0.8196
+  },
+  "validation_sample_count": 160,
+  "validation_strategy": "newest_20_percent_by_completed_at"
+}
