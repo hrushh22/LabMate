@@ -16,6 +16,7 @@ import itertools
 import json
 import logging
 import threading
+import time
 from typing import Callable
 
 logger = logging.getLogger("labmate.arduino")
@@ -29,6 +30,13 @@ _cmd_counter = itertools.count(1)
 # change; a few missed cycles is normal jitter, but silence past this is a
 # genuine disconnect.
 _STALE_AFTER_SECONDS = 8.0
+
+# A brief USB/serial hiccup (the board resetting, a driver blip) can leave
+# the open pyserial handle permanently broken on Windows even though the
+# device re-enumerates fine -- every subsequent read/write raises the same
+# error forever until something reopens the port. Rate-limited so a
+# genuinely unplugged/missing device doesn't get hammered with retries.
+_RECONNECT_COOLDOWN_SECONDS = 3.0
 
 
 def get_connection(port: str, baud_rate: int) -> "ArduinoConnection":
@@ -52,13 +60,39 @@ class ArduinoConnection:
 
     def __init__(self, port: str, baud_rate: int) -> None:
         import serial  # type: ignore[import-untyped]
+        self._serial_module = serial
+        self._port = port
+        self._baud_rate = baud_rate
         self._serial = serial.Serial(port, baud_rate, timeout=1)
         self._lock = threading.Lock()
         self._sensor_callbacks: list[Callable[[dict], None]] = []
         # pending ack futures: command_id -> threading.Event + result slot
         self._pending: dict[str, dict] = {}
         self._last_frame_monotonic: float | None = None
+        self._last_reconnect_attempt: float | None = None
         logger.info("arduino_connection opened port=%s baud=%d", port, baud_rate)
+
+    def _reconnect(self) -> bool:
+        """Close and reopen the serial handle after a read/write failure.
+        Returns True if a fresh handle was opened (not proof it's healthy
+        yet -- the caller's next read/write is what actually confirms
+        that), False if skipped by the cooldown or the reopen itself
+        failed (e.g. the device really is gone)."""
+        now = time.monotonic()
+        if self._last_reconnect_attempt is not None and (now - self._last_reconnect_attempt) < _RECONNECT_COOLDOWN_SECONDS:
+            return False
+        self._last_reconnect_attempt = now
+        try:
+            self._serial.close()
+        except Exception:
+            pass  # already broken in whatever way got us here; nothing to salvage
+        try:
+            self._serial = self._serial_module.Serial(self._port, self._baud_rate, timeout=1)
+            logger.info("arduino_connection reconnected port=%s baud=%d", self._port, self._baud_rate)
+            return True
+        except Exception as exc:
+            logger.warning("arduino_connection reconnect failed: %s", exc)
+            return False
 
     # -- registration -------------------------------------------------------
 
@@ -85,19 +119,23 @@ class ArduinoConnection:
     def drain(self) -> None:
         """Read all available bytes, parse complete JSON lines, dispatch."""
         with self._lock:
-            while self._serial.in_waiting:
-                raw = self._serial.readline()
-                if not raw:
-                    continue
-                line = raw.decode("utf-8", errors="ignore").strip()
-                if not line:
-                    continue
-                try:
-                    frame = json.loads(line)
-                except json.JSONDecodeError:
-                    logger.debug("arduino non-json line: %r", line)
-                    continue
-                self._dispatch(frame)
+            try:
+                while self._serial.in_waiting:
+                    raw = self._serial.readline()
+                    if not raw:
+                        continue
+                    line = raw.decode("utf-8", errors="ignore").strip()
+                    if not line:
+                        continue
+                    try:
+                        frame = json.loads(line)
+                    except json.JSONDecodeError:
+                        logger.debug("arduino non-json line: %r", line)
+                        continue
+                    self._dispatch(frame)
+            except Exception as exc:
+                logger.warning("arduino_connection read error (%s) -- attempting reconnect", exc)
+                self._reconnect()
 
     def _dispatch(self, frame: dict) -> None:
         self._last_frame_monotonic = __import__("time").monotonic()
@@ -137,7 +175,19 @@ class ArduinoConnection:
 
         line = json.dumps(payload, separators=(",", ":")) + "\n"
         with self._lock:
-            self._serial.write(line.encode("utf-8"))
+            try:
+                self._serial.write(line.encode("utf-8"))
+            except Exception as exc:
+                logger.warning("arduino_connection write error (%s) -- attempting reconnect", exc)
+                if not self._reconnect():
+                    self._pending.pop(command_id, None)
+                    return {"status": "error", "command_id": command_id, "error": str(exc)}
+                try:
+                    self._serial.write(line.encode("utf-8"))
+                except Exception as retry_exc:
+                    logger.warning("arduino_connection write retry failed: %s", retry_exc)
+                    self._pending.pop(command_id, None)
+                    return {"status": "error", "command_id": command_id, "error": str(retry_exc)}
 
         # drain inbound while waiting for ack
         deadline = __import__("time").monotonic() + timeout
