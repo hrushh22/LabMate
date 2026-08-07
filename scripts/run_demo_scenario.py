@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 from app.config import Settings
 from app.orchestrator import Orchestrator
 from app.services.demo_service import DemoService
+from scripts.train_prediction_model import train as train_prediction_model
 
 DEMO_DATA_DIR = ROOT / "web" / "demo_data"
 
@@ -105,11 +106,20 @@ def main() -> None:
         # can never mutate the checked-in app/rag/seed_incidents.json.
         isolated_seed_path = Path(tmp) / "seed_incidents.json"
         shutil.copy(ROOT / "app" / "rag" / "seed_incidents.json", isolated_seed_path)
+        prediction_model_path = Path(tmp) / "test_success_logistic.joblib"
+        prediction_metadata_path = Path(tmp) / "test_success_logistic.metadata.json"
+        train_prediction_model(
+            ROOT / "app" / "models" / "test_success_training.json",
+            prediction_model_path,
+            prediction_metadata_path,
+        )
         settings = Settings(
             db_path=str(Path(tmp) / "demo_scenario.db"),
             faiss_index_path=str(Path(tmp) / "demo_scenario_index.npz"),
             seed_incidents_path=str(isolated_seed_path),
             llm_backend="mock",
+            prediction_model_path=str(prediction_model_path),
+            prediction_metadata_path=str(prediction_metadata_path),
         )
         orchestrator = Orchestrator(settings)
         result = DemoService(orchestrator).run_bench_b3_overheating()

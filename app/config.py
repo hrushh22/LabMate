@@ -89,6 +89,11 @@ class Settings(BaseSettings):
     faiss_index_path: str = "app/rag/faiss_index.npz"
     seed_incidents_path: str = "app/rag/seed_incidents.json"
 
+    # --- Test success prediction ---
+    prediction_model_path: str = "app/models/test_success_logistic.joblib"
+    prediction_metadata_path: str = "app/models/test_success_logistic.metadata.json"
+    prediction_training_data_path: str = "app/models/test_success_training.json"
+
     # --- Server ---
     host: str = "0.0.0.0"
     port: int = 8000

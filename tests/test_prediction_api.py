@@ -72,7 +72,7 @@ def test_create_duplicate_and_invalid_test_runs_return_structured_errors(client)
     assert invalid.status_code == 422
 
 
-def test_live_prediction_response_contains_explainable_uncalibrated_estimate(client):
+def test_live_prediction_response_contains_explainable_synthetic_only_estimate(client):
     run = _create_run(client, pipeline_id="4421")
     _inject_reading(client)
 
@@ -87,7 +87,9 @@ def test_live_prediction_response_contains_explainable_uncalibrated_estimate(cli
     assert prediction["test_run_id"] == run["test_run_id"]
     assert prediction["pipeline_id"] == "4421"
     assert 0 <= prediction["success_probability"] <= 1
-    assert prediction["model_status"] == "uncalibrated"
+    assert prediction["model_status"] == "synthetic_only"
+    assert prediction["model_name"] == "logistic-regression"
+    assert prediction["feature_snapshot"]
     assert prediction["contributing_factors"]
 
 
@@ -186,7 +188,9 @@ def test_history_is_chronological_window_validated_and_response_bounded(client, 
     payload = response.json()
     assert payload["bench_id"] == "B3"
     assert payload["minutes"] == 15
-    assert payload["truncated"] is True
+    # Runtime retention has already pruned this bench to the configured cap,
+    # so the API does not need to truncate the stored result again.
+    assert payload["truncated"] is False
     assert len(payload["points"]) == 3
     assert len(payload["events"]) == 3
     assert [point["generated_at"] for point in payload["points"]] == sorted(
@@ -294,7 +298,7 @@ def test_evaluation_api_reports_sample_sizes_without_calibration_claim(client):
 
     assert evaluation.status_code == 200
     payload = evaluation.json()
-    assert payload["model_status"] == "uncalibrated"
+    assert payload["model_status"] == "synthetic_only"
     assert payload["total_labeled_runs"] == 2
     assert sum(group["sample_count"] for group in payload["bins"]) == 2
     assert all("observed_pass_rate" in group for group in payload["bins"])

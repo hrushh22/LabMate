@@ -101,7 +101,8 @@ def test_healthy_stable_readings_predict_better_than_overheating(prediction_serv
     hot = _refresh(service, "B3", now)
 
     assert healthy.success_probability > hot.success_probability
-    assert hot.model_status == PredictionModelStatus.UNCALIBRATED
+    assert hot.model_status == PredictionModelStatus.SYNTHETIC_ONLY
+    assert hot.model_version == "logistic-regression-v1"
     assert "temperature" in _factor_text(hot)
 
 
@@ -127,25 +128,21 @@ def test_rising_temperature_reduces_estimate_before_threshold_crossing(predictio
     )
 
 
-def test_rising_humidity_reduces_estimate_before_threshold_crossing(prediction_service):
+def test_high_humidity_reduces_estimate_before_threshold_crossing(prediction_service):
     service, store = prediction_service
     now = utcnow()
     _start_run(service, "B1", now)
     _start_run(service, "B3", now)
-    # Both finish at 59%, below the default 60% warning threshold; only B3
-    # is trending sharply upward.
-    _reading(store, "B1", 24.0, 59.0, now - timedelta(minutes=2))
-    _reading(store, "B1", 24.0, 59.0, now)
-    _reading(store, "B3", 24.0, 40.0, now - timedelta(minutes=2))
-    _reading(store, "B3", 24.0, 59.0, now)
+    _reading(store, "B1", 24.0, 40.0, now)
+    _reading(store, "B3", 24.0, 78.0, now)
 
     stable = _refresh(service, "B1", now)
     rising = _refresh(service, "B3", now)
 
     assert rising.success_probability < stable.success_probability
-    humidity_trend = next(factor for factor in rising.contributing_factors if factor.name == "humidity_slope")
-    assert humidity_trend.direction == PredictionDirection.NEGATIVE
-    assert humidity_trend.impact_percentage_points < 0
+    humidity = next(factor for factor in rising.contributing_factors if factor.name == "humidity_pct")
+    assert humidity.direction == PredictionDirection.NEGATIVE
+    assert humidity.impact_percentage_points < 0
 
 
 def test_pipeline_failure_log_reduces_probability_and_explains_driver(prediction_service):
@@ -179,7 +176,7 @@ def test_pipeline_failure_log_reduces_probability_and_explains_driver(prediction
     )
 
 
-def test_pipeline_warning_reduces_less_than_a_failure(prediction_service):
+def test_pipeline_failure_is_a_model_feature_while_warning_is_not_in_the_mvp_schema(prediction_service):
     service, store = prediction_service
     now = utcnow()
     runs = {bench: _start_run(service, bench, now) for bench in ("B1", "B2", "B3")}
@@ -212,13 +209,15 @@ def test_pipeline_warning_reduces_less_than_a_failure(prediction_service):
         "B3", PredictionEventType.PIPELINE_FAILURE, "Pipeline failure", timestamp=now
     )[0]
 
-    assert failure.success_probability < warning.success_probability < baseline.success_probability
-    warning_factor = next(factor for factor in warning.contributing_factors if factor.name == "pipeline_warning")
-    failure_factor = next(factor for factor in failure.contributing_factors if factor.name == "pipeline_failure")
-    assert 0 > warning_factor.impact_percentage_points > failure_factor.impact_percentage_points
+    assert failure.success_probability < warning.success_probability
+    assert warning.success_probability == baseline.success_probability
+    failure_factor = next(
+        factor for factor in failure.contributing_factors if factor.name == "recent_failure_flag"
+    )
+    assert failure_factor.impact_percentage_points < 0
 
 
-def test_successful_recovery_improves_the_estimate(prediction_service):
+def test_recovery_improves_the_estimate_through_updated_bench_health(prediction_service):
     service, store = prediction_service
     now = utcnow()
     _start_run(service, "B3", now)
@@ -237,6 +236,9 @@ def test_successful_recovery_improves_the_estimate(prediction_service):
         updated_at=now,
     )
     store.save_recovery_plan(awaiting)
+    store.save_bench_health(
+        BenchHealth(bench_id="B3", health_score=35, risk_level=RiskLevel.CRITICAL, updated_at=now)
+    )
     before = service.refresh(
         "B3",
         event_type=PredictionEventType.INCIDENT_OPENED,
@@ -252,6 +254,14 @@ def test_successful_recovery_improves_the_estimate(prediction_service):
         }
     )
     store.save_recovery_plan(completed)
+    store.save_bench_health(
+        BenchHealth(
+            bench_id="B3",
+            health_score=90,
+            risk_level=RiskLevel.HEALTHY,
+            updated_at=now + timedelta(seconds=30),
+        )
+    )
     after = service.refresh(
         "B3",
         event_type=PredictionEventType.RECOVERY_COMPLETED,
@@ -260,7 +270,7 @@ def test_successful_recovery_improves_the_estimate(prediction_service):
     )[0]
 
     assert after.success_probability > before.success_probability
-    assert "recovery" in _factor_text(after)
+    assert "bench health" in _factor_text(after)
 
 
 def test_identical_inputs_are_numerically_deterministic(prediction_service):
@@ -302,8 +312,10 @@ def test_extreme_risk_inputs_are_clamped_to_valid_probability_and_confidence_bou
 
     result = _refresh(service, "B3", now)
 
-    assert 0.0 <= result.confidence_lower <= result.success_probability <= result.confidence_upper <= 1.0
-    assert 0.0 <= result.model_confidence <= 1.0
+    assert 0.0 <= result.success_probability <= 1.0
+    assert result.confidence_lower is None
+    assert result.confidence_upper is None
+    assert result.model_confidence is None
 
 
 def test_driver_directions_match_impact_signs_and_account_for_the_estimate(prediction_service):
@@ -323,10 +335,21 @@ def test_driver_directions_match_impact_signs_and_account_for_the_estimate(predi
         else:
             assert factor.direction == PredictionDirection.NEUTRAL
         assert factor.reason.strip()
-    # Every displayed percentage-point impact, including the explicit
-    # baseline factor, must reconcile to the displayed estimate after clamp.
-    accounted = max(0.0, min(100.0, sum(f.impact_percentage_points for f in result.contributing_factors)))
-    assert result.success_probability * 100 == pytest.approx(accounted, abs=0.011)
+    assert {factor.name for factor in result.contributing_factors} == {
+        "temperature_c",
+        "humidity_pct",
+        "motion_flag",
+        "temperature_margin_c",
+        "humidity_margin_pct",
+        "temperature_slope_c_per_minute",
+        "recent_failure_flag",
+        "recent_timeout_flag",
+        "open_incident_count",
+        "highest_open_severity",
+        "bench_health_fraction",
+        "sensor_age_seconds",
+    }
+    assert all("not a causal claim" in factor.reason for factor in result.contributing_factors)
 
 
 def test_stale_sensor_data_lowers_confidence_but_keeps_last_explainable_estimate(prediction_service):
@@ -340,12 +363,13 @@ def test_stale_sensor_data_lowers_confidence_but_keeps_last_explainable_estimate
     fresh = _refresh(service, "B1", now)
     stale = _refresh(service, "B3", now)
 
-    assert stale.model_confidence < fresh.model_confidence
+    assert fresh.data_quality_status == "limited"
+    assert stale.data_quality_status == "stale"
     assert stale.input_data_age_seconds >= 30
     assert "stale" in _factor_text(stale) or "freshness" in _factor_text(stale)
 
 
-def test_offline_sensor_device_lowers_input_confidence_without_changing_probability(prediction_service):
+def test_device_roster_status_is_not_silently_used_as_a_model_feature(prediction_service):
     service, store = prediction_service
     now = utcnow()
     _start_run(service, "B3", now)
@@ -366,15 +390,12 @@ def test_offline_sensor_device_lowers_input_confidence_without_changing_probabil
     disconnected = _refresh(service, "B3", now)
 
     assert disconnected.success_probability == connected.success_probability
-    assert disconnected.model_confidence < connected.model_confidence
-    device_factor = next(
-        factor for factor in disconnected.contributing_factors if factor.name == "sensor_device_status"
-    )
-    assert device_factor.observed_value == "offline"
-    assert device_factor.direction == PredictionDirection.NEUTRAL
+    assert disconnected.model_confidence is None
+    assert connected.model_confidence is None
+    assert all(factor.name != "sensor_device_status" for factor in disconnected.contributing_factors)
 
 
-def test_sample_count_includes_labeled_pass_and_fail_for_matching_test_type(prediction_service):
+def test_sample_count_reports_the_artifact_training_population(prediction_service):
     service, store = prediction_service
     now = utcnow()
     for run_id, outcome, minutes in (("RUN-PASS", RunOutcome.PASSED, 30), ("RUN-FAIL", RunOutcome.FAILED, 20)):
@@ -412,15 +433,15 @@ def test_sample_count_includes_labeled_pass_and_fail_for_matching_test_type(pred
 
     result = _refresh(service, "B3", now)
 
-    assert result.sample_count == 2
+    assert result.sample_count == 800
 
 
-def test_probability_is_separate_from_health_and_agent_confidence_values(prediction_service):
+def test_probability_uses_health_feature_but_not_agent_confidence_values(prediction_service):
     service, store = prediction_service
     now = utcnow()
     for bench_id, correlation, root_confidence, health_score in (
-        ("B1", 0.17, 0.23, 12.0),
-        ("B3", 0.93, 0.97, 98.0),
+        ("B1", 0.17, 0.23, 80.0),
+        ("B3", 0.93, 0.97, 80.0),
     ):
         _start_run(service, bench_id, now)
         _reading(store, bench_id, 24.0, 40.0, now)

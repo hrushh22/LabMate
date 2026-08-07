@@ -36,6 +36,7 @@ from app.contracts import (
     RootCauseReport,
     SensorReading,
     Prediction,
+    PredictionOutcomeRecord,
     PredictionTimelineEvent,
     TestRun,
     TestRunStatus,
@@ -251,6 +252,31 @@ class IncidentStore:
 
     def save_prediction(self, prediction: Prediction) -> None:
         self.put("prediction", prediction.prediction_id, prediction, prediction.bench_id)
+
+    def prune_prediction_history(self, bench_id: str, maximum: int) -> None:
+        """Bound prediction/event rows per bench without touching run outcomes."""
+        maximum = max(1, int(maximum))
+        with self._lock:
+            for kind in ("prediction", "prediction_event"):
+                self._conn.execute(
+                    """
+                    DELETE FROM entities
+                    WHERE kind = ? AND bench_id = ? AND id IN (
+                        SELECT id FROM entities
+                        WHERE kind = ? AND bench_id = ?
+                        ORDER BY created_at DESC
+                        LIMIT -1 OFFSET ?
+                    )
+                    """,
+                    (kind, bench_id, kind, bench_id, maximum),
+                )
+            self._conn.commit()
+
+    def save_prediction_outcome(self, outcome: PredictionOutcomeRecord) -> None:
+        self.put("prediction_outcome", outcome.test_run_id, outcome, outcome.bench_id)
+
+    def list_prediction_outcomes(self) -> list[PredictionOutcomeRecord]:
+        return self.list("prediction_outcome", PredictionOutcomeRecord, newest_first=False)
 
     def get_prediction(self, prediction_id: str) -> Optional[Prediction]:
         return self.get("prediction", prediction_id, Prediction)

@@ -228,6 +228,8 @@ class PredictionDirection(str, Enum):
 
 
 class PredictionModelStatus(str, Enum):
+    UNAVAILABLE = "unavailable"
+    SYNTHETIC_ONLY = "synthetic_only"
     UNCALIBRATED = "uncalibrated"
     CALIBRATED = "calibrated"
 
@@ -324,10 +326,16 @@ class Prediction(_Model):
     pipeline_id: str
     bench_id: str
     success_probability: float = Field(ge=0.0, le=1.0)
-    confidence_lower: float = Field(ge=0.0, le=1.0)
-    confidence_upper: float = Field(ge=0.0, le=1.0)
-    model_confidence: float = Field(ge=0.0, le=1.0)
+    # Deprecated compatibility fields from the heuristic baseline. New ML
+    # predictions leave them null until a statistically defined interval or
+    # confidence method is implemented and validated.
+    confidence_lower: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    confidence_upper: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    model_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     model_status: PredictionModelStatus = PredictionModelStatus.UNCALIBRATED
+    model_name: str = "logistic-regression"
+    data_quality_status: str = "unknown"
+    feature_snapshot: dict[str, float] = Field(default_factory=dict)
     contributing_factors: list[PredictionFactor] = Field(default_factory=list)
     sample_count: int = Field(default=0, ge=0)
     prediction_horizon: str = "run_completion"
@@ -345,6 +353,44 @@ class Prediction(_Model):
 
     @model_validator(mode="after")
     def validate_confidence_interval(self) -> "Prediction":
+        if self.confidence_lower is None and self.confidence_upper is None:
+            return self
+        if self.confidence_lower is None or self.confidence_upper is None:
+            raise ValueError("confidence interval bounds must both be provided")
         if not self.confidence_lower <= self.success_probability <= self.confidence_upper:
             raise ValueError("confidence interval must contain success_probability")
+        return self
+
+
+class PredictionOutcomeRecord(_Model):
+    """Immutable pre-outcome features paired with a later real result."""
+
+    test_run_id: str
+    prediction_id: str
+    pipeline_id: str
+    bench_id: str
+    test_type: str
+    started_at: datetime
+    completed_at: datetime
+    prediction_at: datetime
+    outcome: TestOutcome
+    feature_schema_version: str
+    feature_snapshot: dict[str, float]
+    source: str = "real"
+
+    @field_validator("started_at", "completed_at", "prediction_at")
+    @classmethod
+    def normalize_outcome_timestamps(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+
+    @model_validator(mode="after")
+    def validate_outcome_record(self) -> "PredictionOutcomeRecord":
+        if self.outcome not in (TestOutcome.PASSED, TestOutcome.FAILED):
+            raise ValueError("prediction outcome records require passed or failed")
+        if self.source not in ("synthetic", "real"):
+            raise ValueError("prediction outcome source must be synthetic or real")
+        if self.prediction_at > self.completed_at:
+            raise ValueError("prediction features must be captured before completion")
         return self

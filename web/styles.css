@@ -121,9 +121,8 @@ section.panel h2 {
 
 section.panel.wide { grid-column: 1 / -1; }
 
-/* The three overview panels share one explicit desktop row. The 20/30/50
-   distribution leaves the prediction graph the largest track, while minimum
-   widths preserve readable status cards, device cards, and a 480px graph. */
+/* Top Status spans the row. Device Roles and Prediction then use the PRD's
+   40/60 desktop split, preserving at least 480px for the graph. */
 .overview-row {
   grid-column: 1 / -1;
   display: grid;
@@ -132,6 +131,8 @@ section.panel.wide { grid-column: 1 / -1; }
   align-items: stretch;
   min-width: 0;
 }
+
+.status-panel { grid-column: 1 / -1; }
 
 .overview-row > .panel {
   min-width: 0;
@@ -174,6 +175,7 @@ section.panel .prediction-heading h2 { margin-bottom: 0; }
 .prediction-state.live { color: var(--green); border-color: rgba(63,185,80,0.55); }
 .prediction-state.stale,
 .prediction-state.collecting { color: var(--yellow); border-color: rgba(210,153,34,0.55); }
+.prediction-state.unavailable { color: var(--red); border-color: rgba(248,81,73,0.55); }
 .prediction-state.completed { color: var(--accent); border-color: rgba(77,166,255,0.55); }
 .prediction-state.error { color: var(--red); border-color: rgba(248,81,73,0.55); }
 
@@ -279,6 +281,8 @@ section.panel .prediction-heading h2 { margin-bottom: 0; }
 }
 
 .badge.uncalibrated { background: rgba(210,153,34,0.15); color: var(--yellow); }
+.badge.synthetic_only { background: rgba(210,153,34,0.15); color: var(--yellow); }
+.badge.unavailable { background: rgba(248,81,73,0.15); color: var(--red); }
 .badge.calibrated { background: rgba(63,185,80,0.15); color: var(--green); }
 
 .prediction-change {
@@ -322,17 +326,17 @@ section.panel .prediction-heading h2 { margin-bottom: 0; }
 .prediction-axis-label { fill: var(--muted); font-size: 10px; }
 .prediction-confidence-band { fill: rgba(77,166,255,0.14); stroke: none; }
 .prediction-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.prediction-point { fill: #0a111a; stroke: var(--accent); stroke-width: 2; }
-.prediction-point.current { fill: var(--accent); stroke: #d9efff; }
+.prediction-point { fill: var(--accent); stroke: none; opacity: 0.42; }
+.prediction-point.current { fill: var(--accent); stroke: #d9efff; stroke-width: 1.5; opacity: 1; }
 .prediction-focus-ring { fill: none; stroke: #ffffff; stroke-width: 2; stroke-dasharray: 3 2; pointer-events: none; }
-.prediction-event-stem { stroke: #aebed0; stroke-width: 1; stroke-dasharray: 2 2; }
-.prediction-event-marker { stroke: #f3f7fb; stroke-width: 1.4; }
+.prediction-event-stem { stroke: #aebed0; stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.65; }
+.prediction-event-marker { stroke: #f3f7fb; stroke-width: 1.2; }
 .prediction-event-marker.sensor { fill: var(--yellow); }
 .prediction-event-marker.pipeline { fill: var(--red); }
 .prediction-event-marker.incident { fill: #c084fc; }
 .prediction-event-marker.recovery { fill: var(--accent); }
 .prediction-event-marker.outcome { fill: var(--green); }
-.prediction-event-code { fill: var(--text); font-size: 9px; font-weight: 750; text-anchor: middle; pointer-events: none; }
+.prediction-event-code { fill: var(--text); font-size: 7px; font-weight: 750; text-anchor: middle; pointer-events: none; }
 .prediction-event-hit { fill: transparent; pointer-events: all; }
 .prediction-event { cursor: pointer; }
 .prediction-hit-target { fill: transparent; cursor: crosshair; }
