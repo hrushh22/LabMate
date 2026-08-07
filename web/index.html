@@ -74,6 +74,11 @@
             </div>
           </div>
 
+          <div class="prediction-chart-legend" aria-hidden="true">
+            <span><i class="legend-dot likely"></i>Likely &ge;80%</span>
+            <span><i class="legend-dot watch"></i>Watch 60&ndash;80%</span>
+            <span><i class="legend-dot risk"></i>High risk &lt;60%</span>
+          </div>
           <figure class="prediction-chart-figure">
             <svg
               id="prediction-chart"
@@ -205,7 +210,7 @@
     </section>
 
     <section class="panel wide">
-      <h2>Incident Details &amp; Chat</h2>
+      <h2>Incident Details</h2>
 
       <div class="view-toggle">
         <button id="view-current-btn" class="active">Current Incident</button>
@@ -225,42 +230,6 @@
         <div id="readable-detail" class="readable-detail"></div>
 
         <div id="live-actions" class="live-actions"></div>
-
-        <div class="chat-section">
-          <h3>Ask LabMate about this incident</h3>
-          <div id="chat-anchor" class="chat-anchor"></div>
-          <div id="chat-history" class="chat-history"></div>
-          <div id="chat-input-row" class="chat-input-row">
-            <div class="chat-input-attach-buttons">
-              <button id="chat-camera-btn" type="button" class="action-btn" title="Take a photo">&#128247;</button>
-              <button id="chat-upload-btn" type="button" class="action-btn" title="Attach a file">+</button>
-              <input id="chat-file-input" type="file" accept="image/*,.pdf,.txt" hidden />
-            </div>
-            <div class="chat-input-main">
-              <div id="chat-attachment-preview" class="chat-attachment-preview" hidden>
-                <img id="chat-attachment-thumb" alt="Attached image" hidden />
-                <span id="chat-attachment-filename" hidden></span>
-                <button id="chat-attachment-remove" type="button" class="chat-attachment-remove" title="Remove attachment">&times;</button>
-              </div>
-              <textarea id="chat-input" rows="2" placeholder="Ask a question about the current incident..."></textarea>
-            </div>
-            <div class="chat-input-buttons">
-              <button id="chat-mic-btn" type="button" class="action-btn" title="Ask by voice">&#127908;</button>
-              <button id="chat-send-btn" type="button" class="action-btn primary">Ask</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="camera-modal" class="camera-modal" hidden>
-        <div class="camera-modal-content">
-          <video id="camera-preview" autoplay playsinline></video>
-          <canvas id="camera-canvas" hidden></canvas>
-          <div class="camera-modal-actions">
-            <button id="camera-capture-btn" type="button" class="action-btn primary">Capture</button>
-            <button id="camera-cancel-btn" type="button" class="action-btn">Cancel</button>
-          </div>
-        </div>
       </div>
 
       <div id="past-view" style="display:none">
@@ -283,6 +252,60 @@
       </div>
     </section>
   </main>
+
+  <button type="button" id="chat-fab-btn" class="chat-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="chat-panel" aria-label="Open chat with LabMate">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+    </svg>
+    <span id="chat-fab-badge" class="chat-fab-badge" hidden>0</span>
+  </button>
+
+  <div id="chat-scrim" class="chat-scrim" hidden></div>
+
+  <aside id="chat-panel" class="chat-panel chat-section" aria-label="Chat with LabMate">
+    <div class="chat-panel-header">
+      <h3>Ask LabMate about this incident</h3>
+      <button type="button" id="chat-close-btn" class="chat-close-btn" aria-label="Close chat">&times;</button>
+    </div>
+    <div id="chat-anchor" class="chat-anchor"></div>
+    <div id="chat-history" class="chat-history"></div>
+    <div id="chat-input-row" class="chat-input-row">
+      <div class="chat-input-attach-buttons">
+        <button id="chat-camera-btn" type="button" class="action-btn" title="Take a photo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span class="sr-only">Take a photo</span>
+        </button>
+        <button id="chat-upload-btn" type="button" class="action-btn" title="Attach a file">+</button>
+        <input id="chat-file-input" type="file" accept="image/*,.pdf,.txt" hidden />
+      </div>
+      <div class="chat-input-main">
+        <div id="chat-attachment-preview" class="chat-attachment-preview" hidden>
+          <img id="chat-attachment-thumb" alt="Attached image" hidden />
+          <span id="chat-attachment-filename" hidden></span>
+          <button id="chat-attachment-remove" type="button" class="chat-attachment-remove" title="Remove attachment">&times;</button>
+        </div>
+        <textarea id="chat-input" rows="2" placeholder="Ask a question about the current incident..."></textarea>
+      </div>
+      <div class="chat-input-buttons">
+        <button id="chat-mic-btn" type="button" class="action-btn" title="Ask by voice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+          <span class="sr-only">Ask by voice</span>
+        </button>
+        <button id="chat-send-btn" type="button" class="action-btn primary">Ask</button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="camera-modal" class="camera-modal" hidden>
+    <div class="camera-modal-content">
+      <video id="camera-preview" autoplay playsinline></video>
+      <canvas id="camera-canvas" hidden></canvas>
+      <div class="camera-modal-actions">
+        <button id="camera-capture-btn" type="button" class="action-btn primary">Capture</button>
+        <button id="camera-cancel-btn" type="button" class="action-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <footer>LabMate -- built standalone with a simulated/real swap on every boundary. See docs/SWAP_GUIDE.md.</footer>
 

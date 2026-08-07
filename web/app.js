@@ -60,6 +60,8 @@ const state = {
   // so a slow vision-model response can't be clobbered by the poll loop.
   chatAttachment: null,
   chatPending: null,
+  chatUnread: 0,
+  lastNotifiedIncidentId: null,
   cameraStream: null,
   prediction: {
     selectedBenchId: "B3",
@@ -566,6 +568,7 @@ function render() {
   renderReadableDetail();
   renderLiveActions();
   renderChatHistory();
+  notifyNewIncidentIfChatClosed();
 }
 
 function predictionRunId(testRun) {
@@ -859,15 +862,6 @@ function addPredictionEventMarker(svg, marker) {
       r: 16,
     })
   );
-  group.append(
-    createSvgElement("line", {
-      class: "prediction-event-stem",
-      x1: marker.x,
-      x2: marker.x,
-      y1: marker.y + 9,
-      y2: state.prediction.chartModel.height - state.prediction.chartModel.margins.bottom,
-    })
-  );
   if (kind === "sensor") {
     group.append(
       createSvgElement("path", {
@@ -947,33 +941,35 @@ function renderPredictionGraph(points, events, panelState) {
     )
   );
 
-  model.riskBands.forEach((band) => {
-    svg.append(
-      createSvgElement("rect", {
-        class: `prediction-risk-band ${band.key}`,
-        x: band.x,
-        y: band.y,
-        width: band.width,
-        height: band.height,
-      }),
-      createSvgElement(
-        "text",
-        { class: "prediction-risk-label", x: band.x + 6, y: band.y + 13 },
-        band.label
-      )
-    );
-  });
+  // Zone meaning (likely/watch/high-risk) now lives in the static legend
+  // above the chart instead of painted bands + inline labels fighting the
+  // data line for attention. Only the two threshold lines (60%/80%) are
+  // drawn; the other tick values still get an axis number, just no line,
+  // so the chart isn't a wall of horizontal rules.
+  const gradientId = "prediction-area-gradient";
+  const defs = createSvgElement("defs", {});
+  const gradient = createSvgElement("linearGradient", { id: gradientId, x1: "0", y1: "0", x2: "0", y2: "1" });
+  gradient.append(
+    createSvgElement("stop", { offset: "0%", "stop-color": "var(--accent)", "stop-opacity": "0.22" }),
+    createSvgElement("stop", { offset: "100%", "stop-color": "var(--accent)", "stop-opacity": "0" })
+  );
+  defs.append(gradient);
+  svg.append(defs);
 
   model.yTicks.forEach((tick) => {
     const threshold = tick.value === 0.6 || tick.value === 0.8;
+    if (threshold) {
+      svg.append(
+        createSvgElement("line", {
+          class: "prediction-grid-line threshold",
+          x1: model.margins.left,
+          x2: model.width - model.margins.right,
+          y1: tick.y,
+          y2: tick.y,
+        })
+      );
+    }
     svg.append(
-      createSvgElement("line", {
-        class: `prediction-grid-line${threshold ? " threshold" : ""}`,
-        x1: model.margins.left,
-        x2: model.width - model.margins.right,
-        y1: tick.y,
-        y2: tick.y,
-      }),
       createSvgElement(
         "text",
         { class: "prediction-axis-label", x: model.margins.left - 8, y: tick.y + 3, "text-anchor": "end" },
@@ -1009,8 +1005,12 @@ function renderPredictionGraph(points, events, panelState) {
     })
   );
 
-  if (model.confidencePath) {
-    svg.append(createSvgElement("path", { class: "prediction-confidence-band", d: model.confidencePath }));
+  if (model.linePath && model.points.length > 1) {
+    const baselineY = model.margins.top + model.plotHeight;
+    const first = model.points[0];
+    const last = model.points[model.points.length - 1];
+    const areaPath = `${model.linePath} L${last.x.toFixed(2)},${baselineY.toFixed(2)} L${first.x.toFixed(2)},${baselineY.toFixed(2)} Z`;
+    svg.append(createSvgElement("path", { class: "prediction-area-fill", d: areaPath, fill: `url(#${gradientId})` }));
   }
   if (model.linePath) svg.append(createSvgElement("path", { class: "prediction-line", d: model.linePath }));
   model.points.forEach((point, index) => {
@@ -1023,21 +1023,15 @@ function renderPredictionGraph(points, events, panelState) {
     circle.append(createSvgElement("title", {}, predictionPointDescription(point)));
     svg.append(circle);
   });
-  const eventStacks = new Map();
-  model.events.forEach((marker) => {
-    const stackKey = String(marker.timestamp);
-    const stackIndex = eventStacks.get(stackKey) || 0;
-    eventStacks.set(stackKey, stackIndex + 1);
-    const stackDirection = marker.y < model.margins.top + model.plotHeight / 2 ? 1 : -1;
-    const adjustedMarker = {
-      ...marker,
-      y: PredictionBoard.clamp(
-        marker.y + stackDirection * stackIndex * 23,
-        model.margins.top + 12,
-        model.height - model.margins.bottom - 12
-      ),
-    };
-    addPredictionEventMarker(svg, adjustedMarker);
+
+  // Events anchor to a slim fixed-height lane just above the x-axis
+  // (annotations metadata) instead of sitting on the line's own y-value
+  // with a stem piercing the plot -- and are capped to the most recent
+  // few so a busy incident doesn't redraw dozens of markers.
+  const laneY = model.height - model.margins.bottom - 14;
+  const maxVisibleEvents = 6;
+  model.events.slice(-maxVisibleEvents).forEach((marker) => {
+    addPredictionEventMarker(svg, { ...marker, y: laneY });
   });
 }
 
@@ -1918,8 +1912,13 @@ async function actionSubmitChat() {
       attachmentThumbnail: attachment.type === "image" ? attachment.previewDataUrl : null,
       attachment_name: attachment.type === "file" ? attachment.fileName : null,
     };
-    renderChatHistory();
   }
+  // Clear the compose box the moment the question is handed off, not only on
+  // success -- the pending bubble above (built from the captured `attachment`
+  // var, unaffected by this) keeps showing what was asked, so nothing is lost.
+  input.value = "";
+  removeChatAttachment();
+  renderChatHistory();
   try {
     let turn;
     if (attachment && attachment.type === "image") {
@@ -1940,8 +1939,6 @@ async function actionSubmitChat() {
       turn = await postJson(`/api/incidents/${encodeURIComponent(state.chatIncidentId)}/chat`, { question });
     }
     state.chatHistory.push(turn);
-    input.value = "";
-    removeChatAttachment();
     state.chatPending = null;
     renderChatHistory();
     const el = document.getElementById("chat-history");
@@ -2395,6 +2392,58 @@ function setupPredictionBoard() {
   });
 }
 
+// -- floating chat panel open/close + unread badge ---------------------------
+// "Unread" has no natural backend signal here (chat is entirely on-demand --
+// asking a question requires the panel to already be open, there is no
+// server push of unsolicited messages). The badge instead flags when a NEW
+// incident starts while the panel is closed: a real, existing piece of
+// state worth surfacing rather than a decorative fake counter.
+
+function setupChatPanel() {
+  const fabBtn = document.getElementById("chat-fab-btn");
+  const badge = document.getElementById("chat-fab-badge");
+  const panel = document.getElementById("chat-panel");
+  const scrim = document.getElementById("chat-scrim");
+  const closeBtn = document.getElementById("chat-close-btn");
+
+  function openChat() {
+    panel.classList.add("open");
+    scrim.classList.add("open");
+    scrim.hidden = false;
+    fabBtn.setAttribute("aria-expanded", "true");
+    state.chatUnread = 0;
+    badge.hidden = true;
+    badge.textContent = "0";
+    document.getElementById("chat-input").focus({ preventScroll: true });
+  }
+  function closeChat() {
+    panel.classList.remove("open");
+    scrim.classList.remove("open");
+    fabBtn.setAttribute("aria-expanded", "false");
+    setTimeout(() => {
+      if (!scrim.classList.contains("open")) scrim.hidden = true;
+    }, 250);
+  }
+  fabBtn.addEventListener("click", () => (panel.classList.contains("open") ? closeChat() : openChat()));
+  closeBtn.addEventListener("click", closeChat);
+  scrim.addEventListener("click", closeChat);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && panel.classList.contains("open")) closeChat();
+  });
+}
+
+function notifyNewIncidentIfChatClosed() {
+  const panel = document.getElementById("chat-panel");
+  const badge = document.getElementById("chat-fab-badge");
+  if (!panel || !badge) return;
+  if (!state.currentIncidentId || state.currentIncidentId === state.lastNotifiedIncidentId) return;
+  state.lastNotifiedIncidentId = state.currentIncidentId;
+  if (panel.classList.contains("open")) return;
+  state.chatUnread = (state.chatUnread || 0) + 1;
+  badge.textContent = String(state.chatUnread);
+  badge.hidden = false;
+}
+
 // -- boot -----------------------------------------------------------------------
 
 const _demoModeBtn = document.getElementById("mode-demo-btn");
@@ -2417,5 +2466,6 @@ setupVoiceInput();
 setupChatAttachments();
 setupPastIncidentsBrowser();
 setupPredictionBoard();
+setupChatPanel();
 
 setMode(state.mode);

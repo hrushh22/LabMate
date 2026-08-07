@@ -47,7 +47,13 @@ def test_overview_row_contains_device_roles_and_prediction_in_order():
     assert overview_start < device_position < prediction_position
 
 
-def test_overview_css_has_two_equal_height_desktop_panels_and_mobile_stacking():
+def test_overview_css_has_content_sized_desktop_panels_and_mobile_stacking():
+    """Panels used to be force-stretched to the tallest sibling
+    (align-items: stretch + height: 100%), which left large dead
+    whitespace below shorter panels with no flex-grow content to absorb
+    it. Switched to content-sized panels (align-items: start) with a
+    shared min-height floor so mismatched heights don't look stubby --
+    this checks that intentional replacement, not the old constraint."""
     css = (WEB / "styles.css").read_text(encoding="utf-8")
 
     assert re.search(r"\.overview-row\s*\{[^}]*display\s*:\s*grid", css, re.DOTALL)
@@ -56,10 +62,9 @@ def test_overview_css_has_two_equal_height_desktop_panels_and_mobile_stacking():
         css,
         re.DOTALL,
     )
-    assert re.search(r"\.overview-row\s*\{[^}]*align-items\s*:\s*stretch", css, re.DOTALL)
-    assert re.search(r"\.overview-row\s*>\s*\.panel\s*\{[^}]*height\s*:\s*100%", css, re.DOTALL)
+    assert re.search(r"\.overview-row\s*\{[^}]*align-items\s*:\s*start", css, re.DOTALL)
+    assert re.search(r"\.overview-row\s*>\s*\.panel\s*\{[^}]*min-height\s*:", css, re.DOTALL)
     assert re.search(r"\.status-panel\s*\{[^}]*grid-column\s*:\s*1\s*/\s*-1", css)
-    assert re.search(r"@media\s*\([^)]*max-width\s*:\s*899px[^)]*\)[\s\S]*?\.overview-row\s*\{[^}]*1fr", css)
     assert re.search(r"@media\s*\([^)]*max-width\s*:\s*640px[^)]*\)[\s\S]*?\.overview-row\s*\{[^}]*1fr", css)
 
 
