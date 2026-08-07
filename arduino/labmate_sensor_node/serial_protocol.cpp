@@ -194,15 +194,21 @@ void SerialProtocol::processLine(char* line) {
     actuators_.setLed(requestedLed);
     hostOwnsLed_ = true;
   }
+  bool buzzerAcked = true;
   if (hasBuzzer) {
-    actuators_.setBuzzer(buzzerValue.as<bool>());
+    buzzerAcked = actuators_.setBuzzer(buzzerValue.as<bool>());
   }
 
   const ActuatorState applied = actuators_.state();
-  emitAck(commandId, AckStatus::Applied, applied.led, applied.buzzer,
-          ErrorCode::None);
-  rememberAck(commandId, AckStatus::Applied, applied.led, applied.buzzer,
-              ErrorCode::None);
+  // The buzzer command was sent regardless (buzzerState_/applied.buzzer
+  // reflect what we asked for), but if nothing ACKed on the I2C bus,
+  // tell the host that explicitly instead of falsely reporting success
+  // -- this is what previously made a silently-unreachable buzzer look
+  // identical to a working one from the host's point of view.
+  const AckStatus status = buzzerAcked ? AckStatus::Applied : AckStatus::Rejected;
+  const ErrorCode error = buzzerAcked ? ErrorCode::None : ErrorCode::BuzzerCommError;
+  emitAck(commandId, status, applied.led, applied.buzzer, error);
+  rememberAck(commandId, status, applied.led, applied.buzzer, error);
 }
 
 void SerialProtocol::emitTelemetry(const SensorSnapshot& sensors,
@@ -386,6 +392,8 @@ const char* SerialProtocol::errorName(ErrorCode value) {
       return "RGB_LED_UNAVAILABLE";
     case ErrorCode::BuzzerUnavailable:
       return "BUZZER_UNAVAILABLE";
+    case ErrorCode::BuzzerCommError:
+      return "BUZZER_COMM_ERROR";
     case ErrorCode::None:
     default:
       return nullptr;

@@ -10,6 +10,7 @@ instead of failing the response.
 
 from __future__ import annotations
 
+from app.config import Settings
 from app.contracts import IncidentEvent, ResponseAction, ResponsePlan, RootCauseReport, Severity, utcnow
 from app.integrations.actuator_client import ActuatorClient
 from app.integrations.jira_client import JiraClient
@@ -23,11 +24,23 @@ _LED_BY_SEVERITY = {
 }
 
 
+def _humidity_pct(incident: IncidentEvent) -> float | None:
+    physical = incident.signals.get("physical")
+    return physical.get("humidity_pct") if physical else None
+
+
 class Agent3Responder:
-    def __init__(self, jira_client: JiraClient, slack_client: SlackClient, actuator_client: ActuatorClient) -> None:
+    def __init__(
+        self,
+        jira_client: JiraClient,
+        slack_client: SlackClient,
+        actuator_client: ActuatorClient,
+        settings: Settings,
+    ) -> None:
         self._jira = jira_client
         self._slack = slack_client
         self._actuator = actuator_client
+        self._settings = settings
 
     def respond(self, incident: IncidentEvent, report: RootCauseReport) -> ResponsePlan:
         timeline: list[str] = []
@@ -50,7 +63,11 @@ class Agent3Responder:
         led_result = self._actuator.set_led(led_color)
         actions.append(ResponseAction(type="arduino_led", status=led_result["status"], detail=led_result))
 
-        buzzer_on = incident.severity == Severity.CRITICAL
+        humidity_pct = _humidity_pct(incident)
+        humidity_buzzer_trip = (
+            humidity_pct is not None and humidity_pct > self._settings.humidity_buzzer_threshold_pct
+        )
+        buzzer_on = incident.severity == Severity.CRITICAL or humidity_buzzer_trip
         buzzer_result = self._actuator.set_buzzer(buzzer_on)
         actions.append(ResponseAction(type="arduino_buzzer", status=buzzer_result["status"], detail=buzzer_result))
         stamp("response_dispatched")

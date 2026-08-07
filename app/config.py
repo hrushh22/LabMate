@@ -45,6 +45,17 @@ class Settings(BaseSettings):
     # --- Real Slack (only used when slack_mode=real) ---
     slack_webhook_url: str = ""
 
+    # --- Local vision chat (Ollama, image attachments in the incident chat) ---
+    # Not behind a mock/real mode switch like the other integrations: there's
+    # no meaningful mock for "describe this image", so VisionClient always
+    # attempts Ollama and returns an honest unavailable-message on failure.
+    ollama_endpoint: str = "http://localhost:11434"
+    ollama_vision_model: str = "llava:13b"
+    # llava:13b on CPU-only hardware has been measured taking 3-4 minutes
+    # for a single image; keep comfortable headroom above that rather than
+    # timing out a request that was actually still working.
+    vision_timeout_seconds: float = 300.0
+
     # --- Real Arduino UNO Q actuator/sensor (only used when *_mode=real) ---
     arduino_serial_port: str = "COM3"
     arduino_baud_rate: int = 115200
@@ -56,6 +67,11 @@ class Settings(BaseSettings):
     # correlated digital failure -- below humidity_threshold_pct is
     # healthy/green, between the two is WARNING/yellow.
     humidity_critical_threshold_pct: float = 75.0
+    # Above this, the buzzer sounds regardless of overall severity --
+    # kept as its own threshold (not just reusing the CRITICAL check)
+    # so the audible alarm can be tuned independently of the red-LED
+    # threshold above.
+    humidity_buzzer_threshold_pct: float = 85.0
     correlation_window_seconds: float = 30.0
     digital_failure_event_types: tuple[str, ...] = (
         "timeout",

@@ -34,23 +34,22 @@ def test_prediction_board_javascript_helpers():
     assert result.returncode == 0, f"Node frontend tests failed:\n{result.stdout}\n{result.stderr}"
 
 
-def test_overview_row_contains_status_device_roles_and_prediction_in_order():
+def test_overview_row_contains_device_roles_and_prediction_in_order():
     html = (WEB / "index.html").read_text(encoding="utf-8")
 
     overview_start = html.index('class="overview-row"')
     bench_health_position = html.index("<h2>Bench Health</h2>", overview_start)
-    status_position = html.index("Top Status", overview_start)
     device_position = html.index("device-roles", overview_start)
     prediction_position = html.index('id="prediction-panel"', overview_start)
-    assert overview_start < status_position < device_position < prediction_position < bench_health_position
+    assert overview_start < device_position < prediction_position < bench_health_position
 
 
-def test_overview_css_has_status_then_40_60_desktop_panels_and_mobile_stacking():
+def test_overview_css_has_two_equal_height_desktop_panels_and_mobile_stacking():
     css = (WEB / "styles.css").read_text(encoding="utf-8")
 
     assert re.search(r"\.overview-row\s*\{[^}]*display\s*:\s*grid", css, re.DOTALL)
     assert re.search(
-        r"\.overview-row\s*\{[^}]*grid-template-columns\s*:\s*minmax\([^;]+2fr\)\s+minmax\([^;]+3fr\)",
+        r"\.overview-row\s*\{[^}]*grid-template-columns\s*:\s*minmax\([^;]+1fr\)\s+minmax\([^;]+2\.5fr\)",
         css,
         re.DOTALL,
     )
