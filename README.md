@@ -10,11 +10,15 @@ every external boundary a single config flag away from the real thing.
 Root-cause investigation is **on demand only**: detection, response
 (dashboard alert, LED/buzzer, Jira/Slack drafts), recovery, and health
 scoring all run automatically and for free the moment an incident fires.
-The LLM is never called automatically -- it only runs when a human asks a
-question about a specific incident via the dashboard's chat panel (typed
-or by voice), which returns two linked answers: one grounded strictly in
-retrieved historical Jira tickets/runbooks, and one combining that
-evidence with the model's own broader engineering knowledge.
+The LLM is never called automatically -- it only runs when a human asks
+a question via the dashboard's chat panel (typed or by voice). Chat
+always answers something: a question about the scoped incident gets two
+linked answers (one grounded strictly in retrieved historical Jira
+tickets/runbooks, one combining that evidence with the model's own
+broader engineering knowledge); a question about incidents in general
+without naming one gets the same, plus a note saying which incident it
+defaulted to; anything unrelated (a greeting, small talk) just gets a
+plain answer, with no incident data dragged in.
 
 See [`PLAN.md`](PLAN.md) for the full build specification this
 implementation follows.
@@ -25,15 +29,19 @@ implementation follows.
   humidity) and a digital failure (pipeline timeout, crash, ...) on the
   same bench within a time window are treated as one incident, with a
   confidence score, not two unrelated alerts.
-- **Real physical response** -- the Arduino UNO Q's LED and buzzer react
-  to severity automatically (green/yellow/red; the buzzer specifically
-  above a tunable humidity threshold), alongside a dashboard alert and
-  drafted Jira ticket/Slack message.
-- **On-demand LLM chat, dual-answer** -- ask about an incident (typed or
-  by voice) and get one answer grounded strictly in retrieved historical
-  Jira tickets/runbooks, plus one combining that evidence with the
-  model's broader knowledge -- kept visibly separate so it's clear what's
-  retrieved fact versus model judgment. Supports image/document
+- **Real physical response** -- the Arduino UNO Q's LED reacts to
+  severity automatically (green/yellow/red); the buzzer sounds a fixed
+  2.5s pulse specifically when humidity crosses its own tunable
+  threshold, alongside a dashboard alert and drafted Jira ticket/Slack
+  message.
+- **On-demand LLM chat that always answers, on-topic or not** -- ask
+  about an incident (typed or by voice) and get two linked answers, one
+  grounded strictly in retrieved historical Jira tickets/runbooks and
+  one combining that evidence with the model's broader knowledge, kept
+  visibly separate so it's clear what's retrieved fact versus model
+  judgment; ask something general about incidents and it says which one
+  it's answering about; say "hi" and it just chats back, no Jira
+  citations dragged in for no reason. Supports image/document
   attachments too.
 - **Live test-success prediction** -- a pure-numpy Isolation Forest scores
   each bench's rolling sensor history in real time, rendered as a
@@ -402,12 +410,14 @@ simulator.
 137 tests covering every contract, all four agents (including all of
 Agent 1's four detection outcomes and Agent 4's full recovery
 lifecycle), the LLM client's fallback behavior (including the dual
-grounded/capability chat answer), the on-demand `ChatService`, the bench
+grounded/capability chat answer and its specific/general/smalltalk
+intent classification), the on-demand `ChatService`, the bench
 health score, the learning feedback loop (including a regression test
 proving it never mutates the real, checked-in dataset), a regression test
 proving the automatic pipeline never calls the LLM, the humidity-buzzer
-threshold behaving independently of general incident severity, and a full
-end-to-end Bench B3 overheating scenario driven through the HTTP API.
+threshold and its fixed-duration pulse behaving independently of general
+incident severity, and a full end-to-end Bench B3 overheating scenario
+driven through the HTTP API.
 Prediction coverage includes contracts, persistence, model
 training/inference behavior, API/SSE ordering and redaction, no-build
 frontend helpers, responsive/accessibility checks, static demo integrity,
