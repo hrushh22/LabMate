@@ -42,18 +42,35 @@ _SYSTEM_PROMPT = (
 )
 
 _CHAT_SYSTEM_PROMPT = (
-    "You are LabMate's incident chat assistant for an engineering lab. A human is "
-    "asking a question about a specific incident. You are given the incident's "
-    "signals/severity, any prior investigation, and retrieved evidence from "
-    "historical tickets and runbooks. Respond with STRICT JSON only, no prose, "
-    "no markdown fences, matching exactly this shape: "
-    '{"grounded_answer": string, "capability_answer": string}. '
-    "`grounded_answer` must stick ONLY to the retrieved evidence -- if the evidence "
-    "is thin or absent, say so honestly rather than inventing a match. "
-    "`capability_answer` should combine that same evidence with your own general "
-    "engineering/troubleshooting knowledge to give a fuller, more actionable "
+    "You are LabMate's incident chat assistant for an engineering lab. A human may "
+    "ask you about a specific incident (given below, with its signals/severity, any "
+    "prior investigation, and retrieved evidence from historical tickets and "
+    "runbooks), about lab incidents in general without naming one, or something with "
+    "nothing to do with any of that (a greeting, thanks, or unrelated small talk). "
+    "First silently decide which of these three the question is:\n"
+    '- "specific": clearly about the incident described below -- what happened, why, '
+    "how to fix it, its signals, and so on.\n"
+    '- "general": about incidents/lab issues in general but doesn\'t say which one -- '
+    '"what\'s going on", "what\'s the latest issue", "any problems today".\n'
+    '- "smalltalk": nothing to do with this incident or lab troubleshooting at all -- '
+    "greetings, thanks, unrelated questions, casual conversation.\n\n"
+    "Respond with STRICT JSON only, no prose, no markdown fences, matching exactly "
+    'this shape: {"mode": "specific"|"general"|"smalltalk", "note": string or null, '
+    '"grounded_answer": string, "capability_answer": string}.\n\n'
+    'If mode="specific": note=null. `grounded_answer` must stick ONLY to the '
+    "retrieved evidence -- if it's thin or absent, say so honestly rather than "
+    "inventing a match. `capability_answer` should combine that evidence with your "
+    "own general engineering/troubleshooting knowledge for a fuller, more actionable "
     "suggestion. These two fields must give genuinely different answers -- do not "
-    "just repeat grounded_answer into capability_answer."
+    "just repeat grounded_answer into capability_answer.\n"
+    'If mode="general": set `note` to one short sentence telling the user they '
+    "didn't name a specific incident, so you're answering about the most recent one "
+    "(mention its bench and severity). Then fill grounded_answer/capability_answer "
+    "exactly as you would for \"specific\", answering about the incident below.\n"
+    'If mode="smalltalk": note=null, capability_answer="". Put a normal, friendly, '
+    "helpful reply in grounded_answer using your own general knowledge only -- do "
+    "NOT mention the incident, retrieved evidence, or lab context at all, even "
+    "though it's included below for the other two modes."
 )
 
 
@@ -74,7 +91,8 @@ class LLMProvider(Protocol):
         root_cause: Optional[RootCauseReport],
         evidence: list[SearchHit],
     ) -> dict:
-        """Returns {"grounded_answer": str, "capability_answer": str}."""
+        """Returns {"mode": "specific"|"general"|"smalltalk", "note": str | None,
+        "grounded_answer": str, "capability_answer": str}."""
         ...
 
 
@@ -249,11 +267,32 @@ class GroqProvider:
         return body["choices"][0]["message"]["content"]
 
 
+_SMALLTALK_RE = re.compile(
+    r"^\s*(hi|hello|hey|yo|sup|howdy|good\s?morning|good\s?afternoon|good\s?evening|"
+    r"how\s?are\s?you|what'?s\s?up|thanks?( you)?|thx|bye|goodbye|see\s?ya|"
+    r"who\s?are\s?you|what\s?are\s?you|what'?s\s?your\s?name)\s*[!?.]*\s*$",
+    re.IGNORECASE,
+)
+_GENERAL_RE = re.compile(
+    r"\b(what'?s\s?(going\s?on|the\s?(latest|status)|happening)|"
+    r"any\s?(issues?|problems?|incidents?)|latest\s?(issue|incident|problem)|"
+    r"what\s?happened)\b",
+    re.IGNORECASE,
+)
+
+
 class MockLLMProvider:
     """Deterministic fallback: synthesizes an answer straight from the
     top retrieved evidence hit, no network, no randomness. Always
     succeeds -- this is what keeps a demo alive with no credentials,
-    no network, and no live provider."""
+    no network, and no live provider.
+
+    Mode classification here is necessarily a plain regex heuristic (no
+    real model to ask) -- narrow and allowlist-based on purpose, so any
+    question that doesn't clearly match "greeting/thanks/farewell" or
+    "asking about incidents in general" falls through to "specific",
+    the existing default behavior, rather than risking a false-positive
+    smalltalk match on a real troubleshooting question."""
 
     name = "mock"
 
@@ -281,6 +320,22 @@ class MockLLMProvider:
         root_cause: Optional[RootCauseReport],
         evidence: list[SearchHit],
     ) -> dict:
+        if _SMALLTALK_RE.match(question):
+            return {
+                "mode": "smalltalk",
+                "note": None,
+                "grounded_answer": "Hi! I'm LabMate's incident assistant -- ask me about a specific "
+                "bench incident and I'll pull up what's known about it.",
+                "capability_answer": "",
+            }
+
+        note = None
+        if _GENERAL_RE.search(question):
+            note = (
+                f"You didn't name a specific incident, so here's the most recent one: "
+                f"bench {incident.bench_id}, severity {incident.severity.value}."
+            )
+
         investigated = root_cause is not None and root_cause.generated_by != "pending"
         if not evidence:
             grounded = (
@@ -294,7 +349,12 @@ class MockLLMProvider:
                 "recent environmental or configuration changes around this bench and escalate to a "
                 "human engineer if the anomaly persists."
             )
-            return {"grounded_answer": grounded, "capability_answer": capability}
+            return {
+                "mode": "general" if note else "specific",
+                "note": note,
+                "grounded_answer": grounded,
+                "capability_answer": capability,
+            }
         top = evidence[0]
         grounded = (
             f'Based on {top.record["source"]} {top.record["id"]} ("{top.record["title"]}"): '
@@ -305,7 +365,12 @@ class MockLLMProvider:
             f"whether the same root cause (\"{top.record['root_cause']}\") is recurring across other "
             f"benches, and scheduling preventive maintenance if so."
         )
-        return {"grounded_answer": grounded, "capability_answer": capability}
+        return {
+            "mode": "general" if note else "specific",
+            "note": note,
+            "grounded_answer": grounded,
+            "capability_answer": capability,
+        }
 
 
 class FutureNPUProvider:
@@ -431,3 +496,6 @@ def _validate_chat(result: dict) -> None:
     missing = required - result.keys()
     if missing:
         raise ValueError(f"LLM chat response missing required keys: {missing}")
+    mode = result.get("mode", "specific")
+    if mode not in {"specific", "general", "smalltalk"}:
+        raise ValueError(f"LLM chat response has invalid mode: {mode!r}")

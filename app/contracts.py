@@ -196,11 +196,18 @@ class ChatTurn(_Model):
     citations: list[SimilarIncident] = Field(default_factory=list)
     generated_by: str = "mock"
     created_at: datetime = Field(default_factory=utcnow)
-    # "text" (default, every existing turn) | "vision" | "document" -- lets
-    # the chat-with-vision feature persist through the same store/poll
-    # cycle as ordinary chat instead of only living in browser memory.
+    # "text" (default, every existing turn) | "vision" | "document" |
+    # "smalltalk" -- lets the chat-with-vision feature persist through the
+    # same store/poll cycle as ordinary chat instead of only living in
+    # browser memory, and lets the frontend render a plain, ungrounded
+    # answer for a question that was never about an incident at all.
     kind: str = "text"
     attachment_name: Optional[str] = None
+    # Set only for a "general" question (asking about incidents without
+    # naming one) -- tells the user which incident the answer below
+    # actually covers, since they didn't say. None for "specific"
+    # (question clearly named/implied this incident) and "smalltalk".
+    note: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------

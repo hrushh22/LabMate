@@ -33,16 +33,27 @@ class ChatService:
         hits = self._index.search(query, top_k=self._settings.rag_top_k)
         result, provider_name = self._llm_client.answer_chat(question, incident, explanation, root_cause, hits)
 
-        citations = [
-            SimilarIncident(
-                source=hit.record["source"],
-                ref_id=hit.record["id"],
-                title=hit.record["title"],
-                resolution=hit.record["resolution"],
-                similarity=round(hit.similarity, 3),
-            )
-            for hit in hits
-        ]
+        # mode/note are new fields the LLM (or the mock's regex heuristic)
+        # decides -- "specific"/absent behaves exactly as before this
+        # feature existed. "smalltalk" means the question wasn't about an
+        # incident at all, so the retrieved evidence -- searched for
+        # regardless, since it's cheap and this is a single LLM call, not
+        # two -- gets dropped rather than attached as misleading citations.
+        mode = result.get("mode", "specific")
+        citations = (
+            []
+            if mode == "smalltalk"
+            else [
+                SimilarIncident(
+                    source=hit.record["source"],
+                    ref_id=hit.record["id"],
+                    title=hit.record["title"],
+                    resolution=hit.record["resolution"],
+                    similarity=round(hit.similarity, 3),
+                )
+                for hit in hits
+            ]
+        )
 
         turn = ChatTurn(
             incident_id=incident_id,
@@ -51,6 +62,8 @@ class ChatService:
             capability_answer=result["capability_answer"],
             citations=citations,
             generated_by=provider_name,
+            kind="smalltalk" if mode == "smalltalk" else "text",
+            note=result.get("note"),
         )
         self._store.save_chat_turn(turn)
         return turn

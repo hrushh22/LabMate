@@ -61,6 +61,42 @@ def test_chat_works_without_root_cause_report_yet(settings):
     store.close()
 
 
+def test_chat_greeting_gets_a_plain_answer_with_no_incident_grounding(settings):
+    """"hi" isn't a question about the incident -- it must get a plain
+    answer with no Jira/RAG citations attached, not the incident's
+    grounded/capability dual answer stretched to cover small talk."""
+    store = IncidentStore(settings.db_path)
+    incident_id = raise_and_store_b3_incident(settings, store)
+    service = build_chat_service(settings, store)
+
+    turn = service.ask(incident_id, "hi")
+
+    assert turn.kind == "smalltalk"
+    assert turn.citations == []
+    assert turn.note is None
+    assert turn.grounded_answer
+    assert "fan" not in turn.grounded_answer.lower()
+    store.close()
+
+
+def test_chat_general_incident_question_notes_which_one_it_answered(settings):
+    """A question about incidents in general ("what's going on") without
+    naming one must say which incident it defaulted to, not silently
+    answer as if the user had specified it."""
+    store = IncidentStore(settings.db_path)
+    incident_id = raise_and_store_b3_incident(settings, store)
+    service = build_chat_service(settings, store)
+
+    turn = service.ask(incident_id, "What's going on?")
+
+    assert turn.kind == "text"
+    assert turn.note is not None
+    assert "B3" in turn.note
+    assert turn.grounded_answer
+    assert turn.capability_answer
+    store.close()
+
+
 def test_chat_turns_persist_and_list_in_order(settings):
     store = IncidentStore(settings.db_path)
     incident_id_a = raise_and_store_b3_incident(settings, store)

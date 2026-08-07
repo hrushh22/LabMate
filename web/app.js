@@ -1524,7 +1524,13 @@ function _latestChatTurn() {
   // older incident than currentIncidentId, and that answer must not leak
   // into a different incident's Root Cause / RAG panels.
   if (state.chatIncidentId !== state.currentIncidentId) return null;
-  return state.chatHistory && state.chatHistory.length ? state.chatHistory[state.chatHistory.length - 1] : null;
+  if (!state.chatHistory || !state.chatHistory.length) return null;
+  // A smalltalk turn ("hi") is never a real investigation of the incident
+  // -- skip back past any of those to the last turn that actually was.
+  for (let index = state.chatHistory.length - 1; index >= 0; index -= 1) {
+    if (state.chatHistory[index].kind !== "smalltalk") return state.chatHistory[index];
+  }
+  return null;
 }
 
 function renderRootCause() {
@@ -1922,6 +1928,20 @@ function renderChatHistory() {
             </div>
           </div>`;
       }
+      if (t.kind === "smalltalk") {
+        // Nothing to ground this in -- the question wasn't about an
+        // incident at all, so skip the Jira/RAG citations and the
+        // grounded/capability split entirely and just show the plain
+        // answer, same as talking to Groq directly.
+        return `
+          <div class="chat-turn">
+            <p class="chat-question"><strong>Q:</strong> ${escapeHtml(t.question)}</p>
+            <div class="chat-answer">
+              <p>${escapeHtml(t.grounded_answer)}</p>
+            </div>
+          </div>`;
+      }
+      const note = t.note ? `<p class="chat-note">${escapeHtml(t.note)}</p>` : "";
       const citations = (t.citations || [])
         .map((c) => `<div class="evidence-item"><span class="sim">${(c.similarity * 100).toFixed(0)}% match</span>[${escapeHtml(c.source)}:${escapeHtml(c.ref_id)}] ${escapeHtml(c.title)}</div>`)
         .join("");
@@ -1929,6 +1949,7 @@ function renderChatHistory() {
         <div class="chat-turn">
           <p class="chat-question"><strong>Q:</strong> ${escapeHtml(t.question)}</p>
           ${attachment}
+          ${note}
           <div class="chat-answer">
             <div class="chat-answer-label">From similar past incidents (Jira/RAG)</div>
             <p>${escapeHtml(t.grounded_answer)}</p>
