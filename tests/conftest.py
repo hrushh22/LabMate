@@ -23,6 +23,23 @@ from app.config import Settings
 from app.orchestrator import Orchestrator
 
 REAL_RAG_DIR = Path(__file__).resolve().parent.parent / "app" / "rag"
+ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture(scope="session")
+def prediction_model_paths(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
+    """Train once with the active scikit-learn version for isolated tests."""
+    from scripts.train_prediction_model import train
+
+    output_dir = tmp_path_factory.mktemp("prediction_model")
+    model_path = output_dir / "test_success_logistic.joblib"
+    metadata_path = output_dir / "test_success_logistic.metadata.json"
+    train(
+        ROOT / "app" / "models" / "test_success_training.json",
+        model_path,
+        metadata_path,
+    )
+    return model_path, metadata_path
 
 
 @pytest.fixture
@@ -36,7 +53,12 @@ def isolated_seed_path(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def settings(tmp_path: Path, isolated_seed_path: Path) -> Settings:
+def settings(
+    tmp_path: Path,
+    isolated_seed_path: Path,
+    prediction_model_paths: tuple[Path, Path],
+) -> Settings:
+    model_path, metadata_path = prediction_model_paths
     return Settings(
         db_path=str(tmp_path / "labmate_test.db"),
         faiss_index_path=str(tmp_path / "faiss_index.npz"),
@@ -47,6 +69,9 @@ def settings(tmp_path: Path, isolated_seed_path: Path) -> Settings:
         actuator_mode="simulated",
         sensor_source="simulated",
         log_source="simulated",
+        prediction_model_path=str(model_path),
+        prediction_metadata_path=str(metadata_path),
+        prediction_training_data_path=str(ROOT / "app" / "models" / "test_success_training.json"),
     )
 
 

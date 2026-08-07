@@ -45,18 +45,19 @@ def test_overview_row_contains_status_device_roles_and_prediction_in_order():
     assert overview_start < status_position < device_position < prediction_position < bench_health_position
 
 
-def test_overview_css_has_three_equal_height_desktop_panels_and_mobile_stacking():
+def test_overview_css_has_status_then_40_60_desktop_panels_and_mobile_stacking():
     css = (WEB / "styles.css").read_text(encoding="utf-8")
 
     assert re.search(r"\.overview-row\s*\{[^}]*display\s*:\s*grid", css, re.DOTALL)
     assert re.search(
-        r"\.overview-row\s*\{[^}]*grid-template-columns\s*:\s*minmax\([^;]+1fr\)\s+minmax\([^;]+1\.5fr\)\s+minmax\([^;]+2\.5fr\)",
+        r"\.overview-row\s*\{[^}]*grid-template-columns\s*:\s*minmax\([^;]+2fr\)\s+minmax\([^;]+3fr\)",
         css,
         re.DOTALL,
     )
     assert re.search(r"\.overview-row\s*\{[^}]*align-items\s*:\s*stretch", css, re.DOTALL)
     assert re.search(r"\.overview-row\s*>\s*\.panel\s*\{[^}]*height\s*:\s*100%", css, re.DOTALL)
-    assert re.search(r"@media\s*\([^)]*max-width\s*:\s*1023px[^)]*\)[\s\S]*?\.overview-row\s*\{[^}]*1fr", css)
+    assert re.search(r"\.status-panel\s*\{[^}]*grid-column\s*:\s*1\s*/\s*-1", css)
+    assert re.search(r"@media\s*\([^)]*max-width\s*:\s*899px[^)]*\)[\s\S]*?\.overview-row\s*\{[^}]*1fr", css)
     assert re.search(r"@media\s*\([^)]*max-width\s*:\s*640px[^)]*\)[\s\S]*?\.overview-row\s*\{[^}]*1fr", css)
 
 

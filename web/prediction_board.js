@@ -154,6 +154,7 @@
 
     const explicit = normalizeState(response.state);
     if (explicit === "error") return "error";
+    if (explicit === "unavailable") return "unavailable";
     if (explicit === "no-active-test" || explicit === "no-active-run") return "no-active-test";
     if (explicit === "completed") return "completed";
 

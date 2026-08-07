@@ -69,12 +69,13 @@ test("delta is expressed in percentage points", () => {
   assert.equal(prediction.calculateDelta([point("P1", 0, 0.91)]), 0);
 });
 
-test("panel state covers no-active, collecting, live, stale, completed, and error", () => {
+test("panel state covers no-active, collecting, unavailable, live, stale, completed, and error", () => {
   const run = { test_run_id: "RUN-B3", status: "running" };
   const current = { test_run: run, prediction: point("P1", 0, 0.9), state: "live" };
 
   assert.equal(prediction.derivePanelState({ state: "no_active_test" }), "no-active-test");
   assert.equal(prediction.derivePanelState({ state: "collecting", test_run: run }), "collecting");
+  assert.equal(prediction.derivePanelState({ state: "unavailable", test_run: run }), "unavailable");
   assert.equal(
     prediction.derivePanelState(current, { mode: "live", nowMs: BASE + 1000, lastReceivedAt: BASE }),
     "live"
@@ -136,4 +137,3 @@ test("text alternative describes value, direction, window, and major drivers", (
   assert.match(summary, /Rising temperature/);
   assert.match(summary, /Recovery in progress/);
 });
-
