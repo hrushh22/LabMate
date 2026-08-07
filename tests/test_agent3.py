@@ -76,6 +76,31 @@ def test_buzzer_sounds_when_humidity_crosses_its_own_threshold(settings):
     assert actuator._primary.buzzer_on is True
 
 
+def test_buzzer_sounds_at_exactly_its_threshold(settings):
+    """A reading that reaches the threshold exactly must still trip the
+    buzzer -- a strict `>` previously meant hitting the target number on
+    the nose (rather than going a fraction past it) silently didn't
+    count, which reads as "the buzzer just doesn't work" to anyone
+    watching a live number climb toward the configured value."""
+    responder, actuator = make_responder(settings)
+    incident = IncidentEvent(
+        bench_id="B3",
+        severity=Severity.WARNING,
+        signals={
+            "physical": {
+                "temperature_c": 25.0,
+                "humidity_pct": settings.humidity_buzzer_threshold_pct,
+                "threshold_c": settings.temperature_threshold_c,
+            }
+        },
+    )
+    report = make_report(incident.incident_id)
+
+    responder.respond(incident, report)
+
+    assert actuator._primary.buzzer_on is True
+
+
 def test_buzzer_stays_off_below_its_threshold_for_a_non_critical_incident(settings):
     responder, actuator = make_responder(settings)
     incident = IncidentEvent(

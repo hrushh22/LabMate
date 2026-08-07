@@ -72,7 +72,7 @@ class Agent3Responder:
         # threshold_pct too, so it always lands CRITICAL/red-LED on its own.
         humidity_pct = _humidity_pct(incident)
         humidity_buzzer_trip = (
-            humidity_pct is not None and humidity_pct > self._settings.humidity_buzzer_threshold_pct
+            humidity_pct is not None and humidity_pct >= self._settings.humidity_buzzer_threshold_pct
         )
         buzzer_on = humidity_buzzer_trip
         buzzer_result = self._actuator.set_buzzer(buzzer_on)
