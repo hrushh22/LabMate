@@ -127,7 +127,7 @@ section.panel.wide { grid-column: 1 / -1; }
 .overview-row {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(320px, 1.5fr) minmax(480px, 2.5fr);
+  grid-template-columns: minmax(220px, 1fr) minmax(480px, 2.5fr);
   gap: 16px;
   align-items: stretch;
   min-width: 0;
@@ -138,7 +138,6 @@ section.panel.wide { grid-column: 1 / -1; }
   height: 100%;
 }
 
-.status-panel .card-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 .device-roles-panel .card-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 
 /* -- Live Test Success Probability ----------------------------------- */
@@ -804,11 +803,6 @@ input:focus-visible,
 [tabindex]:focus-visible {
   outline: 3px solid #9bd0ff;
   outline-offset: 2px;
-}
-
-@media (min-width: 1090px) and (max-width: 1199px) {
-  .overview-row { grid-template-columns: minmax(220px, 1fr) minmax(320px, 1.5fr); }
-  .prediction-panel { grid-column: 1 / -1; }
 }
 
 @media (max-width: 1089px) {
