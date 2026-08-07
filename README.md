@@ -19,6 +19,38 @@ evidence with the model's own broader engineering knowledge.
 See [`PLAN.md`](PLAN.md) for the full build specification this
 implementation follows.
 
+## Highlights
+
+- **Correlated incident detection** -- a physical anomaly (temperature/
+  humidity) and a digital failure (pipeline timeout, crash, ...) on the
+  same bench within a time window are treated as one incident, with a
+  confidence score, not two unrelated alerts.
+- **Real physical response** -- the Arduino UNO Q's LED and buzzer react
+  to severity automatically (green/yellow/red; the buzzer specifically
+  above a tunable humidity threshold), alongside a dashboard alert and
+  drafted Jira ticket/Slack message.
+- **On-demand LLM chat, dual-answer** -- ask about an incident (typed or
+  by voice) and get one answer grounded strictly in retrieved historical
+  Jira tickets/runbooks, plus one combining that evidence with the
+  model's broader knowledge -- kept visibly separate so it's clear what's
+  retrieved fact versus model judgment. Supports image/document
+  attachments too.
+- **Live test-success prediction** -- a pure-numpy Isolation Forest scores
+  each bench's rolling sensor history in real time, rendered as a
+  color-banded (likely/watch/high-risk) probability chart with a live
+  SSE stream, 5/15/60-minute windows, and per-factor driver breakdown.
+- **Autonomous, bounded recovery** -- Agent 4 only engages for CRITICAL
+  incidents, runs a step-by-step recovery plan, and stops itself rather
+  than looping forever.
+- **Simulated by default, one flag from real** -- every external
+  boundary (sensors, logs, LLM, Jira, Slack, actuators) has a mock/sim
+  implementation and a real one behind the same interface; see
+  [`docs/SWAP_GUIDE.md`](docs/SWAP_GUIDE.md).
+- **Responsive dashboard, light/dark theme, works offline** -- a
+  dependency-free static frontend (no build step, no CDN calls) that
+  runs equally well from the local backend, a phone on the same network,
+  or a public GitHub Pages link with automatic demo-data fallback.
+
 ## Architecture
 
 ```
@@ -37,7 +69,7 @@ Labmate/
 ├── web/                          static dashboard (GitHub Pages-hostable, demo + live modes)
 ├── arduino/labmate_sensor_node/  hand-written UNO Q sketch
 ├── scripts/                      dataset generation, FAISS indexing, demo scenario runner
-├── tests/                        pytest suite (63 tests)
+├── tests/                        pytest suite (132 tests)
 └── docs/                         SWAP_GUIDE, GITHUB_PAGES, DEMO_SCRIPT
 ```
 
@@ -72,14 +104,25 @@ INFERENCE_CLOUD_API_KEY=<your Cirrascale AI Suite key>
 
 ```powershell
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload
+# Reachable from other devices on the same network (phone, tablet, ...):
+.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 0.0.0.0
 ```
 Open **http://localhost:8000/** -- the backend serves the dashboard
-directly. Toggle **Live** mode to drive it interactively; **Demo** mode
-(the default) shows the static, deterministic scenario with no backend
-calls at all. The layout is responsive (full-width on a laptop, stacks
-to a single column on a phone) and the chat panel accepts voice input via
-the browser's Web Speech API (Chrome/Edge; the mic button hides itself on
-unsupported browsers) as well as typed questions.
+directly. **Live** mode (the default) drives the dashboard from the real
+backend; if it's ever unreachable, the dashboard automatically falls
+back to the static, deterministic **Demo** scenario instead of showing a
+broken page. The layout is responsive (full-width on a laptop, stacks to
+a single column on a phone), supports a light/dark theme toggle (top
+bar), and chat lives behind a floating button (bottom-right, visible on
+scroll) that opens a slide-in panel accepting voice input via the
+browser's Web Speech API (Chrome/Edge; the mic button hides itself on
+unsupported browsers), typed questions, and image/document attachments.
+
+To reach the dashboard from a phone or other device on the same network,
+start the backend with `--host 0.0.0.0` (see below) and open
+`http://<your-machine's-LAN-IP>:8000/` -- `web/config.js`'s `apiBaseUrl`
+defaults to `window.location.origin`, so Live mode works from whatever
+address actually reached the page, with no manual edit needed.
 
 ## Running with Docker
 
@@ -197,6 +240,7 @@ History and stream records remain compatible with the first Prediction Board
 release. SQLite prediction history is pruned per bench, API responses are
 bounded to 600 points/events, and a missing or incompatible artifact produces
 an explicit unavailable state without interrupting the rest of LabMate.
+
 ## Environment variables
 
 See [`.env.example`](.env.example) for the full list with defaults, and
@@ -211,8 +255,9 @@ committed to git (`.env` is gitignored).
 **Interactively**, via the dashboard's Demo Control Panel in Live mode:
 1. `Reset` -> `Inject Overheating (B3)` -> `Inject Pipeline Timeout (B3)`
    -> `Run Investigation`
-2. Select the incident in **Incident Details & Chat** and ask a question
-   (typed or via the mic button) to get the grounded + LLM-suggestion answer
+2. Open the floating chat button (bottom-right) and ask a question about
+   the incident shown in **Incident Details** (typed or via the mic
+   button) to get the grounded + LLM-suggestion answer
 3. `Authorize Recovery` -> `Step Recovery` (repeat until succeeded)
 4. Submit feedback
 
@@ -233,10 +278,16 @@ Full narrated walkthrough: [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 
 ## Deploying the dashboard to GitHub Pages
 
-See [`docs/GITHUB_PAGES.md`](docs/GITHUB_PAGES.md) -- in short: run
-`scripts/run_demo_scenario.py` to (re)generate `web/demo_data/*.json`,
-then point GitHub Pages at the `web/` folder. No backend required for
-the static demo.
+`.github/workflows/deploy-pages.yml` publishes `web/` to GitHub Pages
+automatically on every push to `main` that touches it -- no manual
+branch/folder configuration needed. See
+[`docs/GITHUB_PAGES.md`](docs/GITHUB_PAGES.md) for the full picture,
+including how Live mode behaves when the page isn't served by the
+backend itself. To refresh the static story it shows, regenerate
+`web/demo_data/*.json` first:
+```powershell
+.venv\Scripts\python.exe scripts\run_demo_scenario.py
+```
 
 ## Arduino UNO Q
 
@@ -252,17 +303,19 @@ simulator.
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
 ```
-125 tests covering every contract, all four agents (including all of
+132 tests covering every contract, all four agents (including all of
 Agent 1's four detection outcomes and Agent 4's full recovery
 lifecycle), the LLM client's fallback behavior (including the dual
 grounded/capability chat answer), the on-demand `ChatService`, the bench
 health score, the learning feedback loop (including a regression test
 proving it never mutates the real, checked-in dataset), a regression test
-proving the automatic pipeline never calls the LLM, and a full end-to-end
-Bench B3 overheating scenario driven through the HTTP API. Prediction coverage
-includes contracts, persistence, model training/inference behavior, API/SSE ordering and
-redaction, no-build frontend helpers, responsive/accessibility checks, static
-demo integrity, update latency, and the complete pass-outcome story. The nine
+proving the automatic pipeline never calls the LLM, the humidity-buzzer
+threshold behaving independently of general incident severity, and a full
+end-to-end Bench B3 overheating scenario driven through the HTTP API.
+Prediction coverage includes contracts, persistence, model
+training/inference behavior, API/SSE ordering and redaction, no-build
+frontend helpers, responsive/accessibility checks, static demo integrity,
+update latency, and the complete pass-outcome story. The ten
 dependency-free Node frontend checks are invoked by pytest as part of this
 total.
 

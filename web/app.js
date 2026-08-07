@@ -528,6 +528,28 @@ function setMode(mode) {
   }
 }
 
+function setTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("labmate_theme", theme);
+  const btn = document.getElementById("theme-toggle-btn");
+  const moon = btn.querySelector(".theme-icon-moon");
+  const sun = btn.querySelector(".theme-icon-sun");
+  const isLight = theme === "light";
+  // Icon shown = the theme a click switches TO.
+  moon.hidden = isLight;
+  sun.hidden = !isLight;
+  btn.setAttribute("aria-label", isLight ? "Switch to dark theme" : "Switch to light theme");
+}
+
+function setupThemeToggle() {
+  const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  setTheme(current);
+  document.getElementById("theme-toggle-btn").addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+    setTheme(next);
+  });
+}
+
 function showBanner(msg, warn) {
   const el = document.getElementById("status-banner");
   el.textContent = msg;
@@ -933,6 +955,16 @@ function renderPredictionGraph(points, events, panelState) {
   });
   state.prediction.chartModel = model;
   svg.setAttribute("viewBox", `0 0 ${model.width} ${model.height}`);
+
+  // Visible confirmation that the 5/15/60 min buttons actually changed the
+  // window -- the SVG always scales to fill its box regardless of the
+  // underlying duration, so the tick labels were previously the only (easy
+  // to miss) signal that anything had changed.
+  const captionEl = document.getElementById("prediction-window-caption");
+  if (captionEl) {
+    const timeFmt = { hour: "numeric", minute: "2-digit" };
+    captionEl.textContent = `Last ${state.prediction.windowMinutes} min · ${new Date(model.startMs).toLocaleTimeString([], timeFmt)}–${new Date(model.endMs).toLocaleTimeString([], timeFmt)}`;
+  }
   if (state.prediction.inspectedPointIndex == null || state.prediction.inspectedPointIndex >= model.points.length) {
     state.prediction.inspectedPointIndex = model.points.length ? model.points.length - 1 : null;
   }
@@ -2474,6 +2506,7 @@ function notifyNewIncidentIfChatClosed() {
 const _demoModeBtn = document.getElementById("mode-demo-btn");
 if (_demoModeBtn) _demoModeBtn.addEventListener("click", () => setMode("demo"));
 document.getElementById("mode-live-btn").addEventListener("click", () => setMode("live"));
+setupThemeToggle();
 document.getElementById("raw-json-select").addEventListener("change", renderReadableDetail);
 
 // Chat input/send/mic are wired once here, NOT inside a render function --

@@ -5,19 +5,51 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>LabMate -- AI Lab Incident Commander</title>
   <link rel="stylesheet" href="./styles.css?v=20260807" />
+  <!-- Applied before <body> paints so the page never flashes the wrong
+       theme on load -- setMode()'s Live/Demo persistence in app.js follows
+       the same localStorage pattern, just too late in the load order to
+       prevent a flash for something this visually global. -->
+  <script>
+    (function () {
+      var saved = localStorage.getItem("labmate_theme");
+      if (saved === "light" || saved === "dark") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    })();
+  </script>
 </head>
 <body>
   <header class="topbar">
     <h1>LabMate <span class="subtitle">Autonomous AI Incident Commander for Engineering Labs</span></h1>
-    <div class="mode-toggle">
-      <span>Mode:</span>
-      <!-- Demo mode is fully working (loadDemoData()/refreshAll()'s automatic
-           fallback if the live backend is unreachable both still function) --
-           the manual toggle is just hidden now that Live mode is the primary
-           path. Uncomment to bring the manual switch back.
-      <button id="mode-demo-btn">Demo</button>
-      -->
-      <button id="mode-live-btn">Live</button>
+    <div class="topbar-controls">
+      <div class="mode-toggle">
+        <span>Mode:</span>
+        <!-- Demo mode is fully working (loadDemoData()/refreshAll()'s automatic
+             fallback if the live backend is unreachable both still function) --
+             the manual toggle is just hidden now that Live mode is the primary
+             path. Uncomment to bring the manual switch back.
+        <button id="mode-demo-btn">Demo</button>
+        -->
+        <button id="mode-live-btn">Live</button>
+      </div>
+      <button
+        type="button"
+        id="theme-toggle-btn"
+        class="theme-toggle-btn"
+        aria-label="Switch to light theme"
+        title="Switch theme"
+      >
+        <!-- Icon shown = the theme a click switches TO. Dark is the default,
+             so the sun (switch to light) starts visible; app.js's
+             setTheme() flips which one is hidden on every toggle/boot. -->
+        <svg class="theme-icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg class="theme-icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
     </div>
   </header>
   <div id="status-banner"></div>
@@ -74,10 +106,11 @@
             </div>
           </div>
 
-          <div class="prediction-chart-legend" aria-hidden="true">
-            <span><i class="legend-dot likely"></i>Likely &ge;80%</span>
-            <span><i class="legend-dot watch"></i>Watch 60&ndash;80%</span>
-            <span><i class="legend-dot risk"></i>High risk &lt;60%</span>
+          <div class="prediction-chart-legend">
+            <span aria-hidden="true"><i class="legend-dot likely"></i>Likely &ge;80%</span>
+            <span aria-hidden="true"><i class="legend-dot watch"></i>Watch 60&ndash;80%</span>
+            <span aria-hidden="true"><i class="legend-dot risk"></i>High risk &lt;60%</span>
+            <span id="prediction-window-caption" class="prediction-window-caption"></span>
           </div>
           <figure class="prediction-chart-figure">
             <svg
