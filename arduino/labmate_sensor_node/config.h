@@ -23,11 +23,10 @@
 #define LABMATE_PIN_LED_YELLOW D9
 
 // The buzzer is an Arduino Modulino Buzzer (I2C, not a plain GPIO piezo)
-// -- it's driven over the board's I2C bus (SDA/SCL), not a digital pin,
-// so there's no LABMATE_PIN_BUZZER. See actuator_io.cpp for the wire
-// protocol. 0x1E is the module's fixed I2C address (its 0x3C pinstrap
-// address, halved, per the official Arduino_Modulino library).
-#define LABMATE_BUZZER_I2C_ADDRESS 0x1E
+// -- it's driven over the board's I2C bus, not a digital pin, so there's
+// no LABMATE_PIN_BUZZER. Uses the official Arduino_Modulino library
+// (ModulinoBuzzer), which auto-discovers the module's I2C address itself
+// -- no address constant needed here anymore.
 #define LABMATE_BUZZER_TONE_HZ 2000  // a clearly audible alarm tone
 
 // 0: active-high LEDs (long leg through resistor to pin, short leg to GND).

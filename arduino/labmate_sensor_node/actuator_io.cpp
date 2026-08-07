@@ -1,55 +1,30 @@
 #include "actuator_io.h"
 
-#if LABMATE_ENABLE_BUZZER
-#include <Wire.h>
-#endif
-
 namespace labmate {
 
+ActuatorIO::ActuatorIO()
+    : ledState_(LedState::Off),
+      buzzerState_(false)
 #if LABMATE_ENABLE_BUZZER
-namespace {
-// Arduino Modulino Buzzer protocol (see the official Arduino_Modulino
-// library's ModulinoBuzzer::tone()/noTone()): unlike a register-mapped
-// device, each I2C write is exactly 8 raw bytes -- a little-endian
-// uint32 tone frequency in Hz, followed by a little-endian uint32
-// duration in ms. A frequency of 0 stops the tone (that's what
-// noTone() sends: 8 zero bytes).
-void writeLittleEndianU32(uint8_t* dest, uint32_t value) {
-  dest[0] = static_cast<uint8_t>(value & 0xFF);
-  dest[1] = static_cast<uint8_t>((value >> 8) & 0xFF);
-  dest[2] = static_cast<uint8_t>((value >> 16) & 0xFF);
-  dest[3] = static_cast<uint8_t>((value >> 24) & 0xFF);
-}
-
-// Returns Wire1's endTransmission() result: 0 means the device actually
-// ACKed on the bus; a nonzero value (2 = NACK on address, 3 = NACK on
-// data, 4 = other bus error) means nothing physically responded, even
-// though the STM32 side of the transaction completed without a crash.
-// Surfacing this (instead of unconditionally reporting success) is what
-// lets the host tell "wrong bus/address/no device present" apart from
-// "wired correctly but still silent."
-uint8_t writeBuzzerTone(uint32_t freqHz, uint32_t durationMs) {
-  uint8_t payload[8];
-  writeLittleEndianU32(&payload[0], freqHz);
-  writeLittleEndianU32(&payload[4], durationMs);
-  // UNO Q routes its Qwiic/Modulino connector to the second I2C
-  // peripheral (Wire1), not the default Wire bus -- confirmed in the
-  // official Arduino_Modulino library, which begin()s on Wire1
-  // specifically when compiled for ARDUINO_UNO_Q.
-  Wire1.beginTransmission(LABMATE_BUZZER_I2C_ADDRESS);
-  Wire1.write(payload, sizeof(payload));
-  return Wire1.endTransmission();
-}
-}  // namespace
+      ,
+      buzzerDetected_(false)
 #endif
-
-ActuatorIO::ActuatorIO() : ledState_(LedState::Off), buzzerState_(false) {}
+{
+}
 
 void ActuatorIO::begin() {
   // Establish the buzzer's safe state before any other output.
 #if LABMATE_ENABLE_BUZZER
-  Wire1.begin();
-  writeBuzzerTone(0, 0);  // silence (equivalent to noTone())
+  // Modulino.begin() selects Wire1 automatically when compiled for
+  // ARDUINO_UNO_Q -- that's the I2C peripheral the Qwiic/Modulino
+  // connector is actually wired to (confirmed in the library's own
+  // source and Arduino's forum). buzzer_.begin() then discovers the
+  // module's address by scanning its known pinstrap address and returns
+  // false if nothing answers -- real "is it actually connected"
+  // evidence, not just this compile flag.
+  Modulino.begin();
+  buzzerDetected_ = buzzer_.begin();
+  buzzer_.tone(0, 0);  // silence (frequency 0 stops the tone, same convention as noTone())
 #endif
   buzzerState_ = false;
 
@@ -82,10 +57,23 @@ void ActuatorIO::setLed(LedState state) {
 
 bool ActuatorIO::setBuzzer(bool enabled) {
 #if LABMATE_ENABLE_BUZZER
-  const uint8_t i2cResult =
-      writeBuzzerTone(enabled ? LABMATE_BUZZER_TONE_HZ : 0, 0);
+  // duration=0 is untested in the library's own examples (they always
+  // pair a real frequency with a real duration, e.g. tone(440, 1000), and
+  // only ever use frequency=0 -- never duration=0 -- to stop). It's
+  // plausible the module's onboard firmware reads duration=0 as "play for
+  // zero ms" rather than "forever", which would explain an "applied" ack
+  // with no audible sound. A long explicit duration sidesteps the
+  // ambiguity entirely; turning off still uses the documented frequency=0
+  // idiom, which doesn't depend on duration semantics at all.
+  constexpr size_t kBuzzerOnDurationMs = 3600000;  // 1 hour
+  buzzer_.tone(enabled ? LABMATE_BUZZER_TONE_HZ : 0, enabled ? kBuzzerOnDurationMs : 0);
   buzzerState_ = enabled;
-  return i2cResult == 0;  // false = command sent, but nothing ACKed on the bus
+  // The library's tone()/write() don't expose a live per-call bus ACK
+  // (they return void/always-true internally), so this reflects whether
+  // the module was found at boot rather than this specific command --
+  // coarser than the hand-rolled version this replaced, but still real
+  // signal instead of blindly reporting success.
+  return buzzerDetected_;
 #else
   (void)enabled;
   return false;
@@ -102,7 +90,11 @@ ActuatorState ActuatorIO::state() const {
 bool ActuatorIO::ledAvailable() const { return LABMATE_ENABLE_RGB_LED != 0; }
 
 bool ActuatorIO::buzzerAvailable() const {
-  return LABMATE_ENABLE_BUZZER != 0;
+#if LABMATE_ENABLE_BUZZER
+  return buzzerDetected_;
+#else
+  return false;
+#endif
 }
 
 }  // namespace labmate

@@ -82,7 +82,7 @@ class FirmwareContractTests(unittest.TestCase):
             "LABMATE_PIN_LED_RED",
             "LABMATE_PIN_LED_GREEN",
             "LABMATE_PIN_LED_YELLOW",
-            "LABMATE_BUZZER_I2C_ADDRESS",
+            "LABMATE_BUZZER_TONE_HZ",
         ):
             self.assertIn(name, config)
         self.assertNotIn("LABMATE_PIN_LED_BLUE", config)
