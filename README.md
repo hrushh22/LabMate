@@ -1,16 +1,16 @@
-# LabMate -- Autonomous AI Incident Commander for Engineering Labs
+# LabMate - Autonomous AI Incident Commander for Engineering Labs
 
 LabMate connects physical lab-bench telemetry (temperature, humidity,
-motion) with digital test/CI failures, correlates them into incidents, and
+motion) with digital test/CI failures, correlates them into incidents and
 responds with real notifications and physical actuation, runs a safe
-autonomous recovery workflow, and learns from human feedback -- all built
+autonomous recovery workflow, and learns from human feedback, all built
 to run 100% simulated with zero real hardware, Jira, or Slack access, with
 every external boundary a single config flag away from the real thing.
 
 Root-cause investigation is **on demand only**: detection, response
 (dashboard alert, LED/buzzer, Jira/Slack drafts), recovery, and health
 scoring all run automatically and for free the moment an incident fires.
-The LLM is never called automatically -- it only runs when a human asks
+The LLM is never called automatically, it only runs when a human asks
 a question via the dashboard's chat panel (typed or by voice). Chat
 always answers something: a question about the scoped incident gets two
 linked answers (one grounded strictly in retrieved historical Jira
@@ -23,25 +23,18 @@ plain answer, with no incident data dragged in.
 See [`PLAN.md`](PLAN.md) for the full build specification this
 implementation follows.
 
-## Team
-
-- Hrushik Mehta — hrushikmehta22@gmail.com
-- Jusung Han — jusunghan2@gmail.com
-- Amol Dhamane — amol24d@gmail.com
-- Sridhar Gopa — sridhargopa@gmail.com
-
 ## Highlights
 
-- **Correlated incident detection** -- a physical anomaly (temperature/
+- **Correlated incident detection** - a physical anomaly (temperature/
   humidity) and a digital failure (pipeline timeout, crash, ...) on the
   same bench within a time window are treated as one incident, with a
   confidence score, not two unrelated alerts.
-- **Real physical response** -- the Arduino UNO Q's LED reacts to
+- **Real physical response** - the Arduino UNO Q's LED reacts to
   severity automatically (green/yellow/red); the buzzer sounds a fixed
   2.5s pulse specifically when humidity crosses its own tunable
   threshold, alongside a dashboard alert and drafted Jira ticket/Slack
   message.
-- **On-demand LLM chat that always answers, on-topic or not** -- ask
+- **On-demand LLM chat that always answers, on-topic or not** - ask
   about an incident (typed or by voice) and get two linked answers, one
   grounded strictly in retrieved historical Jira tickets/runbooks and
   one combining that evidence with the model's broader knowledge, kept
@@ -50,18 +43,18 @@ implementation follows.
   it's answering about; say "hi" and it just chats back, no Jira
   citations dragged in for no reason. Supports image/document
   attachments too.
-- **Live test-success prediction** -- a pure-numpy Isolation Forest scores
+- **Live test-success prediction** - a pure-numpy Isolation Forest scores
   each bench's rolling sensor history in real time, rendered as a
   color-banded (likely/watch/high-risk) probability chart with a live
   SSE stream, 5/15/60-minute windows, and per-factor driver breakdown.
-- **Autonomous, bounded recovery** -- Agent 4 only engages for CRITICAL
+- **Autonomous, bounded recovery** - Agent 4 only engages for CRITICAL
   incidents, runs a step-by-step recovery plan, and stops itself rather
   than looping forever.
-- **Simulated by default, one flag from real** -- every external
+- **Simulated by default, one flag from real** - every external
   boundary (sensors, logs, LLM, Jira, Slack, actuators) has a mock/sim
   implementation and a real one behind the same interface; see
   [`docs/SWAP_GUIDE.md`](docs/SWAP_GUIDE.md).
-- **Responsive dashboard, light/dark theme, works offline** -- a
+- **Responsive dashboard, light/dark theme, works offline** - a
   dependency-free static frontend (no build step, no CDN calls) that
   runs equally well from the local backend, a phone on the same network,
   or a public GitHub Pages link with automatic demo-data fallback.
@@ -89,7 +82,7 @@ Labmate/
 ```
 
 Every agent talks only to the contracts in `contracts.py` and the
-`*Client` wrappers in `integrations/` -- never to a concrete
+`*Client` wrappers in `integrations/` - never to a concrete
 simulated/real implementation directly. See
 [`docs/SWAP_GUIDE.md`](docs/SWAP_GUIDE.md) for the full swap table.
 
@@ -129,7 +122,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 This creates `.venv`, installs `requirements.txt`, copies `.env.example`
 to `.env` if missing, generates the synthetic RAG dataset if missing, and
-builds the vector index. Every setting has a safe default -- **the app
+builds the vector index. Every setting has a safe default - **the app
 runs with zero configuration.**
 
 To enable the live LLM, set in `.env` (Groq recommended -- fast, and `llama-3.3-70b-versatile` has held up reliably where Cirrascale's equivalent model has been intermittently overloaded):
@@ -150,7 +143,7 @@ INFERENCE_CLOUD_API_KEY=<your Cirrascale AI Suite key>
 # Reachable from other devices on the same network (phone, tablet, ...):
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 0.0.0.0
 ```
-Open **http://localhost:8000/** -- the backend serves the dashboard
+Open **http://localhost:8000/** - the backend serves the dashboard
 directly. **Live** mode (the default) drives the dashboard from the real
 backend; if it's ever unreachable, the dashboard automatically falls
 back to the static, deterministic **Demo** scenario instead of showing a
@@ -242,12 +235,12 @@ The dashboard keeps two deliberately separate measures:
 ## Live test-success prediction
 
 The Prediction Board runs a pure-numpy Isolation Forest
-(`app/services/isolation_forest.py`) -- no scipy, no scikit-learn. That's
+(`app/services/isolation_forest.py`) - no scipy, no scikit-learn. That's
 deliberate: scipy's compiled extensions are blocked outright by a Windows
 Application Control policy on some development machines, which made
 scikit-learn permanently unusable there regardless of version. The forest is
 fit fresh on every prediction from each bench's own rolling sensor history
-(temperature, humidity, motion) -- there is no persisted model artifact, no
+(temperature, humidity, motion) - there is no persisted model artifact, no
 training script, and nothing to go stale or become version-incompatible.
 
 A bench needs some history before its estimate is meaningful: with only one
@@ -259,7 +252,7 @@ relative to that bench's own recent baseline. `model_status` is always
 `uncalibrated`: this is an anomaly score, not a statistically validated
 probability. The strongest positive and negative drivers are computed by
 re-scoring with each input (temperature, humidity, motion) neutralized to
-the baseline mean and reporting the resulting shift -- the same
+the baseline mean and reporting the resulting shift - the same
 "recompute without this feature" technique the earlier fitted-model version
 used, generalized to a black-box scorer instead of a linear one.
 
@@ -288,9 +281,9 @@ an explicit unavailable state without interrupting the rest of LabMate.
 
 ### SQLite persistence
 
-Every entity LabMate ever creates -- incidents, sensor readings, test
+Every entity LabMate ever creates - incidents, sensor readings, test
 runs, predictions, chat turns, bench health, learning feedback, and more
-(17 distinct types) -- lands in **one generic table**, not one table per
+(17 distinct types) - lands in **one generic table**, not one table per
 model:
 
 ```sql
@@ -310,7 +303,7 @@ CREATE INDEX idx_entities_bench ON entities (kind, bench_id, created_at);
 This is deliberate, not a shortcut: LabMate has no relational queries
 that need joins or foreign keys, every entity is already a self-contained
 pydantic model, and a generic store means **adding a new contract never
-requires a migration** -- it just needs a new `kind` string. Writes go
+requires a migration** - it just needs a new `kind` string. Writes go
 through a single upsert (`INSERT ... ON CONFLICT(kind, id) DO UPDATE`),
 reads deserialize the JSON blob straight back into the original pydantic
 model.
@@ -332,38 +325,38 @@ named volume.
 
 When you ask the dashboard's chat a question about an incident, one of
 its two answers is grounded in **retrieved historical Jira
-tickets/runbooks** -- that retrieval is a small local vector-search
+tickets/runbooks** - that retrieval is a small local vector-search
 stack, not an external service:
 
-1. **Corpus** -- `app/rag/seed_incidents.json`, ~250 synthetic records
+1. **Corpus** - `app/rag/seed_incidents.json`, ~250 synthetic records
    (support tickets + runbooks) covering every incident category from
    `PLAN.md` (hardware, environment, CI/CD, test infrastructure,
    software, RF-lab-specific). Generated deterministically (seeded RNG,
    zero network calls) by `scripts/generate_synthetic_data.py` -- there's
    no real Jira access, so this is LabMate's substitute institutional
    memory, built to look and read like the real thing.
-2. **Embeddings** -- `EMBEDDING_BACKEND=hashing` (default): a
+2. **Embeddings** - `EMBEDDING_BACKEND=hashing` (default): a
    dependency-free hashing-trick bag-of-words embedder (each token
    MD5-hashed into one of 512 buckets, L2-normalized so a dot product
-   equals cosine similarity) -- needs only numpy. Set
+   equals cosine similarity) - needs only numpy. Set
    `EMBEDDING_BACKEND=sentence_transformers` for real semantic
    embeddings (`all-MiniLM-L6-v2`) instead, opt-in because it pulls in
    `torch`, which has no Windows-on-ARM64 wheel -- this project's own
    primary target hardware.
-3. **Index** -- `app/rag/faiss_store.py` is named for continuity with
+3. **Index** - `app/rag/faiss_store.py` is named for continuity with
    `PLAN.md` but is actually an **exact brute-force numpy cosine-similarity
    search**, not a real FAISS ANN index, for the same reason:
    `faiss-cpu` doesn't reliably ship Windows-on-ARM64 wheels either. At
    ~250 records, brute force is exact and takes single-digit
    milliseconds, so nothing meaningful is being traded away; if the
    corpus ever grows large enough for that to change, only
-   `VectorIndex.search()` needs to be swapped for a real ANN library --
+   `VectorIndex.search()` needs to be swapped for a real ANN library,
    nothing above that module would need to change.
 
 Building the index writes two files (`FAISS_INDEX_PATH`, default
 `app/rag/faiss_index.npz`, plus a matching `.meta.json` alongside it):
 the embedding matrix, and the record list next to a SHA-256 hash of the
-seed file used to build it -- so an index built from a stale corpus is
+seed file used to build it, so an index built from a stale corpus is
 detected and rebuilt automatically rather than silently served. Setup
 is one command, and `run.ps1` already runs it for you:
 
@@ -374,7 +367,7 @@ is one command, and `run.ps1` already runs it for you:
 
 After the corpus changes underneath an already-built index (for
 example, the learning-feedback loop appending a newly-resolved
-incident), use `scripts\rebuild_faiss.py` instead of `seed_faiss.py` --
+incident), use `scripts\rebuild_faiss.py` instead of `seed_faiss.py` -
 it force-rebuilds rather than trusting what's already on disk.
 `scripts/run_demo_scenario.py` builds its static snapshot against a
 temporary database, index, and corpus copy, so regenerating demo data
@@ -418,7 +411,7 @@ Full narrated walkthrough: [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 ## Deploying the dashboard to GitHub Pages
 
 `.github/workflows/deploy-pages.yml` publishes `web/` to GitHub Pages
-automatically on every push to `main` that touches it -- no manual
+automatically on every push to `main` that touches it, no manual
 branch/folder configuration needed. See
 [`docs/GITHUB_PAGES.md`](docs/GITHUB_PAGES.md) for the full picture,
 including how Live mode behaves when the page isn't served by the
@@ -466,17 +459,17 @@ Everything is simulated/mocked out of the box: `SENSOR_SOURCE=simulated`,
 `LOG_SOURCE=simulated`, `LLM_BACKEND=mock`, `JIRA_MODE=mock`,
 `SLACK_MODE=mock`, `ACTUATOR_MODE=simulated`. The only thing that's
 "real" by default is the FastAPI backend, SQLite persistence, and vector
-retrieval over the synthetic dataset -- all genuinely running code, not
+retrieval over the synthetic dataset, all genuinely running code, not
 faked. Flip individual flags in `.env` to bring in real hardware/services
 one boundary at a time; see `docs/SWAP_GUIDE.md`.
 
 ## Known limitations
 
-- The on-device Snapdragon NPU LLM path (`LLM_BACKEND=npu`) is a stub --
+- The on-device Snapdragon NPU LLM path (`LLM_BACKEND=npu`) is a stub,
   see `docs/SWAP_GUIDE.md`'s last section for exactly what's needed to
   wire it up.
 - The vector index is an exact brute-force numpy search, not a real
-  FAISS index -- see the "Storage & retrieval" section above for why
+  FAISS index, see the "Storage & retrieval" section above for why
   (deliberate portability decision, not a shortcut with a downside at
   this corpus size).
 - Real Jira/Slack/Arduino paths are implemented and unit-testable but
